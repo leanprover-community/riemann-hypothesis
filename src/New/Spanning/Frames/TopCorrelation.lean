@@ -65,9 +65,10 @@ lemma sum_sum_mul_integral {𝕜 X j : Type*} [RCLike 𝕜] [MeasurableSpace X] 
 
 section MatrixIntegralNonneg
 
-variable {X j : Type} [MeasurableSpace X] [Fintype j] {μ : Measure X} {R : Matrix j j ℂ}
-  {f : j → j → X → ℂ} (hf : ∀ a b : j, Integrable (f a b) μ)
-  (h_nonneg : ∀ x : X, 0 ≤ ∑ a : j, ∑ b : j, R a b * f a b x)
+variable
+  {X j : Type} [MeasurableSpace X] [Fintype j]
+  {μ : Measure X} {R : Matrix j j ℂ} {f : j → j → X → ℂ}
+  (hf : ∀ a b : j, Integrable (f a b) μ) (h_nonneg : ∀ x : X, 0 ≤ ∑ a : j, ∑ b : j, R a b * f a b x)
 include hf h_nonneg
 
 /-- Let `R` be a complex matrix and `f a b` integrable functions. If `∑ a b, R a b * f a b x` is a
@@ -94,25 +95,27 @@ lemma lintegral_ofReal_re_sum_sum_mul :
 
 end MatrixIntegralNonneg
 
-/-- Let `φ` be a function on vectors over a finite place `A`, supported in `C ∩ Q` with `C` compact,
+/--
+Let `φ` be a function on vectors over a finite place `A`, supported in `C ∩ Q` with `C` compact,
 locally constant along `Q` at the points of `C`, and invariant on its support under a group `H` of
 matrices in `GL n R`, where `R = P.integers` is the ring of integers. Then `φ` agrees on `Q` with a
-compactly supported function `Φ` that is invariant under small translations and under `H`. -/
-theorem exists_step_function_extension {A n : Type} {α : Type*} [Zero α] [SemilocalField A]
-    [StarRing A] [P : IntegralPlace A] [Fintype n] [DecidableEq n] {G : Subgroup (GL n A)}
-    {H : Subgroup G} (hH : H ≤ (intGL n P.integers).subgroupOf G) {Q C : Set (n → A)}
-    (hC : IsCompact C) {φ : (n → A) → α} (h_supp : ∀ x : n → A, φ x ≠ 0 → x ∈ C ∩ Q)
+compactly supported function `Φ` that is invariant under small translations and under `H`.
+-/
+theorem exists_step_function_extension
+    {A n : Type} {α : Type*}
+    [Zero α] [SemilocalField A] [StarRing A] [P : IntegralPlace A] [Fintype n] [DecidableEq n]
+    {G : Subgroup (GL n A)} {H : Subgroup G} (hH : H ≤ (intGL n P.integers).subgroupOf G)
+    {Q C : Set (n → A)} (hC : IsCompact C)
+    {φ : (n → A) → α} (h_supp : ∀ x : n → A, φ x ≠ 0 → x ∈ C ∩ Q)
     (h_inv : ∀ k ∈ H, ∀ x : n → A, φ x ≠ 0 → φ ((k : GL n A).val *ᵥ x) = φ x)
-    (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
-    ∃ Φ : (n → A) → α,
-      HasCompactSupport Φ ∧
-      (∀ᶠ v : n → A in nhds 0, ∀ x : n → A, Φ (x + v) = Φ x) ∧
-      (∀ k ∈ H, ∀ x : n → A, Φ ((k : GL n A).val *ᵥ x) = Φ x) ∧
-      ∀ x ∈ Q, Φ x = φ x := by
-  obtain ⟨Φ, hΦc, hΦt, hΦH, hΦQ⟩ := TauCeti.exists_hasCompactSupport_mulVec_eq_eqOn
-    isOpen_O isCompact_O isTopologicallyNilpotent_ϖ (H := H.map G.subtype)
-    (by rintro _ ⟨k, hk, rfl⟩; exact (mem_intGL.1 (hH hk)).1) hC h_supp h_loc
-    (by rintro _ ⟨k, hk, rfl⟩; exact h_inv k hk)
+    (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e)
+    : ∃ Φ : (n → A) → α,
+      HasCompactSupport Φ ∧ (∀ᶠ v : n → A in nhds 0, ∀ x : n → A, Φ (x + v) = Φ x)
+        ∧ (∀ k ∈ H, ∀ x : n → A, Φ ((k : GL n A).val *ᵥ x) = Φ x) ∧ ∀ x ∈ Q, Φ x = φ x := by
+  obtain ⟨Φ, hΦc, hΦt, hΦH, hΦQ⟩ :=
+    TauCeti.exists_hasCompactSupport_mulVec_eq_eqOn isOpen_O isCompact_O isTopologicallyNilpotent_ϖ
+      (H := H.map G.subtype) (by rintro _ ⟨k, hk, rfl⟩; exact (mem_intGL.1 (hH hk)).1) hC h_supp
+      h_loc (by rintro _ ⟨k, hk, rfl⟩; exact h_inv k hk)
   exact ⟨Φ, hΦc, hΦt, fun k hk x ↦ hΦH k ⟨k, hk, rfl⟩ x, hΦQ⟩
 
 /-- The coordinate `(i, j)` of the orbital integral tensor `∫ W y ⊗ (W (γ⁻¹ * y))^* ∂μ`. -/
@@ -160,18 +163,22 @@ lemma IntegralPlace.modulus_eq_of_inv_mul_mem_units {A : Type} [SemilocalField A
 
 section Correlation
 
-
-variable {A ι : Type} {𝔰 : Shape} [SemilocalField A] [StarRing A] {m : ℕ} {T : 𝔰.Form A}
+variable
+  {A ι : Type} {𝔰 : Shape} [SemilocalField A] [StarRing A]
+  {m : ℕ} {T : 𝔰.Form A}
   [P : IntegralPlace A] [IsHermitianUnit T.splitGram] [Fintype ι] [DecidableEq ι]
-  {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup) (p q : ℕ → Aˣ)
+  {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
+  (p q : ℕ → Aˣ)
 
-/-- The normalized orbital integral at the element `w_p l⁻¹` with head `p` and link `l⁻¹`, where
+/--
+The normalized orbital integral at the element `w_p l⁻¹` with head `p` and link `l⁻¹`, where
 `w_p` is the Weyl element `weylElem 𝔰.ϱ p`: the density `F.headDensity 𝔰.ϱ p 1` times the
 correlations of the finite Bessel vector of `Z` with its translate by `w_p l⁻¹`, indexed by pairs of
-cosets. Functions of the link are written below as functions of its inverse `l`. -/
+cosets. Functions of the link are written below as functions of its inverse `l`.
+-/
 def PlaceData.scaledOrbitalIntegral (l : T.G) : EuclideanSpace ℂ (Z.Cosets × Z.Cosets) :=
-  (F.headDensity 𝔰.ϱ p 1).toReal •
-    besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹)
+  (F.headDensity 𝔰.ϱ p 1).toReal
+    • besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹)
 
 /-- The coordinate of the finite Bessel vector of `Z` at a coset `c` of `F.congruenceSubgroup` in
 `Z`, in terms of the chosen representative `c.out`. -/
@@ -207,13 +214,15 @@ lemma PlaceData.besselVector_mul_right (x : T.G) {k : T.G} (hk : k ∈ F.congrue
 @[fun_prop] lemma PlaceData.continuous_besselVector : Continuous Z.besselVector := by
   fun_prop [IntermediateGroup.besselVector]
 
-/-- The integrand of the pairing of the scaled orbital integrals with heads `p`, `q` at the inverse
+/--
+The integrand of the pairing of the scaled orbital integrals with heads `p`, `q` at the inverse
 link `l`, on two copies of the group: with `W` the finite Bessel vector of `Z`, its value at
-`(y₁, y₂)` is `⟪W y₁, W y₂⟫ * ⟪W ((w_q l⁻¹)⁻¹ y₂), W ((w_p l⁻¹)⁻¹ y₁)⟫`. -/
+`(y₁, y₂)` is `⟪W y₁, W y₂⟫ * ⟪W ((w_q l⁻¹)⁻¹ y₂), W ((w_p l⁻¹)⁻¹ y₁)⟫`.
+-/
 def PlaceData.unfoldedPairing (l : T.G) (y : T.G × T.G) : ℂ :=
-  ⟪Z.besselVector y.1, Z.besselVector y.2⟫_ℂ *
-    ⟪Z.besselVector ((weylElem 𝔰.ϱ q * l⁻¹)⁻¹ * y.2),
-      Z.besselVector ((weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y.1)⟫_ℂ
+  ⟪Z.besselVector y.1, Z.besselVector y.2⟫_ℂ
+    * ⟪Z.besselVector ((weylElem 𝔰.ϱ q * l⁻¹)⁻¹ * y.2),
+        Z.besselVector ((weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y.1)⟫_ℂ
 
 /-- The integrand `unfoldedPairing Z p q l y` is continuous in the inverse link `l` and the pair
 `y` of group variables together. -/
@@ -495,28 +504,31 @@ lemma _root_.New.Floors.PlaceData.unfoldedPairing_mul_inv {a s : T.G} (ha : a �
   simp only [unfoldedPairing, mul_assoc s y x, inv_weylElem_mul_inv_mul hs, h_ratio]
 
 /-- The top-floor substitution `(((k, τ), (g, σ)), (x, y)) ↦ (k τ (g σ)⁻¹, g σ y, g σ y x)`. -/
-private abbrev unfoldedPairingSubstMap :
-    ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
+private abbrev unfoldedPairingSubstMap
+    : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
   fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
 
-/-- The source measure `(F.measureH × F.floorMeasure 𝔰.ϱ)² × (F.groupMeasure ×
-F.partialGroupMeasure 0 𝔰.ϱ)` for `unfoldedPairingSubstMap`. -/
-private abbrev unfoldedPairingSrcMeasure :
-    Measure (((T.G × T.G) × (T.G × T.G)) × (T.G × T.G)) :=
+/--
+The source measure `(F.measureH × F.floorMeasure 𝔰.ϱ)² × (F.groupMeasure ×
+F.partialGroupMeasure 0 𝔰.ϱ)` for `unfoldedPairingSubstMap`.
+-/
+private abbrev unfoldedPairingSrcMeasure : Measure (((T.G × T.G) × (T.G × T.G)) × (T.G × T.G)) :=
   let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
   (ηθ.prod ηθ).prod (F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ))
 
-/-- The target measure `F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure²` for
-`unfoldedPairingSubstMap`. -/
+/--
+The target measure `F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure²` for
+`unfoldedPairingSubstMap`.
+-/
 private abbrev unfoldedPairingDstMeasure : Measure (T.G × T.G × T.G) :=
   (F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure)
 
 /-- The top-floor integrand before the unfolded pairing substitution. -/
-private abbrev topFloorIntegrand (φ : T.G → ℂ) : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ :=
-  fun (((k, τ), (g, σ)), (x, y)) ↦
-    let W := Z.besselVector
-    let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
-    φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
+private abbrev topFloorIntegrand (φ : T.G → ℂ)
+    : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
+  let W := Z.besselVector
+  let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
+  φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
 
 /-- The substitution `unfoldedPairingSubstMap` is measure-preserving from
 `unfoldedPairingSrcMeasure` to `unfoldedPairingDstMeasure`. -/

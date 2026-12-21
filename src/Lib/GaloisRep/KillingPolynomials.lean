@@ -65,13 +65,17 @@ namespace New
 open Matrix MvPolynomial Polynomial Finset Algebra Fintype Submodule Function ConjAct
   LaurentPolynomial Fin Filter
 
-variable {k K N R S A : Type} [NormedField k] [Fintype N] [DecidableEq N] [CommRing R] [CommRing S]
+variable
+  {k K N R S A : Type} [NormedField k] [Fintype N] [DecidableEq N] [CommRing R] [CommRing S]
   {m n : ℕ} {e : Fin n → ℤ}
-  (y : Matrix N N R) [NormedField K] [NormedAlgebra K k] [CommRing A] [Algebra A R] [Algebra A S]
+  (y : Matrix N N R)
+  [NormedField K] [NormedAlgebra K k] [CommRing A] [Algebra A R] [Algebra A S]
 
-/-- The minor of order `m`, at the rows `a 0, …, a (m - 1)`, of the matrix with rows indexed by
+/--
+The minor of order `m`, at the rows `a 0, …, a (m - 1)`, of the matrix with rows indexed by
 `N × N` whose column `j < m` lists the entries of the square matrix `y ^ j`: its entry at `(i, j)`
-is the entry of `y ^ j` at the place `a i`. -/
+is the entry of `y ^ j` at the place `a i`.
+-/
 noncomputable abbrev powMinor (m : ℕ) (a : Fin m → N × N) : R :=
   (of (flip (fun j : Fin m ↦ uncurry (y ^ j.val)) ∘ a)).det
 
@@ -177,10 +181,12 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
   rw [h_zero] at h_support
   simpa using h_support.symm
 
-/-- The matrix `diagonal (X ∘ c) * x` over `MvPolynomial (Fin n) k` obtained by scaling row `a` of
-`x` by the variable `X (c a)`. -/
-private noncomputable abbrev diagonalXMul (c : N → Fin n) (x : Matrix N N k) :
-    Matrix N N (MvPolynomial (Fin n) k) :=
+/--
+The matrix `diagonal (X ∘ c) * x` over `MvPolynomial (Fin n) k` obtained by scaling row `a` of
+`x` by the variable `X (c a)`.
+-/
+private noncomputable abbrev diagonalXMul (c : N → Fin n) (x : Matrix N N k)
+    : Matrix N N (MvPolynomial (Fin n) k) :=
   diagonal (X ∘ c) * x.map MvPolynomial.C
 
 /-- In its own variable and the `X i` together, the characteristic polynomial of

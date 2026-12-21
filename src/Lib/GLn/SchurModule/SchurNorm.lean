@@ -65,9 +65,10 @@ namespace New
 
 open Finset Matrix ComplexOrder MatrixOrder «GL» Complex
 
-variable {Φ : Type} {n n' : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
-  [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)]
-  [DecidableEq Φ] [∀ τ : Φ, Fintype (n' τ)] [∀ τ : Φ, DecidableEq (n' τ)]
+variable
+  {Φ : Type} {n n' : Φ → Type} [∀ τ : Φ, Fintype (n τ)]
+  {κ : Φ → ℕ → ℕ} [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)] [DecidableEq Φ] [∀ τ : Φ, Fintype (n' τ)]
+  [∀ τ : Φ, DecidableEq (n' τ)]
 
 /-- The adjoint formula: let `w`, `z` be families of complex `n' τ × n τ` matrices, and assume
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`. Let
@@ -128,8 +129,9 @@ lemma exists_enum_prod_le {ι : Type*} (d : ι → NNReal) (S : Finset ι) :
       exact mul_le_mul' (h_prod _ h_sub) h_le
 
 /-- Product of the diagonal entries `d τ a` along the rows selected by a column filling `T`. -/
-private noncomputable abbrev fillingDiagonalEntry (d : ∀ τ : Φ, n τ → NNReal)
-    (T : ColumnFilling n κ) : NNReal :=
+private noncomputable abbrev fillingDiagonalEntry
+    (d : ∀ τ : Φ, n τ → NNReal) (T : ColumnFilling n κ)
+    : NNReal :=
   ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), ∏ s : Fin h, d τ (fillingRows T τ h j s)
 
 /-- The quadratic form `η* G S(D) η` for diagonal matrices `D τ` with entries `d τ a ≥ 0`
@@ -152,12 +154,15 @@ private lemma dotProduct_weylGram_schur_diagonal (d : ∀ τ : Φ, n τ → NNRe
   simp only [fillingDiagonalEntry, NNReal.coe_prod, ofReal_prod, F]
 
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (n' τ)]
-    [∀ τ : Φ, DecidableEq (n' τ)] in
-/-- Product over all places `τ` and column heights `h < #(n τ)` of the leading `h`-fold
+  [∀ τ : Φ, DecidableEq (n' τ)] in
+/--
+Product over all places `τ` and column heights `h < #(n τ)` of the leading `h`-fold
 singular-value bound `(∏ i < h, ρ τ i) ^ κ τ h`, bounding the diagonal action on columns of height
-below `#(n τ)` in the tensor model (`dotProduct_weylGram_schur_diagonal_le`). -/
-noncomputable abbrev columnBoundProd (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)]
-    (κ : Φ → ℕ → ℕ) (ρ : Φ → ℕ → NNReal) : NNReal :=
+below `#(n τ)` in the tensor model (`dotProduct_weylGram_schur_diagonal_le`).
+-/
+noncomputable abbrev columnBoundProd
+    (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)] (κ : Φ → ℕ → ℕ) (ρ : Φ → ℕ → NNReal)
+    : NNReal :=
   ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
 
 /-- Let `d τ a ≥ 0`, and let `ρ τ 0 ⋯ ρ τ (h - 1)` bound every product of `h` of the `d τ a`. For
@@ -359,7 +364,8 @@ open Matrix ComplexConjugate Units
 
 namespace New
 
-variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+variable
+  {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {T R S : Type} [CommRing R] [CommRing S] [Fintype T] [DecidableEq T]
   {κ : NumberField.InfinitePlace E → ℕ → ℕ} {e : NumberField.InfinitePlace E → ℤ}
   (γ : U (stdSpace E n).J) (v : WeylIndex n κ → ℂ)

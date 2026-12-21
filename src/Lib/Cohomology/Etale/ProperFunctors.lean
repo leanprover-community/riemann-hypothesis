@@ -286,14 +286,16 @@ lemma surjective_of_isFilteredColimit_of_exists_lift {α : Type} [PartialOrder �
   obtain ⟨d, f, hd⟩ := hK_ker b _ ((h_eq (leOfHom (t.ι.app b)) hat).2 hx₀)
   exact ⟨d, G.map (leOfHom f).hom x, (h_eq (leOfHom f) (hc d)).1 hd⟩
 
-/-- The subfunctors `U a ⊆ Y`, for ideals `a` of `R`, behave like the zero loci `V(a)` of the
-ideals in `Spec R`. -/
+/--
+The subfunctors `U a ⊆ Y`, for ideals `a` of `R`, behave like the zero loci `V(a)` of the
+ideals in `Spec R`.
+-/
 structure IsZeroLocusFamily (U : Ideal R → Subfunctor Y) : Prop where
   /-- Each inclusion `U a ⊆ Y` is relatively affine. -/
   isRelAffine (a : Ideal R) : IsRelAffine (U a).ι
   /-- The zero locus of a sum of ideals is the intersection of their zero loci. -/
-  mem_sSup_iff {A : CommRingCat} {x : Y.obj A} {c : Set (Ideal R)} :
-    x ∈ (U (sSup c)).obj A ↔ ∀ a ∈ c, x ∈ (U a).obj A
+  mem_sSup_iff {A : CommRingCat} {x : Y.obj A} {c : Set (Ideal R)}
+    : x ∈ (U (sSup c)).obj A ↔ ∀ a ∈ c, x ∈ (U a).obj A
   /-- The zero locus of the unit ideal has points only over the zero ring. -/
   subsingleton_of_mem_top {A : CommRingCat} {x : Y.obj A} (hx : x ∈ (U ⊤).obj A) : Subsingleton A
 
@@ -399,8 +401,8 @@ private lemma bijective_map_fromPreimage_or_exists_isIdempotentElem {U : Ideal R
     exact h_no_split ⟨e, he, not_or.mp h_not⟩
 
 /-- The canonical cocone over a set `c` of ideals with vertex `sSup c`. -/
-private def sSupCocone (c : Set (Ideal R)) :
-    Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor :=
+private def sSupCocone (c : Set (Ideal R))
+    : Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor :=
   ⟨sSup c, { app a := homOfLE (le_sSup a.property) }⟩
 
 /-- For a zero-locus family `U`, a map `p : Z ⟶ Y` from a functor `Z` with continuous cohomology,

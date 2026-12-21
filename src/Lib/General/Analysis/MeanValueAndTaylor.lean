@@ -56,28 +56,35 @@ namespace New
 
 open MeasureTheory Real AddCircle
 
-/-- Averaging over a probability space of measure preserving maps leaves the integral unchanged.
+/--
+Averaging over a probability space of measure preserving maps leaves the integral unchanged.
 Suppose `μ` is s-finite and the maps `T θ` preserve `μ` and are jointly measurable.
 If `f` is integrable and `g x` is the average of `f (T θ x)`, then `f` and `g` have the same
-integral. -/
-theorem integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
-    {μ : Measure G} [SFinite μ] {ν : Measure Ω} [IsProbabilityMeasure ν]
-    {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
-    (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
-    (h_mean : ∀ x : G, ∫ θ : Ω, f (T θ x) ∂ν = g x) :
-    ∫ x : G, f x ∂μ = ∫ x : G, g x ∂μ :=
-  MeasureTheory.integral_eq_of_probability_mean hT_meas
-    (.of_forall fun θ ↦ (hT θ).map_eq) hf (.of_forall h_mean)
+integral.
+-/
+theorem integral_eq_of_probability_mean
+    {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
+    {μ : Measure G} [SFinite μ]
+    {ν : Measure Ω} [IsProbabilityMeasure ν]
+    {f g : G → ℂ} {T : Ω → G → G}
+    (hT_meas : Measurable T.uncurry) (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ)
+    (hf : Integrable f μ) (h_mean : ∀ x : G, ∫ θ : Ω, f (T θ x) ∂ν = g x)
+    : ∫ x : G, f x ∂μ = ∫ x : G, g x ∂μ :=
+  MeasureTheory.integral_eq_of_probability_mean hT_meas (.of_forall fun θ ↦ (hT θ).map_eq) hf
+    (.of_forall h_mean)
 
-/-- The mean value property: the mean over the unit circle of a function holomorphic on the closed
-unit disc is its value at the centre. -/
-theorem integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f (Metric.closedBall 0 1)) :
-    ∫ θ : UnitAddCircle, f θ.toCircle = f 0 := by
-  calc ∫ θ : UnitAddCircle, f θ.toCircle
-      = circleAverage f 0 1 := by
-        simpa only [AddCircle.integral_haarAddCircle, inv_one, one_smul, Complex.ofReal_one,
-          one_mul, add_zero] using AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) f 0 1
+/--
+The mean value property: the mean over the unit circle of a function holomorphic on the closed
+unit disc is its value at the centre.
+-/
+theorem integral_comp_toCircle_eq_apply_zero
+    {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (Metric.closedBall 0 1))
+    : ∫ θ : UnitAddCircle, f θ.toCircle = f 0 := by
+  calc
+    ∫ θ : UnitAddCircle, f θ.toCircle = circleAverage f 0 1 := by
+      simpa only [AddCircle.integral_haarAddCircle, inv_one, one_smul, Complex.ofReal_one, one_mul,
+          add_zero]
+        using AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) f 0 1
     _ = f 0 := (hf.diffContOnCl_ball (by rw [abs_one])).circleAverage
 
 /-- Halving criterion: let `f` be a real function bounded above and `c ≥ 0`. If for every upper
@@ -233,8 +240,8 @@ open Matrix ContDiff Norms.Elementwise NormedSpace
 
 namespace New
 
-variable {X l m o : Type*}
-  {N : ℕ∞ω} [NormedAddCommGroup X] [NormedSpace ℝ X] [Fintype l] [Fintype m]
+variable
+  {X l m o : Type*} {N : ℕ∞ω} [NormedAddCommGroup X] [NormedSpace ℝ X] [Fintype l] [Fintype m]
 
 /-- A map from a finite-dimensional real normed space to a real normed space that is of class
 `C^ω` at `x` (analytic, if the target is complete) agrees near `x` with a globally smooth map. -/

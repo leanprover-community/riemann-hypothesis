@@ -64,13 +64,15 @@ open QZ Finset MulAut Function ZMod NeZero DiscreteUnits Cohomology Representati
 
 section
 
-variable {O : Type} [CommRing O] {B : ClosurePlace} {g : Gal(Ω/ℚ)} {u : DiscreteUnits Ω}
-  {m a M N l n e : ℕ} [NeZero m] [NeZero N] [Fact l.Prime] [Algebra ℤ_[l] O]
+variable
+  {O : Type} [CommRing O]
+  {B : ClosurePlace} {g : Gal(Ω/ℚ)} {u : DiscreteUnits Ω} {m a M N l n e : ℕ}
+  [NeZero m] [NeZero N] [Fact l.Prime] [Algebra ℤ_[l] O]
   {ψ : DirichletCharacter O N} [Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O))]
-  {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))}
-  {S : Finset Nat.Primes} {d f : Nat.Primes → ZMod (l ^ n)} {G G' : QZ → ZMod (l ^ n)}
-  {γ : Gal(Ω/ℚ)} {q : Nat.Primes} {τ φ : Gal(Ω/ℚ)} {Y : ZMod q → DiscreteUnits Ω}
-  {y : DiscreteUnits Ω} {v : (ZMod q)ˣ} {lg : (ZMod q)ˣ → ℤ}
+  {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))} {S : Finset Nat.Primes}
+  {d f : Nat.Primes → ZMod (l ^ n)} {G G' : QZ → ZMod (l ^ n)} {γ : Gal(Ω/ℚ)} {q : Nat.Primes}
+  {τ φ : Gal(Ω/ℚ)}
+  {Y : ZMod q → DiscreteUnits Ω} {y : DiscreteUnits Ω} {v : (ZMod q)ˣ} {lg : (ZMod q)ˣ → ℤ}
 
 private lemma mem_principalUnits_iff {x : DiscreteUnits Ω} :
     x ∈ principalUnits B ↔ B.valuation ((x.toMul : Ω) - 1) < 1 :=
@@ -178,18 +180,20 @@ lemma galUnitsRep_conj_of_nsmul_eq_zero (γ g : Gal(Ω/ℚ)) {u : DiscreteUnits 
 section Derivative
 
 variable (ψ e L S d) in
-/-- Kolyvagin's derivative followed by the character sum, with values in `O/lⁿ`
+/--
+Kolyvagin's derivative followed by the character sum, with values in `O/lⁿ`
 (`QuotSpan (l ^ n : O)`). For each `q ∈ S`, a function on `ℚ/ℤ` is translated by `u/q` with weight
 `L q u - d q` and summed over the units `u` mod `q`; the values of the result at `a / N lⁿ` are
 then summed against `aᵉ ψ(a)` over the units `a` mod `N lⁿ`.
 
-Reference: [Rubin, *Euler Systems* (Chapter IV, §4, Definition 4.1, p. 62)][rubin1999]. -/
+Reference: [Rubin, *Euler Systems* (Chapter IV, §4, Definition 4.1, p. 62)][rubin1999].
+-/
 noncomputable def derivativeSum : (QZ → ZMod (l ^ n)) →ₗ[ZMod (l ^ n)] QuotSpan (l ^ n : O) :=
   (∑ a : (ZMod (N * l ^ n))ˣ,
       LinearMap.smulRight
         ((a : ZMod (N * l ^ n)).val ^ e • LinearMap.proj (ofZMod (N * l ^ n) a))
-        (ψ (a : ZMod (N * l ^ n)).val : QuotSpan (l ^ n : O))) ∘ₗ
-    asAlgebraHom (ofDistribMulAction (ZMod (l ^ n)) (Multiplicative QZ)ᵈᵐᵃ (QZ → ZMod (l ^ n)))
+        (ψ (a : ZMod (N * l ^ n)).val : QuotSpan (l ^ n : O)))
+    ∘ₗ asAlgebraHom (ofDistribMulAction (ZMod (l ^ n)) (Multiplicative QZ)ᵈᵐᵃ (QZ → ZMod (l ^ n)))
       (∏ q ∈ S, ∑ u : (ZMod q)ˣ,
         MonoidAlgebra.single (DomMulAct.mk (ofAdd (ofZMod q u))) ((L q u).toAdd - d q))
 
@@ -283,10 +287,16 @@ lemma derivativeSum_congr (hM : N * l ^ n ∣ M) (hS : ∀ q ∈ S, (q : ℕ) �
   simpa using cyclotomicPowDirichlet_smul_derivativeSum (g := 1) (a := 1) (e := e) (ψ := ψ) hM hS
     (by simp) h_shift (fun {x} hx ↦ by simpa using hG hx)
 
-/-- The character sum `∑ u, s (u / M) * (u ^ e * ψ u)` in `O` over the units `u` modulo `M`, where
-each `u` is read as an integer in `[0, M)`. -/
-noncomputable abbrev twistedCharSum {O : Type} [CommRing O] {N : ℕ} (M : ℕ) [NeZero M] (e : ℕ)
-    (ψ : DirichletCharacter O N) (s : QZ → ℤ) : O :=
+/--
+The character sum `∑ u, s (u / M) * (u ^ e * ψ u)` in `O` over the units `u` modulo `M`, where
+each `u` is read as an integer in `[0, M)`.
+-/
+noncomputable abbrev twistedCharSum
+    {O : Type} [CommRing O]
+    {N : ℕ}
+    (M : ℕ) [NeZero M]
+    (e : ℕ) (ψ : DirichletCharacter O N) (s : QZ → ℤ)
+    : O :=
   ∑ u : (ZMod M)ˣ, s (ofZMod M u) * ((u : ZMod M).val ^ e * ψ (u : ZMod M).val)
 
 /-- Let `M` be a multiple of `N lⁿ`, let the natural number `a` represent the cyclotomic character
@@ -325,11 +335,14 @@ end Derivative
 
 section CommutatorLog
 
-/-- The exponent `t` with `γ y / (g γ g⁻¹) y = ζᵗ`, for the fixed primitive `m`-th root of unity
+/--
+The exponent `t` with `γ y / (g γ g⁻¹) y = ζᵗ`, for the fixed primitive `m`-th root of unity
 `ζ` of `New.rootPowHom`, when this quotient is an `m`-th root of unity (otherwise some value that
-is of no use). -/
-noncomputable def commutatorLog (m : ℕ) [NeZero m] (γ : Gal(Ω/ℚ)) (y : DiscreteUnits Ω)
-    (g : Gal(Ω/ℚ)) : ZMod m :=
+is of no use).
+-/
+noncomputable def commutatorLog
+    (m : ℕ) [NeZero m] (γ : Gal(Ω/ℚ)) (y : DiscreteUnits Ω) (g : Gal(Ω/ℚ))
+    : ZMod m :=
   invFun (rootPowHom Ω m).val (galUnitsRep γ y - galUnitsRep (g * γ * g⁻¹) y)
 
 /-- Conjugation by `γ` fixes `γ`, so the quotient in the commutator log is one and its
@@ -427,12 +440,16 @@ lemma telescoping_mem_principalUnits (hτ : IsFrob B 1 τ) (hφ : IsFrob B q φ)
   rw [h_eq]
   exact h_mem
 
-/-- The telescoping product `∏_b Y b / (δφδ⁻¹)(Y 0) · ∏_u ((δτδ⁻¹) Y(v u) / Y u) ^ lg u` for
-`τ` and `φ` conjugated by `δ`, written additively in `DiscreteUnits Ω`. -/
-private noncomputable def telescopingQuotient (τ φ : Gal(Ω/ℚ)) (Y : ZMod q → DiscreteUnits Ω)
-    (v : (ZMod q)ˣ) (lg : (ZMod q)ˣ → ℤ) (δ : Gal(Ω/ℚ)) : DiscreteUnits Ω :=
-  ∑ b : ZMod q, Y b - galUnitsRep (δ * φ * δ⁻¹) (Y 0) +
-    ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep (δ * τ * δ⁻¹) (Y (v * u)) - Y u)
+/--
+The telescoping product `∏_b Y b / (δφδ⁻¹)(Y 0) · ∏_u ((δτδ⁻¹) Y(v u) / Y u) ^ lg u` for
+`τ` and `φ` conjugated by `δ`, written additively in `DiscreteUnits Ω`.
+-/
+private noncomputable def telescopingQuotient
+    (τ φ : Gal(Ω/ℚ)) (Y : ZMod q → DiscreteUnits Ω) (v : (ZMod q)ˣ) (lg : (ZMod q)ˣ → ℤ)
+    (δ : Gal(Ω/ℚ))
+    : DiscreteUnits Ω :=
+  ∑ b : ZMod q, Y b - galUnitsRep (δ * φ * δ⁻¹) (Y 0)
+    + ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep (δ * τ * δ⁻¹) (Y (v * u)) - Y u)
 
 open Pointwise in
 /-- For any `δ ∈ Gal(Ω/ℚ)`, the inverse image `δ⁻¹ (W δ)` of the conjugated telescoping product
@@ -516,39 +533,55 @@ end
 
 section Cocycles
 
-variable {O : Type} [CommRing O] {B : ClosurePlace} {M N l n e : ℕ} [NeZero N]
+variable
+  {O : Type} [CommRing O]
+  {B : ClosurePlace} {M N l n e : ℕ} [NeZero N]
   {ψ : DirichletCharacter O N} [Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O))]
-  {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))}
-  {p : Nat.Primes} {c : ℕ} {γ : Gal(Ω/ℚ)} {y : QZ → DiscreteUnits Ω} [NeZero M]
+  {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))} {p : Nat.Primes} {c : ℕ}
+  {γ : Gal(Ω/ℚ)} {y : QZ → DiscreteUnits Ω} [NeZero M]
 
 variable (l e ψ) [Fact l.Prime] [Algebra ℤ_[l] O] in
-/-- The cocycles dual to `New.OddPart.component l e ψ`: locally constant cocycles for the character
+/--
+The cocycles dual to `New.OddPart.component l e ψ`: locally constant cocycles for the character
 `cyc ^ (e + 1) ψ`, with values in `O / l ^ m`, that are unramified over `ℚ(ζ_N)` outside `l` and the
 primes of `T`. The product of this character with the character `(cyc ^ e ψ)⁻¹` of `component` is
 `cyc`. This is why reciprocity relates the two kinds of cocycle: the value of one at a Frobenius
 element restricts the ramification of the other. Kolyvagin's cocycles for the Gauss sums are dual
-cocycles. -/
-noncomputable abbrev dualCocycles (m : ℕ) (T : Finset Nat.Primes) :
-    Submodule O (Gal(Ω/ℚ) → QuotSpan (l ^ m : O)) :=
+cocycles.
+-/
+noncomputable abbrev dualCocycles (m : ℕ) (T : Finset Nat.Primes)
+    : Submodule O (Gal(Ω/ℚ) → QuotSpan (l ^ m : O)) :=
   vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O)) (inertiaOff N l T)
 
-/-- A Kolyvagin system for the character `χ`, the element `γ`, the prime `p` and the set of primes
+/--
+A Kolyvagin system for the character `χ`, the element `γ`, the prime `p` and the set of primes
 `P`: cocycles `κ S`, one for each `S ⊆ P`, that are unramified over `ℚ(ζ_N)` away from `l`, `p` and
 `S`, vanish at `γ`, and are linked by the relation between Frobenius and inertia at the primes of
-`P`. -/
-structure IsKolyvaginSystem {V : Type} [AddCommGroup V] [Module O V] (χ : Gal(Ω/ℚ) →* Oˣ)
-    (γ : Gal(Ω/ℚ)) (N l : ℕ) [NeZero N] (p : Nat.Primes) (P : Finset Nat.Primes)
-    (κ : Finset Nat.Primes → Gal(Ω/ℚ) → V) : Prop where
-  /-- `κ S` is a locally constant `χ`-cocycle that vanishes on inertia over `ℚ(ζ_N)` at the places
-  above neither `l`, `p` nor a prime of `S`. -/
+`P`.
+-/
+structure IsKolyvaginSystem
+    {V : Type} [AddCommGroup V] [Module O V]
+    (χ : Gal(Ω/ℚ) →* Oˣ) (γ : Gal(Ω/ℚ))
+    (N l : ℕ) [NeZero N]
+    (p : Nat.Primes) (P : Finset Nat.Primes) (κ : Finset Nat.Primes → Gal(Ω/ℚ) → V)
+    : Prop where
+  /--
+  `κ S` is a locally constant `χ`-cocycle that vanishes on inertia over `ℚ(ζ_N)` at the places
+  above neither `l`, `p` nor a prime of `S`.
+  -/
   mem_vanishingCocycles : ∀ S ⊆ P, κ S ∈ vanishingCocycles χ V (inertiaOff N l (insert p S))
   /-- `κ S` vanishes at `γ`. -/
   apply_eq_zero : ∀ S ⊆ P, κ S γ = 0
-  /-- For `q ∈ P ∖ S` and a Frobenius `φ` at a place `A` above `q`, `κ S φ` is a value of
-  `κ (S ∪ {q})` on inertia at `A`. -/
-  exists_mem_inertiaGroup_eq : ∀ S ⊆ P, ∀ q ∈ P, q ∉ S →
-    ∀ (A : ClosurePlace) (φ : Gal(Ω/ℚ)), IsFrob A q φ → A.valuation (q : Ω) < 1 →
-    ∃ τ ∈ inertiaGroup Gal(Ω/ℚ) A, κ (insert q S) τ = κ S φ
+  /--
+  For `q ∈ P ∖ S` and a Frobenius `φ` at a place `A` above `q`, `κ S φ` is a value of
+  `κ (S ∪ {q})` on inertia at `A`.
+  -/
+  exists_mem_inertiaGroup_eq
+    : ∀ S ⊆ P, ∀ q ∈ P,
+      q ∉ S
+        → ∀ (A : ClosurePlace) (φ : Gal(Ω/ℚ)),
+          IsFrob A q φ → A.valuation (q : Ω) < 1
+            → ∃ τ ∈ inertiaGroup Gal(Ω/ℚ) A, κ (insert q S) τ = κ S φ
 
 /-!
 ## The cocycles at one level
@@ -707,13 +740,17 @@ private lemma nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob
     abel
   exact eq_of_mem_principalUnits hl (by rwa [h_eq])
 
-/-- Kolyvagin's cocycle `κ S` built from the family `y` of `lⁿ`-th roots of a Jacobi family. With
+/--
+Kolyvagin's cocycle `κ S` built from the family `y` of `lⁿ`-th roots of a Jacobi family. With
 `ζ` the fixed primitive `lⁿ`-th root of unity and `γ y(x) / (g γ g⁻¹) y(x) = ζ ^ t(x)`, its value
 at `g` comes from the exponents `t(x)` by the derivative operators at the primes of `S`, followed by
-the character sum. -/
-private noncomputable def derivativeCocycle (e : ℕ) (ψ : DirichletCharacter O N)
+the character sum.
+-/
+private noncomputable def derivativeCocycle
+    (e : ℕ) (ψ : DirichletCharacter O N)
     (L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))) (γ : Gal(Ω/ℚ))
-    (y : QZ → DiscreteUnits Ω) (S : Finset Nat.Primes) (g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
+    (y : QZ → DiscreteUnits Ω) (S : Finset Nat.Primes) (g : Gal(Ω/ℚ))
+    : QuotSpan (l ^ n : O) :=
   derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g
 
 /-- The relation for the character sum. Let `B` lie above `p ≡ 1 mod N lⁿ`, and let `lⁿ • y` be a

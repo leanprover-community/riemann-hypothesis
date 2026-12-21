@@ -55,8 +55,12 @@ namespace New.Hall
 
 open ComplexConjugate
 
-variable {k K : Type*} [Field k] [Finite k] {o : SimClass k} (B : Hall k)
-  [Field K] [Algebra k K] (η : K → ℂ)
+variable
+  {k K : Type*} [Field k] [Finite k]
+  {o : SimClass k}
+  (B : Hall k)
+  [Field K] [Algebra k K]
+  (η : K → ℂ)
 
 /-! ### The inverse of the constant function -/
 
@@ -178,8 +182,11 @@ section CuspidalSupport
 
 open Hall Module
 
-variable {k K V : Type*} [Field k] [Field K] [Algebra k K]
-  (η η' : K → ℂ) [AddCommGroup V] [Module k V] [Module.Finite k V] {g : End k V}
+variable
+  {k K V : Type*} [Field k] [Field K] [Algebra k K]
+  (η η' : K → ℂ)
+  [AddCommGroup V] [Module k V] [Module.Finite k V]
+  {g : End k V}
 
 variable [Finite k]
 
@@ -212,15 +219,14 @@ z.
 
 section CuspidalAtScalars
 
-open Module Matrix Finset Hall Polynomial Algebra Lagrange
-  GeneralLinearGroup
+open Module Matrix Finset Hall Polynomial Algebra Lagrange GeneralLinearGroup
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F]
-  [Algebra k F]
-  (z : PowerBasis k F) [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V]
-  [Module.Finite k V]
+variable
+  {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F] [Algebra k F]
+  (z : PowerBasis k F)
+  [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V] [Module.Finite k V]
 
 section
 variable [Finite F]
@@ -292,8 +298,8 @@ Let η be a function K → ℂ.
 
 section CuspidalInnerProduct
 
-open Hall Module LinearMap
-  GeneralLinearGroup IsGalois LinearEquiv FiniteField ComplexConjugate Fintype IsTorsionBySet
+open Hall Module LinearMap GeneralLinearGroup IsGalois LinearEquiv FiniteField ComplexConjugate
+  Fintype IsTorsionBySet
 
 attribute [local instance low] Fintype.ofFinite
 

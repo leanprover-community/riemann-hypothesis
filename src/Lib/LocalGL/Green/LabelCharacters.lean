@@ -78,8 +78,10 @@ private lemma hallEquiv_rankPart {k : Type*} [Field k] (m : ℕ) (F : Hall k) :
     obtain ⟨x, rfl⟩ := simClassEquiv.surjective x
     simp [TauCeti.HallAlgebra.rankPart_apply]
 
-variable {k K n : Type*} {r : ℕ} [Field k] [Finite k] [Field K] [Algebra k K] (T : MulChar K ℂ)
-  [IsFaithfulMulChar K T] [Fintype n] [DecidableEq n] {c P : k[X]}
+variable
+  {k K n : Type*} {r : ℕ} [Field k] [Finite k] [Field K] [Algebra k K]
+  (T : MulChar K ℂ) [IsFaithfulMulChar K T] [Fintype n] [DecidableEq n]
+  {c P : k[X]}
 
 /-- The Hall equivalence identifies Green's cuspidal functions `greenTau`. -/
 private lemma hallEquiv_greenTau (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0) :
@@ -285,8 +287,9 @@ open Matrix Finset Hall LinearMap Function Submodule MonoidAlgebra Representatio
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {n ι : Type _} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {k : Type _}
-  [Field k] [Finite k]
+variable
+  {n ι : Type _} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι]
+  {k : Type _} [Field k] [Finite k]
 
 /-- `labelIdem n c` agrees with Tau Ceti's `labelIdempotent`. -/
 private lemma labelIdem_eq_tauCeti (c : Polynomial k) :
@@ -344,12 +347,14 @@ lemma hyperplaneSum_mul_labelIdem {c : Polynomial k} {χ : MulChar k ℂ}
     (charName (faithfulChar k) χ).ne_zero χ
     (fun x ↦ (thetaChar_charName (faithfulChar k) χ x).symm) hχ hl
 
-variable {k : ι → Type _} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)]
-  (c : ∀ w : ι, Polynomial (k w))
+variable
+  {k : ι → Type _} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)] (c : ∀ w : ι, Polynomial (k w))
 
 variable (n) in
-/-- For a tuple (c_w) of polynomials over the fields k_w, the tensor product of the label
-idempotents e_{c_w} in the group algebra of ∏ GL_n(k_w). -/
+/--
+For a tuple (c_w) of polynomials over the fields k_w, the tensor product of the label
+idempotents e_{c_w} in the group algebra of ∏ GL_n(k_w).
+-/
 noncomputable def tupleIdem : MonoidAlgebra ℂ ((i : ι) → GL n (k i)) :=
   piTensorElem fun w ↦ labelIdem n (c w)
 
@@ -398,11 +403,16 @@ section LabelTwist
 
 open Polynomial Hall Matrix Finset Finite Nat Function
 
-variable {k K n : Type*} {r : ℕ} [Field k] [Field K] [Fintype n]
-  {T : MulChar K ℂ} [IsFaithfulMulChar K T] {c : k[X]} (a : kˣ)
+variable
+  {k K n : Type*} {r : ℕ} [Field k] [Field K] [Fintype n]
+  {T : MulChar K ℂ} [IsFaithfulMulChar K T]
+  {c : k[X]}
+  (a : kˣ)
 
-/-- For nonzero a in k, the multiplicative bijection of k[X] to itself scaling the roots of a
-polynomial by a, with inverse scaling by a⁻¹. -/
+/--
+For nonzero a in k, the multiplicative bijection of k[X] to itself scaling the roots of a
+polynomial by a, with inverse scaling by a⁻¹.
+-/
 noncomputable def scaleRootsEquiv : k[X] ≃* k[X] where
   toFun P := P.scaleRoots a
   invFun P := P.scaleRoots a⁻¹

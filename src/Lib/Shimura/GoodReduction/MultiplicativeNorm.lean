@@ -81,16 +81,22 @@ namespace New.ThetaTori.IsHermitianAction
 
 open MeasureTheory Complex NNReal Function Finset LinearMap Ideal Filter FiniteDimensional
 
-variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
-  {L : Submodule ℤ V} {B : LatticeForm L} {F : R →+* V →L[ℂ] V} {f : V → ℂ}
-  {β c d : R}
-  (h : IsHermitianAction L B F β) {v : Valuation ℂ ℝ≥0} [NeZero c] [NeZero d] {A : LatticeForm L}
+variable
+  {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
+  {L : Submodule ℤ V} {B : LatticeForm L} {F : R →+* V →L[ℂ] V} {f : V → ℂ} {β c d : R}
+  (h : IsHermitianAction L B F β)
+  {v : Valuation ℂ ℝ≥0} [NeZero c] [NeZero d]
+  {A : LatticeForm L}
 
-/-- The action of `a` on the points of `V` of finite order modulo `L`: `x ↦ F a x`, again of finite
-order because `F a` preserves `L`. -/
-abbrev torsionAction (a : R) (x : torsionPoints L) : torsionPoints L :=
-  ⟨F a x, Submodule.mem_torsionPoints_iff.mpr
-    ((Submodule.mem_torsionPoints_iff.mp x.property).imp (by grind [IsHermitianAction]))⟩
+/--
+The action of `a` on the points of `V` of finite order modulo `L`: `x ↦ F a x`, again of finite
+order because `F a` preserves `L`.
+-/
+abbrev torsionAction (a : R) (x : torsionPoints L) : torsionPoints L := ⟨
+  F a x,
+  Submodule.mem_torsionPoints_iff.mpr ((Submodule.mem_torsionPoints_iff.mp x.property).imp
+    (by grind [IsHermitianAction]))
+⟩
 
 include h
 
@@ -161,9 +167,11 @@ lemma normShift_comp_inverse_eq (hd : star c = d) (w : V) (f : V → ℂ) :
 
 /-! ### The theta identity and the kernel of a multiplication -/
 
-/-- The averaged pull-back along `c` and `d`: the operator sending `t : V → ℂ` to the sum, over the
+/--
+The averaged pull-back along `c` and `d`: the operator sending `t : V → ℂ` to the sum, over the
 classes `z` of `d⁻¹ L / L` (with chosen representatives `z.out`), of the normalised translates of
-`t ∘ F c ∘ (F d)⁻¹` by `d z`. -/
+`t ∘ F c ∘ (F d)⁻¹` by `d z`.
+-/
 private noncomputable def averagedPullback (c d : R) [NeZero d] : (V → ℂ) →ₗ[ℂ] V → ℂ :=
   (∑ z : h.MulKernel d, h.normShift (F d z.out)) ∘ₗ funLeft ℂ ℂ (F c ∘ (F d).inverse)
 
@@ -473,8 +481,9 @@ lemma exists_theta_identity (hd : star c = d)
 
 omit h in
 /-- If `S ≤ max (√T) (ρ * S)` in `ℝ≥0` with `ρ < 1`, then `S ^ 2 ≤ T`. -/
-theorem _root_.NNReal.sq_le_of_le_max_sqrt_mul {S T ρ : ℝ≥0} (hρ : ρ < 1)
-    (h_le : S ≤ max (NNReal.sqrt T) (ρ * S)) : S ^ 2 ≤ T := by
+theorem _root_.NNReal.sq_le_of_le_max_sqrt_mul
+    {S T ρ : ℝ≥0} (hρ : ρ < 1) (h_le : S ≤ max (NNReal.sqrt T) (ρ * S))
+    : S ^ 2 ≤ T := by
   rw [← NNReal.le_sqrt_iff_sq_le, ← not_lt]
   intro h_lt
   exact (max_lt h_lt (mul_lt_of_lt_one_left (pos_of_gt h_lt) hρ)).not_ge h_le

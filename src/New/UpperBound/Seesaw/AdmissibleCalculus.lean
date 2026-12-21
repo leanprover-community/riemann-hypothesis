@@ -53,13 +53,17 @@ noncomputable section
 
 namespace New
 
-/-- The points of the finite adelic unitary group that are integral away from `q`: at every place
-not dividing `q`. -/
-abbrev levelAway (E : Type) [Field E] [CMType E] (n : Type) [Fintype n] [DecidableEq n] (q : ℕ) :
-    Subgroup (Gf E n) := localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal}
+/--
+The points of the finite adelic unitary group that are integral away from `q`: at every place
+not dividing `q`.
+-/
+abbrev levelAway (E : Type) [Field E] [CMType E] (n : Type) [Fintype n] [DecidableEq n] (q : ℕ)
+    : Subgroup (Gf E n) :=
+  localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal}
 
-variable {E : Type} [Field E] [CMType E] {q l c d k : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-  [Fact l.Prime]
+variable
+  {E : Type} [Field E] [CMType E]
+  {q l c d k : ℕ} {n : Type} [Fintype n] [DecidableEq n] [Fact l.Prime]
 
 /-- For natural numbers `c`, `d`, `q` and `k`: if `c` divides `d * q ^ k`, then the complex number
 `d / c` lies in `integralAway q`. -/
@@ -136,12 +140,14 @@ section AdmissibleComb
 
 open Finsupp Function
 
-variable {α α' Z Z' : Type*} [AddCommMonoid Z] [Module ℂ Z] [AddCommMonoid Z'] [Module ℂ Z']
-  (v : α → Z)
+variable
+  {α α' Z Z' : Type*} [AddCommMonoid Z] [Module ℂ Z] [AddCommMonoid Z'] [Module ℂ Z'] (v : α → Z)
 
-/-- The statement that `z = ∑ r x • v x` for some finitely supported `r` with support in `A`,
+/--
+The statement that `z = ∑ r x • v x` for some finitely supported `r` with support in `A`,
 denominator `d` away from `n` and, if `p` holds, size at most `B`
-(`New.Seesaw.IsAdmissibleCoeffs`). -/
+(`New.Seesaw.IsAdmissibleCoeffs`).
+-/
 def New.Seesaw.IsAdmissibleCombination (A : Set α) (n d : ℕ) (p : Prop) (B : ℝ) (z : Z) : Prop :=
   ∃ r : α →₀ ℂ, IsAdmissibleCoeffs A n d p B r ∧ z = r.sum fun (x : α) (c : ℂ) ↦ c • v x
 
@@ -535,9 +541,12 @@ lemma star_idem_smul_mem_translations {q : ℕ} (𝔪 : Modulus E) {d : Ô E}
 
 section SchrodingerOp
 
-variable {g : 𝓞 E} {q : ℕ} [WeilData E] {s : n → ℤˣ} (V : Space E n s) (𝔪 : Modulus E)
-  {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop} {B : ℝ} {u v : 𝒮 V} (hg : g * q ∈ 𝔪.ideal)
-  (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
+variable
+  {g : 𝓞 E} {q : ℕ} [WeilData E]
+  {s : n → ℤˣ} (V : Space E n s)
+  (𝔪 : Modulus E)
+  {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop} {B : ℝ} {u v : 𝒮 V}
+  (hg : g * q ∈ 𝔪.ideal) (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
   (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
   (huv : V.projOn 𝔪.places u = v)
 include hg hΨ_int hΨ_size huv

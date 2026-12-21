@@ -47,9 +47,11 @@ open Period KummerChart Topology crysCocycles FrobGroup Submodule Selmer IsLocal
 
 variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] [k : KummerChart Γ] {O : Coeffs}
 
-/-- One side of a pairing: a lattice Y (`kerLattice`), a lattice C (`paramLattice`), an O-linear map
+/--
+One side of a pairing: a lattice Y (`kerLattice`), a lattice C (`paramLattice`), an O-linear map
 α (`cocycleMap`) from C to the crystalline cocycles Z_f(Y), and for each letter a finite set of
-integers that contains 0. -/
+integers that contains 0.
+-/
 structure KummerChart.PairingSide (O : Coeffs) extends kerLattice : JumpLattice O where
   /-- The lattice C that parametrises the cocycles. -/
   paramLattice : GalLattice O Γ
@@ -62,10 +64,12 @@ section
 
 variable {k} (S S' : PairingSide O)
 
-/-- For a side S, the lattice datum formed by the extension of the trivial lattice on
+/--
+For a side S, the lattice datum formed by the extension of the trivial lattice on
 `S.paramLattice` by Y given by the cocycles of S. At each letter it has the jump set of S; at each
 embedding of O into ℂ_p its set `embJumps` is that of S with 0 added. The field `inClass` says that
-the extension is crystalline over Γ' with its jumps in these sets. -/
+the extension is crystalline over Γ' with its jumps in these sets.
+-/
 abbrev KummerChart.PairingSide.extensionLattice : JumpLattice O where
   toGalLattice := ⟨S.Carrier × S.paramLattice.Carrier, extensionRep S.cocycleMap⟩
   jumpSet := S.jumpSet
@@ -77,9 +81,11 @@ abbrev KummerChart.PairingSide.extensionLattice : JumpLattice O where
       S.inClass.2.1 g u (ne_bot_of_le_ne_bot hu (jump_extensionRep_le _ hu₀))
   embJumps_subset h := insert_subset (S.zero_mem _) (S.embJumps_subset h)
 
-/-- For a side S, the lattice datum formed by C with trivial action of Γ, with jump set {0} at
+/--
+For a side S, the lattice datum formed by C with trivial action of Γ, with jump set {0} at
 every letter and at every embedding of O into ℂ_p. The latter is written {−0}, the case c = 0 of
-the jump −c of the c-th power of the cyclotomic character. -/
+the jump −c of the c-th power of the cyclotomic character.
+-/
 abbrev KummerChart.PairingSide.trivialLattice : JumpLattice O where
   toGalLattice := ⟨S.paramLattice, 1⟩
   jumpSet _ := {0}
@@ -87,19 +93,26 @@ abbrev KummerChart.PairingSide.trivialLattice : JumpLattice O where
   inClass := InClass.of_cyclotomic_pow 0 (by simp)
   embJumps_subset := by simp
 
-/-- The projection from the extension of C by Y onto the trivial lattice C, as an equivariant
-map of lattice data. -/
+/--
+The projection from the extension of C by Y onto the trivial lattice C, as an equivariant
+map of lattice data.
+-/
 abbrev KummerChart.PairingSide.projTrivial : S.extensionLattice.Hom S.trivialLattice :=
   ⟨LinearMap.snd O S.Carrier S.paramLattice.Carrier, fun _ ↦ rfl⟩
 
-/-- For a side S, the W(C^♭)-linear extension of the projection of Y × C onto Y, from the ambient
-module of the extension lattice to that of Y. -/
-abbrev KummerChart.PairingSide.wittFst : S.extensionLattice.Ambient →ₗ[WittCFlat]
-  S.kerLattice.Ambient :=
+/--
+For a side S, the W(C^♭)-linear extension of the projection of Y × C onto Y, from the ambient
+module of the extension lattice to that of Y.
+-/
+abbrev KummerChart.PairingSide.wittFst
+    : S.extensionLattice.Ambient →ₗ[WittCFlat]
+      S.kerLattice.Ambient :=
   S.extensionLattice.wittMap S.kerLattice (LinearMap.fst O S.Carrier S.paramLattice.Carrier)
 
-/-- For two sides S, S', the lattice datum Y ⊗_O Y' with, at each letter i, the sumset U(i) + U'(i)
-of their integer sets. -/
+/--
+For two sides S, S', the lattice datum Y ⊗_O Y' with, at each letter i, the sumset U(i) + U'(i)
+of their integer sets.
+-/
 abbrev KummerChart.PairingSide.tensorLattice : JumpLattice O where
   toGalLattice := S.toGalLattice.tensor S'.toGalLattice
   jumpSet i := (S.jumpSet i).image₂ (· + ·) (S'.jumpSet i)
@@ -109,17 +122,20 @@ abbrev KummerChart.PairingSide.tensorLattice : JumpLattice O where
 
 end
 
-variable {k} {S S' : PairingSide O} {e : ℕ} (P : Pairing S.toGalLattice S'.toGalLattice)
-  (n : FrobGroup Γ)
+variable
+  {k} {S S' : PairingSide O} {e : ℕ} (P : Pairing S.toGalLattice S'.toGalLattice) (n : FrobGroup Γ)
 
-/-- The third side of a pairing P. Its lattice is the Tate dual Hom(Y ⊗ Y', O(1)), and
+/--
+The third side of a pairing P. Its lattice is the Tate dual Hom(Y ⊗ Y', O(1)), and
 `paramLattice` = O maps 1 to `P.cocycle`, the crystalline cocycle c with gψ − ψ = p^m c(g) for the
 form ψ of P. The jump sets are {0} ∪ {−u − u' − 1 : u ∈ `S.jumpSet i`, u' ∈ `S'.jumpSet i`} at the
 letters i; at the embeddings of O into ℂ_p (`embJumps`) they are formed in the same way, without
-adding 0. -/
+adding 0.
+-/
 abbrev Pairing.tateDualSide : PairingSide O :=
   let T := S.tensorLattice S'
-  { toGalLattice := T.toGalLattice.tateDual
+  {
+    toGalLattice := T.toGalLattice.tateDual
     jumpSet i := insert 0 ((T.jumpSet i).image fun u ↦ -u - 1)
     embJumps g := (T.embJumps g).image fun u ↦ -u - 1
     inClass := T.inClass.dual
@@ -127,39 +143,51 @@ abbrev Pairing.tateDualSide : PairingSide O :=
       (Finset.image_subset_image (T.embJumps_subset h)).trans (Finset.subset_insert 0 _)
     paramLattice := ⟨O, 1⟩
     cocycleMap := LinearMap.toSpanSingleton O _ P.cocycle
-    zero_mem := by simp }
+    zero_mem := by simp
+  }
 
-/-- The W(C^♭)-bilinear extension of the pairing Y × Y' → ℤ/p^m(1) of P to a pairing of
+/--
+The W(C^♭)-bilinear extension of the pairing Y × Y' → ℤ/p^m(1) of P to a pairing of
 W(C^♭) ⊗ Y and W(C^♭) ⊗ Y' with values in W(C^♭) ⊗ ℤ/p^m(1). Here `DiagTensor T` is W(C^♭) ⊗ T
 over ℤ_p, `overZp` reads a representation over O as one over ℤ_p, and `charRep M χ` is M with Γ
-acting through the cyclotomic character χ. -/
-abbrev Pairing.wittPairing :
-    DiagTensor (Rep.of (overZp S.ρ)) →ₗ[WittCFlat] DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
-      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
+acting through the cyclotomic character χ.
+-/
+abbrev Pairing.wittPairing
+    : DiagTensor (Rep.of (overZp S.ρ)) →ₗ[WittCFlat] DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
+        DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
   DiagTensor.pair P.modPairing
 
-/-- The pair (w, y) of elements of the ambient modules of the two extension lattices is safe: p^e
+/--
+The pair (w, y) of elements of the ambient modules of the two extension lattices is safe: p^e
 times the pairing of their components in W(C^♭) ⊗ Y and W(C^♭) ⊗ Y' lies in `New.Lift.smallPart`,
-the image of W(𝔪^♭). -/
-def Pairing.IsSafe (e : ℕ) (w : S.extensionLattice.Ambient) (y : S'.extensionLattice.Ambient) :
-    Prop :=
+the image of W(𝔪^♭).
+-/
+def Pairing.IsSafe (e : ℕ) (w : S.extensionLattice.Ambient) (y : S'.extensionLattice.Ambient)
+    : Prop :=
   p ^ e • P.wittPairing (S.wittFst w) (S'.wittFst y) ∈ smallPart P.exponent
 
-/-- The move of the first side by `y` is safe while `x'` is at rest: for every `g` in `k.galMonoid`
-(the elements (0, g) with g in Γ'), the pair `(y, g • x' - x')` is safe. -/
-def Pairing.IsSafeMoveFst (e : ℕ) (y : S.extensionLattice.Ambient)
-    (x' : S'.extensionLattice.Ambient) : Prop :=
+/--
+The move of the first side by `y` is safe while `x'` is at rest: for every `g` in `k.galMonoid`
+(the elements (0, g) with g in Γ'), the pair `(y, g • x' - x')` is safe.
+-/
+def Pairing.IsSafeMoveFst
+    (e : ℕ) (y : S.extensionLattice.Ambient) (x' : S'.extensionLattice.Ambient)
+    : Prop :=
   ∀ g : k.galMonoid, P.IsSafe e y (g • x' - x')
 
-/-- The move of the second side by `y'` is safe while `x` is at rest: for every `g` in
-`k.galMonoid`, the pair `(g • x - x, g • y')` is safe. -/
-def Pairing.IsSafeMoveSnd (e : ℕ) (x : S.extensionLattice.Ambient)
-    (y' : S'.extensionLattice.Ambient) : Prop :=
+/--
+The move of the second side by `y'` is safe while `x` is at rest: for every `g` in
+`k.galMonoid`, the pair `(g • x - x, g • y')` is safe.
+-/
+def Pairing.IsSafeMoveSnd
+    (e : ℕ) (x : S.extensionLattice.Ambient) (y' : S'.extensionLattice.Ambient)
+    : Prop :=
   ∀ g : k.galMonoid, P.IsSafe e (g • x - x) (g • y')
 
 /-- Four safe moves lead from `(y, y')` by `(w, y')`, `(w, w')` and `(x, w')` to `(x, x')`. -/
-structure Pairing.IsSafePath (e : ℕ) (y w x : S.extensionLattice.Ambient)
-    (y' w' x' : S'.extensionLattice.Ambient) : Prop where
+structure Pairing.IsSafePath
+    (e : ℕ) (y w x : S.extensionLattice.Ambient) (y' w' x' : S'.extensionLattice.Ambient)
+    : Prop where
   /-- The first side moves between `y` and `w` with `y'` at rest. -/
   isSafeMoveFst_start : P.IsSafeMoveFst e (y - w) y'
   /-- The second side moves between `y'` and `w'` with `w` at rest. -/
@@ -169,13 +197,16 @@ structure Pairing.IsSafePath (e : ℕ) (y w x : S.extensionLattice.Ambient)
   /-- The second side moves between `w'` and `x'` with `x` at rest. -/
   isSafeMoveSnd_end : P.IsSafeMoveSnd e x (w' - x')
 
-/-- The conclusion of the pairing lemma. For every topology on Γ for which the map to G_p is an open
+/--
+The conclusion of the pairing lemma. For every topology on Γ for which the map to G_p is an open
 embedding, the cup product of the cocycles `S.cocycleMap c` and `p ^ e • S'.cocycleMap c'`, read in
-ℚ̄_p^×, is the coboundary of a continuous cochain (`New.Lift.Pairing.IsCupCoboundary`). -/
-def Pairing.IsScaledCupCoboundary (e : ℕ) (c : S.paramLattice.Carrier)
-    (c' : S'.paramLattice.Carrier) : Prop :=
-  ∀ ⦃_ : TopologicalSpace Γ⦄, IsOpenEmbedding Γ.overGp.toGp → P.IsCupCoboundary (S.cocycleMap c)
-    (p ^ e • S'.cocycleMap c')
+ℚ̄_p^×, is the coboundary of a continuous cochain (`New.Lift.Pairing.IsCupCoboundary`).
+-/
+def Pairing.IsScaledCupCoboundary
+    (e : ℕ) (c : S.paramLattice.Carrier) (c' : S'.paramLattice.Carrier)
+    : Prop :=
+  ∀ ⦃_ : TopologicalSpace Γ⦄,
+    IsOpenEmbedding Γ.overGp.toGp → P.IsCupCoboundary (S.cocycleMap c) (p ^ e • S'.cocycleMap c')
 
 /-- For `n` in ℤ × Γ and `x` in the extension lattice tensored with W(C^♭), the Y-component of
 `n • x` is `n` applied to the Y-component of `x`, plus the cocycle of the Γ-component of `n` at
@@ -199,15 +230,17 @@ lemma Pairing.smul_wittPairing (x : DiagTensor (Rep.of (overZp S.ρ)))
     n • P.wittPairing x y = P.wittPairing (n • x) (n • y) :=
   (baseChangePairing_map _ (P.modPairing_rho (FrobGroup.snd n)) x y).symm
 
-/-- The discrete `Γ`-module `ℚ̄_p^×` obtained by restricting `unitsModule` along an open
-embedding `Γ → G_p`. -/
-private noncomputable abbrev unitsModuleOn [TopologicalSpace Γ]
-    (hj : IsOpenEmbedding Γ.overGp.toGp) : DiscreteModule ℤ Γ :=
+/--
+The discrete `Γ`-module `ℚ̄_p^×` obtained by restricting `unitsModule` along an open
+embedding `Γ → G_p`.
+-/
+private noncomputable abbrev unitsModuleOn [TopologicalSpace Γ] (hj : IsOpenEmbedding Γ.overGp.toGp)
+    : DiscreteModule ℤ Γ :=
   (unitsModule (Gp p) (K := ℚ_[p]) (Ω := PadicAlgCl p)).restrictAlong ⟨toGp, hj.continuous⟩
 
 /-- The mod-`p^m` cup product `(g, h) ↦ P.modPairing (a g) (S'.ρ g (a' h))` of two cochains. -/
-private noncomputable abbrev Pairing.modCup (a : Γ → S.Carrier) (a' : Γ → S'.Carrier)
-    (q : Γ × Γ) : QuotSpan ((p : ℤ_[p]) ^ P.exponent) :=
+private noncomputable abbrev Pairing.modCup (a : Γ → S.Carrier) (a' : Γ → S'.Carrier) (q : Γ × Γ)
+    : QuotSpan ((p : ℤ_[p]) ^ P.exponent) :=
   P.modPairing (a q.1) (S'.ρ q.1 (a' q.2))
 
 /-- The mod-`p^m` cup product of two crystalline cocycles `a` and `a'`, mapped into `ℚ̄_p^×` via
@@ -325,24 +358,28 @@ lemma eventually_smul_sub_mem_smallPart {m : ℕ}
     exact ⟨Ideal.Quotient.mk _ w, congrArg (Ideal.Quotient.mk _) hw⟩
   exact TateTwist.eventually_map_smul_sub_mem_smallPart h_mod LinearMap.id y
 
-/-- `p ^ e` times the `W(C^♭)`-bilinear extension of `P.modPairing`, evaluated on the `Y`-component
-`S.wittFst z` of an element `z` in `S.extensionLattice.Ambient`. -/
-def Pairing.scaledWittPairing (e : ℕ) (z : S.extensionLattice.Ambient) :
-    DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
-      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
+/--
+`p ^ e` times the `W(C^♭)`-bilinear extension of `P.modPairing`, evaluated on the `Y`-component
+`S.wittFst z` of an element `z` in `S.extensionLattice.Ambient`.
+-/
+def Pairing.scaledWittPairing (e : ℕ) (z : S.extensionLattice.Ambient)
+    : DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
+        DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
   p ^ e • P.wittPairing (S.wittFst z)
 
-/-- The natural cochain `g ↦ B (g • x) (g • S'.wittFst x') - g • B x (S'.wittFst x') -
+/--
+The natural cochain `g ↦ B (g • x) (g • S'.wittFst x') - g • B x (S'.wittFst x') -
 B x (S'.wittFst (g • x' - x'))` on `FrobGroup Γ` of the lifts `x` and `x'`, where
-`B = P.scaledWittPairing e`, corrected by the coboundary `g • y - y` of `y`. -/
-def Pairing.correctedCochain (e : ℕ) (x : S.extensionLattice.Ambient)
-    (x' : S'.extensionLattice.Ambient)
+`B = P.scaledWittPairing e`, corrected by the coboundary `g • y - y` of `y`.
+-/
+def Pairing.correctedCochain
+    (e : ℕ) (x : S.extensionLattice.Ambient) (x' : S'.extensionLattice.Ambient)
     (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (g : FrobGroup Γ) :
-    DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
-  P.scaledWittPairing e (g • x) (g • S'.wittFst x') -
-    g • (P.scaledWittPairing e x (S'.wittFst x') - y) -
-    P.scaledWittPairing e x (S'.wittFst (g • x' - x')) - y
+    (g : FrobGroup Γ)
+    : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
+  P.scaledWittPairing e (g • x) (g • S'.wittFst x')
+    - g • (P.scaledWittPairing e x (S'.wittFst x') - y)
+    - P.scaledWittPairing e x (S'.wittFst (g • x' - x')) - y
 
 /-- A step of the pairing lemma. Let `x`, `w` lie over `p ^ e₁ • c` and `x'`, `w'` over
 `p ^ e₂ • c'`, and let `y` solve `(φ - 1) y = B w (φ x' - w') + B x (w' - x')`, where

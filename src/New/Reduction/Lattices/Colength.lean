@@ -21,15 +21,16 @@ namespace New
 
 open Submodule Finset Pointwise Module
 
-variable {O V ι : Type*} [CommRing O] [AddCommGroup V] [Module O V]
-  {M : Submodule O V} {z : O}
+variable {O V ι : Type*} [CommRing O] [AddCommGroup V] [Module O V] {M : Submodule O V} {z : O}
 
 /-! ### Endomorphisms that are onto up to a bounded colength -/
 
-/-- The endomorphism `y` of `V` keeps `M` and is onto on `M` modulo `p ^ n` up to a colength
+/--
+The endomorphism `y` of `V` keeps `M` and is onto on `M` modulo `p ^ n` up to a colength
 dividing `p ^ l`, for some natural number `l ≤ c`: every finite family in `M` is carried into
 `y (M) + p ^ n • M` by a square matrix whose determinant divides `p ^ l`
-(see `Submodule.ColengthDvd`). -/
+(see `Submodule.ColengthDvd`).
+-/
 def IsOntoUpToColength (p : O) (M : Submodule O V) (n : ℕ) (y : End O V) (c : ℝ) : Prop :=
   M.map y ≤ M ∧ ∃ l : ℕ, l ≤ c ∧ Submodule.ColengthDvd M (M.map y ⊔ p ^ n • M) (p ^ l)
 

@@ -65,8 +65,10 @@ lemma natCast_eq_zero_of_over_charP {k : Type} [CommRing k] {l : ℕ} {B : CommR
 
 variable {k : Type} {l : ℕ} [Field k] [CharP k l] [Fact l.Prime] (f : ℕ) (X Y : Over (Spec ⟨k⟩))
 
-/-- The absolute `l ^ f`-Frobenius of the underlying scheme of `X` over a field of
-characteristic `l`, using Tau Ceti's iterated absolute Frobenius. -/
+/--
+The absolute `l ^ f`-Frobenius of the underlying scheme of `X` over a field of
+characteristic `l`, using Tau Ceti's iterated absolute Frobenius.
+-/
 noncomputable def absFrobenius : X.left ⟶ X.left :=
   X.left.iterateFrobenius l
     (Scheme.natCast_eq_zero_of_hom X.hom (Scheme.natCast_spec_eq_zero (.of k))) f
@@ -331,8 +333,9 @@ section ProperProduct
 open CategoryTheory AlgebraicGeometry Limits MorphismProperty
 
 /-- A finite product of proper schemes over `S` is proper over `S`. -/
-instance New.isProper_pi {S : Scheme} {J : Type*} [Finite J] {A : J → Over S}
-    [h : ∀ l : J, IsProper (A l).hom] : IsProper (∏ᶜ A).hom := by
+instance New.isProper_pi
+    {S : Scheme} {J : Type*} [Finite J] {A : J → Over S} [h : ∀ l : J, IsProper (A l).hom]
+    : IsProper (∏ᶜ A).hom := by
   -- Proper morphisms are stable under composition and base change, so proper objects over
   -- `S` are closed under finite products.
   have := Over.isClosedUnderFiniteProducts @IsProper (X := S)
@@ -351,11 +354,14 @@ namespace New.Variety
 
 open CategoryTheory AlgebraicGeometry LineBundle Limits
 
-/-- If `A` has a projective embedding over `X`, and `X` has one over `S`, then `A` has one over `S`,
-given by the Segre product of the two linear systems. -/
-instance {X S : Scheme} {s : X ⟶ S} {A : Over X} [hA : HasProjEmbedding A.hom]
-    [hs : HasProjEmbedding (X := X) (S := S) s] :
-    HasProjEmbedding ((Over.map s).obj A).hom := by
+/--
+If `A` has a projective embedding over `X`, and `X` has one over `S`, then `A` has one over `S`,
+given by the Segre product of the two linear systems.
+-/
+instance
+    {X S : Scheme} {s : X ⟶ S} {A : Over X}
+    [hA : HasProjEmbedding A.hom] [hs : HasProjEmbedding (X := X) (S := S) s]
+    : HasProjEmbedding ((Over.map s).obj A).hom := by
   obtain ⟨⟨hA⟩, ⟨hs⟩⟩ := And.intro hA hs
   exact ⟨hA.mul hs⟩
 

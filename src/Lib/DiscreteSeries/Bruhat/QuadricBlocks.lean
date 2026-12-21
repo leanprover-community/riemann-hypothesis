@@ -48,8 +48,10 @@ namespace New.Floors
 
 open Matrix MeasureTheory Measure ProbabilityTheory ENNReal Fintype Set Sum Function FloorGroups
 
-variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
-  {B κ : Type} [Fintype B] [Fintype κ] {S : Set A} {M : ℝ≥0∞}
+variable
+  {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
+  {B κ : Type} [Fintype B] [Fintype κ]
+  {S : Set A} {M : ℝ≥0∞}
 
 /-- The vectors with all coordinates in S. -/
 abbrev coordinateBox (κ : Type) (S : Set A) : Set (κ → A) := {x : κ → A | ∀ i : κ, x i ∈ S}
@@ -85,14 +87,16 @@ lemma measurePreserving_sumElim_comp_symm {η : Type} [Fintype η] (e : η ⊕ B
 
 namespace Place
 
-/-- The measure ρ on A^κ is solved in the block of coordinates `blk`: it is the volume in the other
+/--
+The measure ρ on A^κ is solved in the block of coordinates `blk`: it is the volume in the other
 coordinates w times measures ζ(w) in the coordinates of the block. The ζ(w) form an s-finite kernel,
-and each gives mass at most M to the box of S, the vectors with all coordinates in S. -/
+and each gives mass at most M to the box of S, the vectors with all coordinates in S.
+-/
 def IsSolvedIn (blk : B → κ) (ρ : Measure (κ → A)) (S : Set A) (M : ℝ≥0∞) : Prop :=
   ∃ (η : Type) (_ : Fintype η) (e : η ⊕ B ≃ κ) (ζ : Kernel (η → A) (B → A)),
-    e ∘ inr = blk ∧ IsSFiniteKernel ζ ∧
-    MeasurePreserving (fun p : (η → A) × (B → A) ↦ (p.1 ⊕ᵥ p.2) ∘ e.symm) (volume ⊗ₘ ζ) ρ ∧
-    ∀ w : η → A, ζ w (coordinateBox B S) ≤ M
+    e ∘ inr = blk ∧ IsSFiniteKernel ζ
+      ∧ MeasurePreserving (fun p : (η → A) × (B → A) ↦ (p.1 ⊕ᵥ p.2) ∘ e.symm) (volume ⊗ₘ ζ) ρ
+      ∧ ∀ w : η → A, ζ w (coordinateBox B S) ≤ M
 
 /-- The volume is solved in any block: it is the volume in the other coordinates times the volume in
 the coordinates of the block. Any bound M for the volume of the box of S in A^B may be taken. -/
@@ -105,8 +109,10 @@ lemma isSolvedIn_volume {blk : B → κ} (h_inj : Injective blk) (hM : volume S 
     exact measurePreserving_sumElim_comp_symm e
   · rwa [Kernel.const_apply, volume_coordinateBox]
 
-/-- The index of the quadric h(x, x) = r: the skew element τδr − star (τδr), with τ of trace one and
-δ the skew unit of the place. It is δr if r is hermitian. -/
+/--
+The index of the quadric h(x, x) = r: the skew element τδr − star (τδr), with τ of trace one and
+δ the skew unit of the place. It is δr if r is hermitian.
+-/
 def quadricIndex (r : A) : skewAdjoint A := skewPart (P.element * P.skewUnit * r)
 
 /-- The index of the quadric h(x, x) = r is a measurable function of r. -/
@@ -150,22 +156,25 @@ private lemma measurable_lintegral_kernel_sub {α γ : Type*} [MeasurableSpace �
     l.comap (fun p : skewAdjoint A × α ↦ β - p.1) (by fun_prop)
   Measurable.lintegral_kernel_prod_right (κ := k) (by fun_prop)
 
-/-- Let the s-finite kernels l and l' disintegrate μ and μ' along the forms J and J', so that l(b)
+/--
+Let the s-finite kernels l and l' disintegrate μ and μ' along the forms J and J', so that l(b)
 lives on the vectors whose value under the form has index b (`quadricIndex`). On the quadric of
 index β of the sum of the forms, one may let the first vector run freely and solve for the second,
-or the reverse: the two iterated integrals agree. -/
-theorem lintegral_lintegral_comm {μ' : Measure (B → A)}
-    {J : Matrix κ κ A} {J' : Matrix B B A} {l : Kernel (skewAdjoint A) (κ → A)}
-    {l' : Kernel (skewAdjoint A) (B → A)} [IsSFiniteKernel l] [IsSFiniteKernel l']
+or the reverse: the two iterated integrals agree.
+-/
+theorem lintegral_lintegral_comm
+    {μ' : Measure (B → A)} {J : Matrix κ κ A} {J' : Matrix B B A}
+    {l : Kernel (skewAdjoint A) (κ → A)} {l' : Kernel (skewAdjoint A) (B → A)}
+    [IsSFiniteKernel l] [IsSFiniteKernel l']
     (hl : IsDisintegration μ J l) (hl' : IsDisintegration μ' J' l') (β : skewAdjoint A)
-    {f : (κ → A) × (B → A) → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ y : κ → A, ∫⁻ z : B → A, f (y, z) ∂l' (β - quadricIndex (star y ⬝ᵥ J *ᵥ y)) ∂μ =
-      ∫⁻ z : B → A, ∫⁻ y : κ → A, f (y, z) ∂l (β - quadricIndex (star z ⬝ᵥ J' *ᵥ z)) ∂μ' := by
-  have h_meas : Measurable fun p : skewAdjoint A × (κ → A) ↦
-      ∫⁻ z : B → A, f (p.2, z) ∂l' (β - p.1) :=
+    {f : (κ → A) × (B → A) → ℝ≥0∞} (hf : Measurable f)
+    : ∫⁻ y : κ → A, ∫⁻ z : B → A, f (y, z) ∂l' (β - quadricIndex (star y ⬝ᵥ J *ᵥ y)) ∂μ
+      = ∫⁻ z : B → A, ∫⁻ y : κ → A, f (y, z) ∂l (β - quadricIndex (star z ⬝ᵥ J' *ᵥ z)) ∂μ' := by
+  have h_meas
+      : Measurable fun p : skewAdjoint A × (κ → A) ↦ ∫⁻ z : B → A, f (p.2, z) ∂l' (β - p.1) :=
     measurable_lintegral_kernel_sub l' β hf
-  have h_meas' : Measurable fun p : skewAdjoint A × (B → A) ↦
-      ∫⁻ y : κ → A, f (y, p.2) ∂l (β - p.1) :=
+  have h_meas'
+      : Measurable fun p : skewAdjoint A × (B → A) ↦ ∫⁻ y : κ → A, f (y, p.2) ∂l (β - p.1) :=
     measurable_lintegral_kernel_sub l β (hf.comp measurable_swap)
   calc
     _ = ∫⁻ b : skewAdjoint A, ∫⁻ y : κ → A, ∫⁻ z : B → A, f (y, z) ∂l' (β - b) ∂l b ∂skewMeasure :=
@@ -236,16 +245,20 @@ private abbrev blockJoinEquiv {κ₂ : Type} (e : κ₂ ⊕ B ≃ κ) : (Fin 2 �
   (Equiv.sumAssoc ..).trans (.sumCongr (.refl _) e)
 
 /-- Recombine coordinates on `Fin 2 ⊕ κ₂` and `B` into `Fin 2 ⊕ κ` along `blockJoinEquiv e`. -/
-private abbrev blockJoin {κ₂ : Type} (e : κ₂ ⊕ B ≃ κ)
-    (p : (Fin 2 ⊕ κ₂ → A) × (B → A)) : Fin 2 ⊕ κ → A :=
+private abbrev blockJoin {κ₂ : Type} (e : κ₂ ⊕ B ≃ κ) (p : (Fin 2 ⊕ κ₂ → A) × (B → A))
+    : Fin 2 ⊕ κ → A :=
   (p.1 ⊕ᵥ p.2) ∘ (blockJoinEquiv e).symm
 
-/-- Pull back a kernel `l` on `skewAdjoint A` along `y ↦ β - quadricIndex (yᴴ H₂ y)` where `H₂`
-is the hyperbolic plane plus the `κ₂`-block `T.submatrix (e ∘ inl) (e ∘ inl)` of `T`. -/
-private noncomputable abbrev quadricBlockKernel {κ₂ : Type} [Fintype κ₂]
-    (l : Kernel (skewAdjoint A) (B → A)) (T : Matrix κ κ A) (e : κ₂ ⊕ B ≃ κ) (β : skewAdjoint A) :
-    Kernel (Fin 2 ⊕ κ₂ → A) (B → A) :=
-  l.comap (fun y ↦ β - quadricIndex (star y ⬝ᵥ planeSumGram (T.submatrix (e ∘ inl) (e ∘ inl)) *ᵥ y))
+/--
+Pull back a kernel `l` on `skewAdjoint A` along `y ↦ β - quadricIndex (yᴴ H₂ y)` where `H₂`
+is the hyperbolic plane plus the `κ₂`-block `T.submatrix (e ∘ inl) (e ∘ inl)` of `T`.
+-/
+private noncomputable abbrev quadricBlockKernel
+    {κ₂ : Type} [Fintype κ₂]
+    (l : Kernel (skewAdjoint A) (B → A)) (T : Matrix κ κ A) (e : κ₂ ⊕ B ≃ κ) (β : skewAdjoint A)
+    : Kernel (Fin 2 ⊕ κ₂ → A) (B → A) :=
+  l.comap
+    (fun y ↦ β - quadricIndex (star y ⬝ᵥ planeSumGram (T.submatrix (e ∘ inl) (e ∘ inl)) *ᵥ y))
     (by fun_prop)
 
 /-- Let `A` be a star ring with place structure, `l` an s-finite kernel disintegrating volume on
@@ -302,20 +315,25 @@ private lemma IsDisintegration.map_compProd_quadricMeasure [DecidableEq B] [Deci
       rw [← lintegral_prod _ h_pullback.aemeasurable, h_coords.lintegral_comp h_meas,
         lintegral_map hf (by fun_prop)]
 
-/-- Let the measures l(b) on A^B, for skew b, disintegrate the volume along x ↦ x*x, so l(b) is the
+/--
+Let the measures l(b) on A^B, for skew b, disintegrate the volume along x ↦ x*x, so l(b) is the
 fibre measure on x*x = δ⁻¹b with δ the skew unit of the place, and let each give mass at most M to
 the box of S (vectors with all coordinates in S). For a hermitian form T on A^κ, let `blk` inject B
 into indices whose rows of T are those of the identity. Then `quadricMeasure T β`, the fibre measure
 dv / dh(v, v) on the quadric h(v, v) = δ⁻¹β with h a hyperbolic plane plus T, is solved in this
 block: it is the volume in the other coordinates times an s-finite kernel of block measures, each of
-mass at most M on the box. -/
-theorem IsDisintegration.isSolvedIn_quadricMeasure [DecidableEq B] [DecidableEq κ]
+mass at most M on the box.
+-/
+theorem IsDisintegration.isSolvedIn_quadricMeasure
+    [DecidableEq B] [DecidableEq κ]
     {l : Kernel (skewAdjoint A) (B → A)} [IsSFiniteKernel l]
     (hl : IsDisintegration volume (1 : Matrix B B A) l)
-    (h_mass : ∀ b : skewAdjoint A, l b (coordinateBox B S) ≤ M) {T : Matrix κ κ A} (hT : Tᴴ = T)
-    {blk : B → κ} (h_inj : Injective blk)
-    (h_orth : ∀ (i : B) (k : κ), T (blk i) k = (1 : Matrix κ κ A) (blk i) k) (β : skewAdjoint A) :
-    IsSolvedIn (inr ∘ blk) (quadricMeasure T β) S M := by
+    (h_mass : ∀ b : skewAdjoint A, l b (coordinateBox B S) ≤ M)
+    {T : Matrix κ κ A} (hT : Tᴴ = T)
+    {blk : B → κ}
+    (h_inj : Injective blk) (h_orth : ∀ (i : B) (k : κ), T (blk i) k = (1 : Matrix κ κ A) (blk i) k)
+    (β : skewAdjoint A)
+    : IsSolvedIn (inr ∘ blk) (quadricMeasure T β) S M := by
   -- Split `T` as `T₂` plus the block. In `flatChart` the part `z` in the block is free, and the
   -- rest lies on a quadric of the plane plus `T₂`. Exchange the roles of the two parts.
   obtain ⟨κ₂, _, e, rfl⟩ := exists_equiv_comp_inr_eq h_inj
@@ -323,8 +341,16 @@ theorem IsDisintegration.isSolvedIn_quadricMeasure [DecidableEq B] [DecidableEq 
     (measurePreserving_sumElim_comp_symm (blockJoinEquiv e)).measurable
   have h_map : (volume ⊗ₘ quadricBlockKernel l T e β).map (blockJoin e) = quadricMeasure T β :=
     hl.map_compProd_quadricMeasure hT e h_orth β h_join
-  exact ⟨_, inferInstance, blockJoinEquiv e, quadricBlockKernel l T e β, rfl, inferInstance,
-    ⟨h_join, h_map⟩, fun _ ↦ h_mass _⟩
+  exact ⟨
+    _,
+    inferInstance,
+    blockJoinEquiv e,
+    quadricBlockKernel l T e β,
+    rfl,
+    inferInstance,
+    ⟨h_join, h_map⟩,
+    fun _ ↦ h_mass _
+  ⟩
 
 end Place
 

@@ -154,12 +154,17 @@ private lemma New.GaloisRep.polyKillsAt_of_isRankOneCharacter {ℓ : ℕ} [ThePr
     simpa [hθ₁.apply_uniformizer hw x hx_val hQ, ht] using
       h_frob hw Q hQ s (by rwa [pow_one] at hs)
 
-/-- Weight on embeddings chosen so that a rank-one character `θ₁` of weight `(0, k ∘ Φ)` matches
-the infinity type of `θ` at every embedding inducing the split place `w`. -/
-private noncomputable def New.GaloisRep.splitRankOneWeight {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {E : Type} [Field E] [EmbeddedNumberField E] (w : FinPlace E)
-    (θ : AlgHeckeChar E) (σ : E →+* ℂ) : ℤ := by
-  classical exact if inducedPrime σ = w then θ.val.2.toAdd σ else -θ.val.2.toAdd (star σ)
+/--
+Weight on embeddings chosen so that a rank-one character `θ₁` of weight `(0, k ∘ Φ)` matches
+the infinity type of `θ` at every embedding inducing the split place `w`.
+-/
+private noncomputable def New.GaloisRep.splitRankOneWeight
+    {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {E : Type} [Field E] [EmbeddedNumberField E]
+    (w : FinPlace E) (θ : AlgHeckeChar E) (σ : E →+* ℂ)
+    : ℤ := by
+  classical
+  exact if inducedPrime σ = w then θ.val.2.toAdd σ else - θ.val.2.toAdd (star σ)
 
 /-- If `w` is split and `θ₁` is a rank-one character attached to a form `f` of weight
 `(0, splitRankOneWeight w θ ∘ Φ)`, then the quotient `θ / θ₁` has infinity type `0` at every

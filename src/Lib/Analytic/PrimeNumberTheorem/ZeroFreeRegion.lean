@@ -29,12 +29,14 @@ namespace New
 
 variable {N : ℕ} [NeZero N]
 
-/-- **Zero-free region** for a fixed character: for all large `l`, on `re s ≥ 1 - l⁻²⁵`,
+/--
+**Zero-free region** for a fixed character: for all large `l`, on `re s ≥ 1 - l⁻²⁵`,
 `|s| ≤ e^l` the function `entireL χ` (`L(s, χ)` with the pole removed) does not vanish and its
-logarithmic derivative is at most `2 l²⁵`. -/
-theorem eventually_norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N) :
-    ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ 25 ≤ s.re → ‖s‖ ≤ rexp l →
-      entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
+logarithmic derivative is at most `2 l²⁵`.
+-/
+theorem eventually_norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N)
+    : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ 25 ≤ s.re → ‖s‖ ≤ rexp l →
+        entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
   have h_eq : entireL χ = χ.entireLFunction := by
     by_cases hχ : χ = 1
     · subst hχ; simp [entireL]

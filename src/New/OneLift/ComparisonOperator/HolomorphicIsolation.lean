@@ -54,10 +54,15 @@ open MeasureTheory Matrix Norms.L2Operator Finset Fintype AddCircle NumberField
 
 namespace New.Rows
 
-/-- A point of the archimedean unitary group has operator norm at least `1` at every place, so the
-largest of these norms is at least `1`. -/
-@[bound] theorem one_le_maxOpNorm {E n : Type} [Field E] [NumberField E] [Fintype n]
-    [DecidableEq n] [Nonempty n] {s : n → ℤˣ} (h : GInf E s) : 1 ≤ maxOpNorm h := by
+/--
+A point of the archimedean unitary group has operator norm at least `1` at every place, so the
+largest of these norms is at least `1`.
+-/
+@[bound]
+theorem one_le_maxOpNorm
+    {E n : Type} [Field E] [NumberField E] [Fintype n] [DecidableEq n] [Nonempty n]
+    {s : n → ℤˣ} (h : GInf E s)
+    : 1 ≤ maxOpNorm h := by
   obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
   exact (U.one_le_norm (h w)).trans (norm_le_pi_norm (fun w ↦ (h w : Matrix n n ℂ)) w)
 
@@ -100,15 +105,20 @@ lemma two_pow_mul_pow_f_le_b_pow_nStar {P : Parameters} (D : Data P) :
     _ ≤ D.b ^ (D.f * D.t ^ 3) * D.b ^ (D.f * (D.t * D.t ^ 2)) := by gcongr
     _ = _ := by ring
 
-/-- The squared `L²` norm of the archimedean matrix coefficient `holMinorsPi s u` over the
+/--
+The squared `L²` norm of the archimedean matrix coefficient `holMinorsPi s u` over the
 archimedean unitary group `GInf D.E s` (for weights `u` with large gap, this equals the inverse
-product of the formal degrees of the placewise holomorphic discrete series). -/
-noncomputable abbrev holMinorsNormSq {P : Parameters} (D : Data P) {n : Type} [Fintype n]
-    [DecidableEq n] (s : n → ℤˣ) (u : D.Φ → n → ℤ) : ℝ :=
+product of the formal degrees of the placewise holomorphic discrete series).
+-/
+noncomputable abbrev holMinorsNormSq
+    {P : Parameters} (D : Data P)
+    {n : Type} [Fintype n] [DecidableEq n]
+    (s : n → ℤˣ) (u : D.Φ → n → ℤ)
+    : ℝ :=
   ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
 
-variable {P : Parameters} {D : Data P} {n : Type} [Fintype n]
-  {s : n → ℤˣ} {o : n → ℤ} {u u' : D.Φ → n → ℤ}
+variable
+  {P : Parameters} {D : Data P} {n : Type} [Fintype n] {s : n → ℤˣ} {o : n → ℤ} {u u' : D.Φ → n → ℤ}
 
 attribute [fun_prop] IsHolOfWeight IsHolOfWeight.continuous
 
@@ -247,22 +257,23 @@ lemma integral_norm_holMinorsPi_sq_pos (h_rank : card n ≤ D.t) (ho : IsPosFirs
   simpa only [integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff, inv_pos] using
     (prod_pos fun τ _ ↦ formalDegree_pos (hl_gap τ))
 
-/-- Let `D` be admissible data, `b = D.b`, `t = D.t`, `n_* = nStar D`, and let the rank satisfy
+/--
+Let `D` be admissible data, `b = D.b`, `t = D.t`, `n_* = nStar D`, and let the rank satisfy
 `1 ≤ n ≤ t`. Let the order `o` put the signs `+1` first. Let the weights `u τ`, `u' τ` at the
 infinite places `τ` be dominant within each sign block, with gap `300 n_*` between the blocks
 (`IsDominantWithGap`), and let `u` have entries of modulus at most `5 b`. Write
 `m_u = holMinorsPi s u` for the product of quotients of minors of weight `u`, and
 `|h| = maxOpNorm h` for the largest operator norm of `h` at a place. Then `∫ |m_u|² > 0`, and
-`|m_u'(h)| |h| ^ (6 n_*)` is integrable with integral at most `b ^ n_* ∫ |m_u|²`. -/
-theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o)
-    (hu : D.IsDominantWithGap s o u) (hu' : D.IsDominantWithGap s o u')
-    (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b) :
-    0 < D.holMinorsNormSq s u ∧
-    Integrable (fun h : GInf D.E s ↦ ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) ∧
-    ∫ h : GInf D.E s, ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D) ≤
-      D.b ^ nStar D * D.holMinorsNormSq s u := by
-  have hI_pos : 0 < D.holMinorsNormSq s u :=
-    integral_norm_holMinorsPi_sq_pos h_rank ho hu
+`|m_u'(h)| |h| ^ (6 n_*)` is integrable with integral at most `b ^ n_* ∫ |m_u|²`.
+-/
+theorem integral_norm_holMinorsPi_mul_pow_le
+    (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o) (hu : D.IsDominantWithGap s o u)
+    (hu' : D.IsDominantWithGap s o u') (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b)
+    : 0 < D.holMinorsNormSq s u
+      ∧ Integrable (fun h : GInf D.E s ↦ ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D))
+      ∧ ∫ h : GInf D.E s, ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)
+        ≤ D.b ^ nStar D * D.holMinorsNormSq s u := by
+  have hI_pos : 0 < D.holMinorsNormSq s u := integral_norm_holMinorsPi_sq_pos h_rank ho hu
   have hint := integrable_norm_holMinorsPi_mul_pow h_rank ho hu'
   refine ⟨hI_pos, hint, ?_⟩
   -- At each place the factors of `m_u` and `m_u'` are discrete series coefficients. So the
@@ -271,68 +282,74 @@ theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsP
   obtain ⟨hl_gap, hl_coeff⟩ := hasLargeGap_and_dsCoeff_eq_holMinors_pi h_rank ho hu
   let tail (τ : D.Φ) (g : USign s) : ℝ :=
     (HCParam.ofHolWeight s o (u τ)).formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (10 * card n ^ 3)
-  obtain ⟨htail_int, htail_le⟩ : (∀ τ : D.Φ, Integrable (tail τ)) ∧
-      ∀ τ : D.Φ, ∫ g, tail τ g ≤ 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2) :=
+  obtain ⟨htail_int, htail_le⟩
+      : (∀ τ : D.Φ, Integrable (tail τ))
+        ∧ ∀ τ : D.Φ, ∫ g, tail τ g ≤ 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2) :=
     forall_and.1 fun τ ↦ integrable_tail_and_integral_le h_rank rfl (hl_gap τ) (hu_le τ)
-  have hI : D.holMinorsNormSq s u =
-      (∏ τ, (HCParam.ofHolWeight s o (u τ)).formalDegree)⁻¹ :=
+  have hI : D.holMinorsNormSq s u = (∏ τ, (HCParam.ofHolWeight s o (u τ)).formalDegree)⁻¹ :=
     integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff
   have hdeg_pos (τ : D.Φ) : 0 < (HCParam.ofHolWeight s o (u τ)).formalDegree :=
     formalDegree_pos (hl_gap τ)
-  have hbound (h : GInf D.E s) : ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D) ≤
-      2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) := by
+  have hbound (h : GInf D.E s)
+      : ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)
+        ≤ 2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) := by
     rw [hI, prod_mul_distrib, mul_assoc, inv_mul_cancel_left₀ (prod_pos fun τ _ ↦ hdeg_pos τ).ne']
     exact norm_holMinorsPi_mul_pow_le h_rank ho hu' h
-  calc _ ≤ ∫ h : GInf D.E s,
-          2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) :=
-        integral_mono hint ((Integrable.fintype_prod htail_int).const_mul _) hbound
+  calc
+    _ ≤ ∫ h : GInf D.E s,
+        2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) :=
+      integral_mono hint ((Integrable.fintype_prod htail_int).const_mul _) hbound
     _ = 2 ^ (6 * nStar D) * (∏ τ, ∫ g, tail τ g) * D.holMinorsNormSq s u := by
-        rw [integral_const_mul, integral_fintype_prod_volume_eq_prod, mul_right_comm]
-    _ ≤ 2 ^ (6 * nStar D) * (∏ _τ : D.Φ, 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2)) *
-          D.holMinorsNormSq s u := by
-        gcongr with τ
-        exacts [fun τ _ ↦ integral_nonneg fun g ↦ mul_nonneg (hdeg_pos τ).le (by positivity),
-          htail_le τ]
+      rw [integral_const_mul, integral_fintype_prod_volume_eq_prod, mul_right_comm]
+    _ ≤ 2 ^ (6 * nStar D) * (∏ _τ : D.Φ, 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2))
+        * D.holMinorsNormSq s u := by
+      gcongr with τ
+      exacts [fun τ _ ↦ integral_nonneg fun g ↦ mul_nonneg (hdeg_pos τ).le (by positivity),
+        htail_le τ]
     _ ≤ D.b ^ nStar D * D.holMinorsNormSq s u := by
-        grw [prod_const, card_univ, D.two_pow_mul_pow_f_le_b_pow_nStar]
+      grw [prod_const, card_univ, D.two_pow_mul_pow_f_le_b_pow_nStar]
 
-/-- Let `D` be admissible data (`Data P`), `b = D.b`, `t = D.t`, `n_* = nStar D`, and let the index
+/--
+Let `D` be admissible data (`Data P`), `b = D.b`, `t = D.t`, `n_* = nStar D`, and let the index
 type `n` be nonempty with `card n ≤ t`. Let `s` be signs and let the order `o` put the indices of
 sign `+1` first. Let the weights `u`, `u'` be dominant within each sign block, with gap `300 n_*`
 between the blocks (`IsDominantWithGap`), and let the entries of `u` be at most `5 b` in modulus.
 Write `m_u = holMinorsPi s u` and `|h| = maxOpNorm h` for `h` in `GInf D.E s`. If `A` is continuous
 on `GInf D.E s` and `|A h| ≤ C |h| ^ (6 n_*)`, then `A m_u'` is integrable and
-`|∫ A m_u'| ≤ C b ^ n_* ∫ |m_u|²`. -/
-theorem integrable_mul_holMinorsPi (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o)
-    (hu : D.IsDominantWithGap s o u) (hu' : D.IsDominantWithGap s o u')
-    (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b)
-    {A : GInf D.E s → ℂ} {C : ℝ} (hA : Continuous A)
-    (hA_le : ∀ h : GInf D.E s, ‖A h‖ ≤ C * maxOpNorm h ^ (6 * nStar D)) :
-    Integrable (A * holMinorsPi s u') ∧
-    ‖∫ h : GInf D.E s, A h * holMinorsPi s u' h‖ ≤
-      C * D.b ^ nStar D * D.holMinorsNormSq s u := by
-  obtain ⟨-, hint, hle⟩ :=
-    integral_norm_holMinorsPi_mul_pow_le h_rank ho hu hu' hu_le
+`|∫ A m_u'| ≤ C b ^ n_* ∫ |m_u|²`.
+-/
+theorem integrable_mul_holMinorsPi
+    (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o) (hu : D.IsDominantWithGap s o u)
+    (hu' : D.IsDominantWithGap s o u') (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b)
+    {A : GInf D.E s → ℂ} {C : ℝ}
+    (hA : Continuous A) (hA_le : ∀ h : GInf D.E s, ‖A h‖ ≤ C * maxOpNorm h ^ (6 * nStar D))
+    : Integrable (A * holMinorsPi s u')
+      ∧ ‖∫ h : GInf D.E s, A h * holMinorsPi s u' h‖
+        ≤ C * D.b ^ nStar D * D.holMinorsNormSq s u := by
+  obtain ⟨-, hint, hle⟩ := integral_norm_holMinorsPi_mul_pow_le h_rank ho hu hu' hu_le
   have hC : 0 ≤ C := by simpa [maxOpNorm] using (norm_nonneg _).trans (hA_le 1)
   have hcont : Continuous (holMinorsPi s u') :=
     (isHolOfWeight_holMinorsPi ho hu'.dominant).continuous
-  have hbound (h : GInf D.E s) : ‖A h * holMinorsPi s u' h‖ ≤
-      C * (‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) := by
+  have hbound (h : GInf D.E s)
+      : ‖A h * holMinorsPi s u' h‖ ≤ C * (‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) := by
     grw [norm_mul, hA_le, mul_assoc, mul_comm (maxOpNorm h ^ _)]
   refine ⟨(hint.const_mul C).mono' (by fun_prop) (.of_forall hbound), ?_⟩
-  calc _ ≤ ∫ h : GInf D.E s, C * (‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) :=
-        norm_integral_le_of_norm_le (hint.const_mul C) (.of_forall hbound)
+  calc
+    _ ≤ ∫ h : GInf D.E s, C * (‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) :=
+      norm_integral_le_of_norm_le (hint.const_mul C) (.of_forall hbound)
     _ ≤ _ := by grw [integral_const_mul, hle, mul_assoc]
 
-/-- Let `D : Data P`, `t = D.t`, `n_* = nStar D`, and let the rank satisfy `1 ≤ n ≤ t`. Let the
+/--
+Let `D : Data P`, `t = D.t`, `n_* = nStar D`, and let the rank satisfy `1 ≤ n ≤ t`. Let the
 order `o` put the signs `+1` first, and let the weights `u τ` be dominant within each sign block,
 with gap `300 n_*` between the blocks (`IsDominantWithGap`). Then `holMinorsPi s u`, the product of
-quotients of minors of weight `u`, is integrable. -/
-theorem integrable_holMinorsPi (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o)
-    (hu : D.IsDominantWithGap s o u) :
-    Integrable (holMinorsPi s u) := by
-  have hbound (h : GInf D.E s) :
-      ‖holMinorsPi s u h‖ ≤ ‖holMinorsPi s u h‖ * maxOpNorm h ^ (6 * nStar D) :=
+quotients of minors of weight `u`, is integrable.
+-/
+theorem integrable_holMinorsPi
+    (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o) (hu : D.IsDominantWithGap s o u)
+    : Integrable (holMinorsPi s u) := by
+  have hbound (h : GInf D.E s)
+      : ‖holMinorsPi s u h‖ ≤ ‖holMinorsPi s u h‖ * maxOpNorm h ^ (6 * nStar D) :=
     le_mul_of_one_le_right (norm_nonneg _) (one_le_pow₀ (one_le_maxOpNorm h))
   exact (integrable_norm_holMinorsPi_mul_pow h_rank ho hu).mono'
     (isHolOfWeight_holMinorsPi ho hu.dominant).continuous.aestronglyMeasurable (.of_forall hbound)
@@ -454,7 +471,8 @@ private lemma norm_apply_one_le_of_circleMean_and_orth (h_rank : card n ≤ D.t)
   have hK_diff : ‖K 0 1 - K₀ 1‖ ≤ δ := by simpa [maxOpNorm] using hK_close 0 1
   linarith [norm_le_insert (K 0 1) (K₀ 1)]
 
-/-- Let `D` be admissible data (`Data`), of which only these are used: the CM field `E = D.E`, the
+/--
+Let `D` be admissible data (`Data`), of which only these are used: the CM field `E = D.E`, the
 set `D.Φ` of its `f` infinite places `τ`, the number `t = D.t`, the weight `b = D.b`, which is very
 large against `t`, and `n_* = nStar D = 2 f t³`. For signs `s` on `n` indices, `1 ≤ n ≤ t`, the
 group `GInf D.E s` is the product of the groups `U(diag s)` over `τ`, with its Haar measure `dh`,
@@ -468,18 +486,20 @@ operator norm of `h` at a place.
 Let `F` on `G D.E s` be continuous and holomorphic of weight `u` in the archimedean variable, with a
 peak `z` (`F` is bounded and `|F z|` exceeds half of `sup |F|`), and let `K₀` be bounded. Suppose
 that at every peak `x` we have `∫ conj F(x h) K(h) m_u'(h) dh = 0` for some `K` that is holomorphic
-of weight `u - u'` and has `|K h - K₀ h| ≤ δ |h| ^ (6 n_*)`. Then `|K₀ 1| ≤ (4 b ^ n_* + 1) δ`. -/
-theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o)
-    (hu : D.IsDominantWithGap s o u) (hu' : D.IsDominantWithGap s o u')
-    (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b)
-    {F : New.G D.E s → ℂ} {z : New.G D.E s} {K₀ : GInf D.E s → ℂ} {C δ : ℝ}
-    (hF : Continuous F) (hF_hol : IsAdelicHol o u F) (hz : IsPeak F z)
-    (hK₀_le : ∀ h : GInf D.E s, ‖K₀ h‖ ≤ C)
-    (h_orth : ∀ x : New.G D.E s, IsPeak F x → ∃ K : GInf D.E s → ℂ,
-      IsHolOfWeight s o (u - u') K ∧
-      (∀ h : GInf D.E s, ‖K h - K₀ h‖ ≤ δ * maxOpNorm h ^ (6 * nStar D)) ∧
-      ∫ h : GInf D.E s, star (F (x * (h, 1))) * K h * holMinorsPi s u' h = 0) :
-    ‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ := by
+of weight `u - u'` and has `|K h - K₀ h| ≤ δ |h| ^ (6 n_*)`. Then `|K₀ 1| ≤ (4 b ^ n_* + 1) δ`.
+-/
+theorem norm_apply_one_le_of_forall_isPeak
+    (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o) (hu : D.IsDominantWithGap s o u)
+    (hu' : D.IsDominantWithGap s o u') (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b)
+    {F : New.G D.E s → ℂ} {z : New.G D.E s} {K₀ : GInf D.E s → ℂ} {C δ : ℝ} (hF : Continuous F)
+    (hF_hol : IsAdelicHol o u F) (hz : IsPeak F z) (hK₀_le : ∀ h : GInf D.E s, ‖K₀ h‖ ≤ C)
+    (h_orth : ∀ x : New.G D.E s,
+      IsPeak F x
+        → ∃ K : GInf D.E s → ℂ,
+          IsHolOfWeight s o (u - u') K
+            ∧ (∀ h : GInf D.E s, ‖K h - K₀ h‖ ≤ δ * maxOpNorm h ^ (6 * nStar D))
+            ∧ ∫ h : GInf D.E s, star (F (x * (h, 1))) * K h * holMinorsPi s u' h = 0)
+    : ‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ := by
   -- Rotate `z` by a circle `rot θ`: all `z * rot θ` are peaks, so `h_orth` gives functions `K θ`.
   -- Replacing `K θ` by `K 0` has a small cost, the mean over `θ` turns the translate of `F` into
   -- `F z * m_u`, and the reproducing formula evaluates the integral.
@@ -488,20 +508,22 @@ theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPos
     have hF_rot : F (z * (rot θ, 1)) = (∏ τ, ∏ i, (↑(θ.toCircle ^ o i) : ℂ) ^ u τ i) * F z := by
       simpa [Prod.mk_one_one] using (hF_hol z).apply_mul_diagTorus 1 fun i ↦ θ.toCircle ^ o i
     exact hz.of_norm_le (by simp [hF_rot, Circle.norm_coe])
-  have hK (θ : UnitAddCircle) : ∃ K : GInf D.E s → ℂ, IsHolOfWeight s o (u - u') K ∧
-      (∀ h, ‖K h - K₀ h‖ ≤ δ * maxOpNorm h ^ (6 * nStar D)) ∧
-      ∫ h, star (F (z * (rot θ, 1) * (h, 1))) * K h * holMinorsPi s u' h = 0 :=
+  have hK (θ : UnitAddCircle)
+      : ∃ K : GInf D.E s → ℂ,
+        IsHolOfWeight s o (u - u') K ∧ (∀ h, ‖K h - K₀ h‖ ≤ δ * maxOpNorm h ^ (6 * nStar D))
+          ∧ ∫ h, star (F (z * (rot θ, 1) * (h, 1))) * K h * holMinorsPi s u' h = 0 :=
     h_orth (z * (rot θ, 1)) (hpeak θ)
   choose K hK_hol hK_close hK_orth using hK
   -- `W θ` is the conjugate of the quotient of the rotated translate of `F` by the character.
   let W (θ : UnitAddCircle) (h : GInf D.E s) : ℂ :=
     starRingEnd ℂ (F (z * (rot θ * h, 1)) * ∏ τ, ∏ i, ↑((θ.toCircle ^ o i) ^ u τ i)⁻¹)
   have hW_orth (θ : UnitAddCircle) : ∫ h, W θ h * K θ h * holMinorsPi s u' h = 0 :=
-    calc _ = ∫ h, star (F (z * (rot θ, 1) * (h, 1))) * K θ h * holMinorsPi s u' h *
+    calc
+      _ = ∫ h, star (F (z * (rot θ, 1) * (h, 1))) * K θ h * holMinorsPi s u' h *
           starRingEnd ℂ (∏ τ, ∏ i, ↑((θ.toCircle ^ o i) ^ u τ i)⁻¹) := by
-          congr with h
-          simp [W, mul_assoc z]
-          ring
+        congr with h
+        simp [W, mul_assoc z]
+        ring
       _ = 0 := by rw [integral_mul_const, hK_orth, zero_mul]
   -- As `h ↦ F (z h)` is holomorphic of weight `u`, this quotient has circle mean `m_u * F z`.
   have hW_mean (h : GInf D.E s) : ∫ θ, W θ h = starRingEnd ℂ (holMinorsPi s u h * F z) := by
@@ -509,8 +531,8 @@ theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPos
       integral_conj]
   have hW_le (θ : UnitAddCircle) (h : GInf D.E s) : ‖W θ h‖ ≤ 2 * ‖F z‖ := by
     simpa [W, Circle.norm_coe] using hz.norm_le (z * (rot θ * h, 1))
-  exact norm_apply_one_le_of_circleMean_and_orth h_rank ho hu hu' hu_le
-    hz.ne_zero hK₀_le hK_hol hK_close (by fun_prop) hW_orth hW_mean hW_le
+  exact norm_apply_one_le_of_circleMean_and_orth h_rank ho hu hu' hu_le hz.ne_zero hK₀_le hK_hol
+    hK_close (by fun_prop) hW_orth hW_mean hW_le
 
 end New.Data
 

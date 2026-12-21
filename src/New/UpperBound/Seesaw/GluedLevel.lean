@@ -38,17 +38,21 @@ preserve the gluing.
 namespace New
 
 open Filling Matrix Seesaw Space
-variable {E X ι : Type _} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X]
-  [DecidableEq X] {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} (Y : Grading V N (X ⊕ Unit) s)
+variable
+  {E X ι : Type _} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
+  {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} (Y : Grading V N (X ⊕ Unit) s)
   {a π : (𝔸f E)ˣ}
 
-/-- The matrix `h - 1` on `X ⊕ Unit` when `s` is even, and with its last row (index `Sum.inr ()`)
-divided by `π` and its last column divided by `star π` when `s` is odd. -/
-noncomputable abbrev gluedDiff (s : ℕ) (π : (𝔸f E)ˣ) (h : Gf E (X ⊕ Unit)) :
-    Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) :=
+/--
+The matrix `h - 1` on `X ⊕ Unit` when `s` is even, and with its last row (index `Sum.inr ()`)
+divided by `π` and its last column divided by `star π` when `s` is odd.
+-/
+noncomputable abbrev gluedDiff (s : ℕ) (π : (𝔸f E)ˣ) (h : Gf E (X ⊕ Unit))
+    : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) :=
   if Odd s then
     scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
-  else h.val.val - 1
+  else
+    h.val.val - 1
 
 namespace Grading
 

@@ -171,8 +171,8 @@ lemma New.Period.exists_norm_thetaBdR_mul_le {p : ℕ} [ThePrime p] (R : CoeffRi
   simpa only [mul_assoc] using norm_thetaBdR_pow_mul_le_one ha
 
 /-- The canonical `Amax`-algebra map `Amax ⊗ R → BdRPlus`. -/
-private noncomputable abbrev New.Period.amaxTensorMap {p : ℕ} [ThePrime p] (R : CoeffRing p) :
-    TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus :=
+private noncomputable abbrev New.Period.amaxTensorMap {p : ℕ} [ThePrime p] (R : CoeffRing p)
+    : TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus :=
   (toAlgHom ℤ_[p] R BdRPlus).liftEquiv ℤ_[p] Amax R BdRPlus
 
 /-- Choose a coefficient subring `R : CoeffRing p` containing the elements of
@@ -324,7 +324,9 @@ open Matrix Polynomial MonoidAlgebra Finset Module Metric IsUltrametricDist Subm
 
 namespace New.GaloisRep
 
-variable {ℓ : ℕ} [ThePrime ℓ] {G m I : Type} [Group G] [Fintype m] [DecidableEq m]
+variable
+  {ℓ : ℕ} [ThePrime ℓ]
+  {G m I : Type} [Group G] [Fintype m] [DecidableEq m]
   {r : G →* GL m (PadicAlgCl ℓ)} {ι : I → Type} [∀ η : I, Fintype (ι η)]
 
 /-- Elements of `ℤ_[ℓ]` have norm at most `1` in `PadicAlgCl ℓ`. -/
@@ -405,15 +407,19 @@ lemma New.GaloisRep.exists_periodTensorMap_eq_linearFrob {ℓ : ℕ} [ThePrime �
 
 namespace New.GaloisRep
 
-variable {ℓ : ℕ} [ThePrime ℓ] {E m I : Type} [Field E] [EmbeddedNumberField E] [Fintype m]
-  [DecidableEq m] {ι : I → Type} [∀ η : I, Fintype (ι η)]
+variable
+  {ℓ : ℕ} [ThePrime ℓ]
+  {E m I : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m]
+  {ι : I → Type} [∀ η : I, Fintype (ι η)]
 
 section Chart
 
-/-- The map `g ↦ χ(g) ^ (-d) · [g]` from the decomposition group at `A` to the group ring, where `χ`
-is the cyclotomic character. A representation read along it is its Tate twist by `χ ^ (-d)`. -/
-noncomputable def tateTwistHom (A : ClosurePlace) [PadicPlaceEmbedding E A ℓ] (d : ℕ) :
-    decompGroup Gal(Ω/E) A →* ℤ_[ℓ][Gal(Ω/E)] :=
+/--
+The map `g ↦ χ(g) ^ (-d) · [g]` from the decomposition group at `A` to the group ring, where `χ`
+is the cyclotomic character. A representation read along it is its Tate twist by `χ ^ (-d)`.
+-/
+noncomputable def tateTwistHom (A : ClosurePlace) [PadicPlaceEmbedding E A ℓ] (d : ℕ)
+    : decompGroup Gal(Ω/E) A →* ℤ_[ℓ][Gal(Ω/E)] :=
   singleHom.comp (((Units.coeHom ℤ_[ℓ]).comp (χ⁻¹ ^ d)).prod (decompGroup Gal(Ω/E) A).subtype)
 
 variable {A : ClosurePlace} [PadicPlaceEmbedding E A ℓ]
@@ -461,10 +467,15 @@ lemma isCrystallineUpTo_tateTwistHom {d : ℕ} {σ : PadicRep Gal(Ω/E) ℓ}
 
 end Chart
 
-/-- The trace of `r` is the uniform limit along `F` of the sums ∑ᵢ a η i · tr ρ η i, where the
-`ρ η i` are unramified or crystalline at `A`, and are finitely many or share their jumps. -/
-structure IsTraceLimit [PadicIso ℓ] (r : GalRep ℓ E m) (A : ClosurePlace) (F : Filter I)
-    (a : (η : I) → ι η → PadicAlgCl ℓ) (ρ : (η : I) → ι η → PadicRep Gal(Ω/E) ℓ) : Prop where
+/--
+The trace of `r` is the uniform limit along `F` of the sums ∑ᵢ a η i · tr ρ η i, where the
+`ρ η i` are unramified or crystalline at `A`, and are finitely many or share their jumps.
+-/
+structure IsTraceLimit
+    [PadicIso ℓ]
+    (r : GalRep ℓ E m) (A : ClosurePlace) (F : Filter I) (a : (η : I) → ι η → PadicAlgCl ℓ)
+    (ρ : (η : I) → ι η → PadicRep Gal(Ω/E) ℓ)
+    : Prop where
   /-- The limit is continuous. -/
   continuous_limit : Continuous r
   /-- The trace form of the limit is non-degenerate. -/
@@ -474,25 +485,33 @@ structure IsTraceLimit [PadicIso ℓ] (r : GalRep ℓ E m) (A : ClosurePlace) (F
   /-- Each `ρ η i` is unramified or crystalline at `A`. -/
   isGoodAt_approx (η : I) (i : ι η) : IsGoodAt (ρ η i).rep A
   /-- There are finitely many `η`, or all `ρ η i` have the same jumps. -/
-  finite_or_hasJumpsAt : Finite I ∨
-    ∃ J : (E →+* ℂ) → Multiset ℤ, ∀ (η : I) (i : ι η), HasJumpsAt (ρ η i).rep A J
+  finite_or_hasJumpsAt
+    : Finite I ∨ ∃ J : (E →+* ℂ) → Multiset ℤ, ∀ (η : I) (i : ι η), HasJumpsAt (ρ η i).rep A J
   /-- The combinations of traces converge uniformly along `F` to the trace of `r`. -/
-  tendstoUniformly_trace :
-    TendstoUniformly (fun (η : I) (g : Gal(Ω/E)) ↦ ∑ i : ι η, a η i * ((ρ η i).rep g).val.trace)
-      (fun g : Gal(Ω/E) ↦ (r g).val.trace) F
+  tendstoUniformly_trace
+    : TendstoUniformly
+      (fun (η : I) (g : Gal(Ω/E)) ↦ ∑ i : ι η, a η i * ((ρ η i).rep g).val.trace)
+      (fun g : Gal(Ω/E) ↦ (r g).val.trace)
+      F
 
 namespace IsTraceLimit
 
-variable [PadicIso ℓ] {r : GalRep ℓ E m} {A : ClosurePlace} {F : Filter I}
-  {a : (η : I) → ι η → PadicAlgCl ℓ} {ρ : (η : I) → ι η → PadicRep Gal(Ω/E) ℓ}
+variable
+  [PadicIso ℓ]
+  {r : GalRep ℓ E m} {A : ClosurePlace} {F : Filter I} {a : (η : I) → ι η → PadicAlgCl ℓ}
+  {ρ : (η : I) → ι η → PadicRep Gal(Ω/E) ℓ}
 
-/-- An exact finite linear combination of traces of representations good at `A` gives a constant
-trace limit when the representations are continuous and the limit has non-degenerate trace form. -/
-theorem of_trace_eq_sum {T : Type} [Fintype T] {b : T → PadicAlgCl ℓ}
-    {σ : T → PadicRep Gal(Ω/E) ℓ} (hr : Continuous r) (hr_nondeg : IsTraceNondeg r)
-    (hσ_cont : ∀ i, Continuous (σ i).rep) (hσ_good : ∀ i, IsGoodAt (σ i).rep A)
-    (htr : ∀ g : Gal(Ω/E), (r g).val.trace = ∑ i, b i * ((σ i).rep g).val.trace) :
-    IsTraceLimit r A (pure ()) (fun _ ↦ b) fun _ ↦ σ where
+/--
+An exact finite linear combination of traces of representations good at `A` gives a constant
+trace limit when the representations are continuous and the limit has non-degenerate trace form.
+-/
+theorem of_trace_eq_sum
+    {T : Type} [Fintype T]
+    {b : T → PadicAlgCl ℓ} {σ : T → PadicRep Gal(Ω/E) ℓ}
+    (hr : Continuous r) (hr_nondeg : IsTraceNondeg r) (hσ_cont : ∀ i, Continuous (σ i).rep)
+    (hσ_good : ∀ i, IsGoodAt (σ i).rep A)
+    (htr : ∀ g : Gal(Ω/E), (r g).val.trace = ∑ i, b i * ((σ i).rep g).val.trace)
+    : IsTraceLimit r A (pure ()) (fun _ ↦ b) fun _ ↦ σ where
   continuous_limit := hr
   isTraceNondeg := hr_nondeg
   continuous_approx _ := hσ_cont
@@ -565,28 +584,36 @@ lemma isCrystalline [PadicPlaceEmbedding E A ℓ] :
     simp [smul_smul, ← mul_pow]
   exact h_twist_crys.tate_twist d h_untwist
 
-/-- A limit of traces of representations that are unramified or crystalline at `A` is unramified or
-crystalline at `A`. -/
+/--
+A limit of traces of representations that are unramified or crystalline at `A` is unramified or
+crystalline at `A`.
+-/
 theorem isGoodAt : IsGoodAt r A := by
   refine ⟨fun hA s hs ↦ ?_, h.isCrystalline⟩
   -- Off ℓ, the relation s - 1 = 0 on inertia passes to the limit.
   have h_unram (θ : I) (x : ι θ) : (ρ θ x).rep s = 1 := (h.isGoodAt_approx θ x).left hA s hs
   have h_rel : (r s).val - 1 = 0 :=
-    matrix_eq_zero_of_relation_of_limit F h.isTraceNondeg a ρ {0} (b := fun _ ↦ 1)
-      (c := fun _ ↦ 1) (fun _ ↦ by simpa using h.tendstoUniformly_trace)
-      (fun _ _ ↦ .single s 1 - 1) (by simp [h_unram]) (by simp)
+    matrix_eq_zero_of_relation_of_limit F h.isTraceNondeg a ρ {0}
+      (b := fun _ ↦ 1)
+      (c := fun _ ↦ 1)
+      (fun _ ↦ by simpa using h.tendstoUniformly_trace)
+      (fun _ _ ↦ .single s 1 - 1)
+      (by simp [h_unram]) (by simp)
   exact Units.ext (sub_eq_zero.mp h_rel)
 
-/-- Suppose the trace of `r` is the uniform limit along the nontrivial filter `F` of the sums
+/--
+Suppose the trace of `r` is the uniform limit along the nontrivial filter `F` of the sums
 ∑ᵢ a η i · tr (ρ η i), where the `ρ η i` are unramified or crystalline at the place `A` and are
 either finitely many or share their jumps (`IsTraceLimit r A F a ρ`). Suppose also that we fix an
 embedding of Ω into ℚ̄_ℓ inducing `A`, with a compatible map from the decomposition group to
 Gal(ℚ̄_ℓ/ℚ_ℓ) (`PadicPlaceEmbedding E A ℓ`). Then for every `γ` and `w`, the multiplicity of the
 Hodge–Tate jump `w` at `γ` of `r` restricted to the decomposition group at `A` is the limit along
-`F` of ∑ᵢ a η i · (the multiplicity of `w` at `γ` for the corresponding restriction of `ρ η i`). -/
-theorem tendsto_jump [PadicPlaceEmbedding E A ℓ] (γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (w : ℤ) :
-    Tendsto (fun η : I ↦ ∑ i : ι η, a η i * jump (decompRep (ρ η i).rep A) γ w) F
-      (nhds (jump (decompRep r A) γ w)) := by
+`F` of ∑ᵢ a η i · (the multiplicity of `w` at `γ` for the corresponding restriction of `ρ η i`).
+-/
+theorem tendsto_jump [PadicPlaceEmbedding E A ℓ] (γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (w : ℤ)
+    : Tendsto
+      (fun η : I ↦ ∑ i : ι η, a η i * jump (decompRep (ρ η i).rep A) γ w)
+      F (nhds (jump (decompRep r A) γ w)) := by
   -- After a common twist the image `L θ` of the group ring in r and the `ρ θ x`, listed as `X θ o`,
   -- is a crystalline lattice. `exists_uniform_trace_sum_eq_jump` reads the multiplicity of w in
   -- `X θ o` as `t * ∑ s, z θ s * γ (trace at y θ s)`, with `t` independent of θ and `‖z θ s‖ ≤ 1`.
@@ -606,41 +633,52 @@ theorem tendsto_jump [PadicPlaceEmbedding E A ℓ] (γ : PadicAlgCl ℓ →ₐ[�
   obtain ⟨t, ht⟩ := exists_uniform_trace_sum_eq_jump Δ (2 * d) (w - -d)
   choose z hz h_proj using fun θ ↦ ht (finBasis ℤ_[ℓ] (L θ)) 1 ((hL θ).isCrystallineUpTo (h_in θ))
   choose y hy using fun θ s ↦ (hL θ).surjective (finBasis ℤ_[ℓ] _ s)
-  have h_read (θ : I) (o : Option (ι θ)) : γ (jump (decompRep (X θ o).rep A) γ w : PadicAlgCl ℓ) =
-      t * ∑ s, z θ s * γ (groupRingHom (X θ o) (y θ s)).trace := by
-    have h₀ := h_proj θ γ ⟨.toHomUnits _⟩ (u θ o) (by simp [(hL θ).factors]) (by simp)
-      (h_in θ o).left.isPotentiallyCrystalline
+  have h_read (θ : I) (o : Option (ι θ))
+      : γ (jump (decompRep (X θ o).rep A) γ w : PadicAlgCl ℓ)
+        = t * ∑ s, z θ s * γ (groupRingHom (X θ o) (y θ s)).trace := by
+    have h₀ :=
+      h_proj θ γ ⟨.toHomUnits _⟩ (u θ o) (by simp [(hL θ).factors]) (by simp)
+        (h_in θ o).left.isPotentiallyCrystalline
     rw [map_natCast, ← jump_twist_cyclotomicGp (-d : ℤ) viaGroupRing_tateTwistHom, ← h₀]
     exact congrArg (t * ·) (Finset.sum_congr rfl fun s _ ↦ by rw [← hy, ← (hL θ).factors]; rfl)
   exact (Metric.tendstoUniformly_iff.mpr fun ε hε ↦
       (h.eventually_norm_trace_sub_le (half_pos hε)).mono fun η hη g ↦
-        (dist_eq_norm _ _).trans_lt ((hη g).trans_lt (half_lt_self hε))
-    ).tendsto_sum_mul_of_isUltrametricDist (γ := γ.toRingHom) (fun _ ↦ h_iso) t y z
-    (.of_forall hz) (.of_forall fun θ ↦ h_read θ none) (.of_forall fun θ i ↦ h_read θ (some i))
+        (dist_eq_norm _ _).trans_lt
+          ((hη g).trans_lt (half_lt_self hε))).tendsto_sum_mul_of_isUltrametricDist
+    (γ := γ.toRingHom)
+    (fun _ ↦ h_iso)
+    t y z (.of_forall hz) (.of_forall fun θ ↦ h_read θ none)
+    (.of_forall fun θ i ↦ h_read θ (some i))
 
-/-- Let the jump multiplicities of `ρ η i` be `R'`-related to `J' η i`. Suppose that `n` is
+/--
+Let the jump multiplicities of `ρ η i` be `R'`-related to `J' η i`. Suppose that `n` is
 `R`-related to the multiplicity in `J` whenever numbers `x η i` are `R'`-related to the
 multiplicities in `J' η i` and ∑ᵢ a η i · x η i tends to `n`. Then the jump multiplicities of `r`
-are `R`-related to `J`. -/
-theorem jumpsRelAt {R R' : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset ℤ}
-    {J' : (η : I) → ι η → (E →+* ℂ) → Multiset ℤ}
+are `R`-related to `J`.
+-/
+theorem jumpsRelAt
+    {R R' : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset ℤ} {J' : (η : I) → ι η → (E →+* ℂ) → Multiset ℤ}
     (h_jump : ∀ (η : I) (i : ι η), JumpsRelAt (ρ η i).rep A R' (J' η i))
     (h_rel : ∀ (τ : E →+* ℂ) (u : ℤ) (x : (η : I) → ι η → ℕ) (n : ℕ),
-      (∀ (η : I) (i : ι η), R' ((J' η i τ).count u) (x η i)) →
-      Tendsto (fun η : I ↦ ∑ i : ι η, a η i * x η i) F (nhds n) →
-      R ((J τ).count u) n) :
-    JumpsRelAt r A R J :=
-  fun _ γ _ hg u ↦ h_rel _ u _ _ (fun η i ↦ h_jump η i hg u) (h.tendsto_jump γ u)
+      (∀ (η : I) (i : ι η), R' ((J' η i τ).count u) (x η i))
+        → Tendsto (fun η : I ↦ ∑ i : ι η, a η i * x η i) F (nhds n)
+        → R ((J τ).count u) n)
+    : JumpsRelAt r A R J := fun _ γ _ hg u ↦
+  h_rel _ u _ _ (fun η i ↦ h_jump η i hg u) (h.tendsto_jump γ u)
 
-/-- The traces of `ρ η i`, weighted by the trace-limit weights `a η i` and by each coefficient of
+/--
+The traces of `ρ η i`, weighted by the trace-limit weights `a η i` and by each coefficient of
 `Q η i`, converge uniformly along `F` to the trace of `r` weighted by the corresponding coefficient
-of `P`. -/
-abbrev CoeffTraceLimit (_ : IsTraceLimit r A F a ρ) (P : (PadicAlgCl ℓ)[X])
-    (Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]) : Prop :=
-  ∀ l : ℕ, TendstoUniformly
-    (fun (η : I) (g : Gal(Ω/E)) ↦
-      ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
-    (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace) F
+of `P`.
+-/
+abbrev CoeffTraceLimit
+    (_ : IsTraceLimit r A F a ρ) (P : (PadicAlgCl ℓ)[X]) (Q : (η : I) → ι η → (PadicAlgCl ℓ)[X])
+    : Prop :=
+  ∀ l : ℕ,
+    TendstoUniformly
+      (fun (η : I) (g : Gal(Ω/E)) ↦ ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
+      (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace)
+      F
 
 /-- Relations in the group ring pass to the limit. Let the traces weighted by the coefficients of
 the `Q η i` and of `P` converge (`h_coeff`). If the group ring elements `y θ l` satisfy, in each
@@ -661,24 +699,32 @@ lemma eq_zero_of_relation {n : ℕ} {P : (PadicAlgCl ℓ)[X]}
 end LimitProperties
 
 omit [PadicIso ℓ] in
-/-- The tensors `Y N ∈ Amax ⊗ T`, read through `u` at the vector `v` and combined with the
+/--
+The tensors `Y N ∈ Amax ⊗ T`, read through `u` at the vector `v` and combined with the
 coefficients of `Q`. When the `Y N` represent the powers of a Frobenius `β`, the image under
-`periodTensorMap` is a multiple of `Q(β) (1 ⊗ v)` (`periodTensorMap_sum_lTensor_eq`). -/
-private noncomputable abbrev coeffTensorSum {T : Type} [Ring T] [Algebra ℤ_[ℓ] T]
-    {κ : Type} [Fintype κ] [DecidableEq κ] (n : ℕ)
-    (u : T →ₐ[ℤ_[ℓ]] Matrix κ κ (PadicAlgCl ℓ))
-    (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q : (PadicAlgCl ℓ)[X]) (v : κ → PadicAlgCl ℓ) :
-    Amax ⊗[ℤ_[ℓ]] (κ → PadicAlgCl ℓ) :=
+`periodTensorMap` is a multiple of `Q(β) (1 ⊗ v)` (`periodTensorMap_sum_lTensor_eq`).
+-/
+private noncomputable abbrev coeffTensorSum
+    {T : Type} [Ring T] [Algebra ℤ_[ℓ] T]
+    {κ : Type} [Fintype κ] [DecidableEq κ]
+    (n : ℕ) (u : T →ₐ[ℤ_[ℓ]] Matrix κ κ (PadicAlgCl ℓ)) (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T)
+    (Q : (PadicAlgCl ℓ)[X]) (v : κ → PadicAlgCl ℓ)
+    : Amax ⊗[ℤ_[ℓ]] (κ → PadicAlgCl ℓ) :=
   ∑ N ∈ range n, lTensor Amax (Q.coeff N • applyVec u.toLinearMap v) (Y N)
 
 omit [PadicIso ℓ] in
-/-- The `Q`-weighted group-ring sum obtained by reading each `Y N ∈ Amax ⊗[ℤ_[ℓ]] T` through a
+/--
+The `Q`-weighted group-ring sum obtained by reading each `Y N ∈ Amax ⊗[ℤ_[ℓ]] T` through a
 linear form `f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]`, lifting along a surjection `q`, and evaluating under
-`groupRingHom σ`. -/
-private noncomputable abbrev coeffGroupRingSum {T : Type} [Ring T] [Algebra ℤ_[ℓ] T]
-    {σ : PadicRep Gal(Ω/E) ℓ} (n : ℕ) {q : ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T} (hq : (⇑q).Surjective)
-    (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q : (PadicAlgCl ℓ)[X]) (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :
-    Matrix σ.Index σ.Index (PadicAlgCl ℓ) :=
+`groupRingHom σ`.
+-/
+private noncomputable abbrev coeffGroupRingSum
+    {T : Type} [Ring T] [Algebra ℤ_[ℓ] T]
+    {σ : PadicRep Gal(Ω/E) ℓ}
+    (n : ℕ)
+    {q : ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T} (hq : (⇑q).Surjective)
+    (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q : (PadicAlgCl ℓ)[X]) (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ])
+    : Matrix σ.Index σ.Index (PadicAlgCl ℓ) :=
   ∑ N ∈ range n, Q.coeff N • groupRingHom σ (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N)))
 
 omit [PadicIso ℓ] in
@@ -856,26 +902,30 @@ private lemma eq_zero_of_forall_lsmul_eq_zero {e n : ℕ} {σ : PadicRep Gal(Ω/
   simpa [hδ.ne_zero, Algebra.smul_def δ, (NeZero.of_faithfulSMul ℚ_[ℓ] _ ℓ).out,
     -map_eq_zero, -isUnit_map_iff] using h_scaled
 
-/-- The case of `polyKillsAt` at a place `A` above `ℓ`, given by an embedding `L` of Ω in ℚ̄_ℓ.
+/--
+The case of `polyKillsAt` at a place `A` above `ℓ`, given by an embedding `L` of Ω in ℚ̄_ℓ.
 Assume the trace of `r` is the uniform limit along `F` of ∑ᵢ `a η i`·tr `ρ η i` (`h`). Let `Q η i`
 kill `s` on `ρ η i`, let all degrees be below `n`, and let the traces also converge when weighted by
 each coefficient of `Q η i` and of `P` (`h_coeff`). If `(s, k)` is a Weil pair through `L` (`s⁻¹` is
 a Frobenius for `ℓ ^ k`), then the restriction of `r` to the decomposition group is potentially
-crystalline and `P` kills its linearized Frobenius in degree `k` (`IsKilledBy`). -/
-theorem isKilledBy (h : IsTraceLimit r A F a ρ) [L : PadicPlaceEmbedding E A ℓ] {s : Gal(Ω/E)}
-    (hs : s ∈ decompGroup Gal(Ω/E) A) {k n : ℕ} {P : (PadicAlgCl ℓ)[X]}
-    {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]} (hP : P.natDegree < n)
-    (hQ : ∀ (η : I) (i : ι η), (Q η i).natDegree < n)
+crystalline and `P` kills its linearized Frobenius in degree `k` (`IsKilledBy`).
+-/
+theorem isKilledBy
+    (h : IsTraceLimit r A F a ρ)
+    [L : PadicPlaceEmbedding E A ℓ]
+    {s : Gal(Ω/E)} (hs : s ∈ decompGroup Gal(Ω/E) A)
+    {k n : ℕ} {P : (PadicAlgCl ℓ)[X]} {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]}
+    (hP : P.natDegree < n) (hQ : ∀ (η : I) (i : ι η), (Q η i).natDegree < n)
     (h_kill : ∀ (η : I) (i : ι η), PolyKillsAt (ρ η i).rep A s (Q η i))
-    (h_coeff : h.CoeffTraceLimit P Q) (hw : IsWeilPair (L.toGp ⟨s, hs⟩) k) :
-    IsKilledBy (decompRep r A) ⟨s, hs⟩ k P := by
+    (h_coeff : h.CoeffTraceLimit P Q) (hw : IsWeilPair (L.toGp ⟨s, hs⟩) k)
+    : IsKilledBy (decompRep r A) ⟨s, hs⟩ k P := by
   -- The powers of the Weil element have bounded denominators on the twisted lattices `T θ`, and
   -- linear forms on `Amax` turn relations between them into group ring relations.
   obtain ⟨t₀⟩ : Nonempty I := F.nonempty_of_neBot
   let X (η : I) : Option (ι η) → PadicRep Gal(Ω/E) ℓ := Option.elim' ⟨r⟩ (ρ η)
   obtain ⟨d, h_limit, h_approx⟩ := h.exists_isCrystallineUpTo_tateTwistHom
-  have h_in (θ : I) (o : Option (ι θ)) :
-      IsCrystallineUpTo (2 * d) (viaGroupRing (tateTwistHom A d) (X θ o)) :=
+  have h_in (θ : I) (o : Option (ι θ))
+      : IsCrystallineUpTo (2 * d) (viaGroupRing (tateTwistHom A d) (X θ o)) :=
     o.rec h_limit (h_approx θ)
   have h_crys (θ : I) (o : Option (ι θ)) : IsCrystalline (decompRep (X θ o).rep A) :=
     o.rec h.isCrystalline fun x ↦ (h.isGoodAt_approx θ x).right
@@ -884,39 +934,54 @@ theorem isKilledBy (h : IsTraceLimit r A F a ρ) [L : PadicPlaceEmbedding E A �
   obtain ⟨δ, T, q, u, frobPow, hδ, hq, hu, hM⟩ :=
     exists_frobPow_periodTensorMap_eq hs hw (n := n) X h_in h_crys h_cont
   -- On each `ρ θ x`, `Q θ x` kills `s`, so the `Q θ x`-weighted tensor sum maps to `0`.
-  have h_Q_zero (θ : I) (x : ι θ) (v : (ρ θ x).Index → PadicAlgCl ℓ) :
-      periodTensorMap Amax Bmax id
-        (coeffTensorSum n (u θ (some x)) (frobPow θ) (Q θ x) v) = 0 :=
-    (hM θ (some x) (hQ θ x) v).trans <|
-      (congrArg (fun φ ↦ (δ • (ℓ ^ (k * d) : Bmax) ^ n) • φ (1 ⊗ₜ[ℤ_[ℓ]] v))
-        ((h_kill θ x).right hw).2).trans (by rw [LinearMap.zero_apply, smul_zero]; rfl)
+  have h_Q_zero (θ : I) (x : ι θ) (v : (ρ θ x).Index → PadicAlgCl ℓ)
+      : periodTensorMap Amax Bmax id (coeffTensorSum n (u θ (some x)) (frobPow θ) (Q θ x) v) = 0 :=
+    (hM θ (some x) (hQ θ x) v).trans <| (congrArg
+      (fun φ ↦ (δ • (ℓ ^ (k * d) : Bmax) ^ n) • φ (1 ⊗ₜ[ℤ_[ℓ]] v))
+      ((h_kill θ x).right hw).2).trans (by rw [LinearMap.zero_apply, smul_zero]; rfl)
   have h_zero (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :=
     sum_coeff_smul_groupRingHom_eq_zero h h_coeff hq
-      (fun θ z ↦ hu θ none z) (fun θ x z ↦ hu θ (some x) z) frobPow t₀
-      (fun θ v ↦ (hM θ none hP v).trans (hM t₀ none hP v).symm) h_Q_zero f
+      (fun θ z ↦ hu θ none z)
+      (fun θ x z ↦ hu θ (some x) z)
+      frobPow t₀
+      (fun θ v ↦ (hM θ none hP v).trans (hM t₀ none hP v).symm)
+      h_Q_zero f
   refine ⟨h.isCrystalline.isPotentiallyCrystalline, (isBaseChange ..).algHom_ext _ _ fun v ↦ ?_⟩
-  exact eq_zero_of_forall_lsmul_eq_zero (hq t₀) (hu t₀ none) hδ (frobPow t₀)
-    (hM t₀ none hP v) h_zero
+  exact eq_zero_of_forall_lsmul_eq_zero (hq t₀) (hu t₀ none) hδ (frobPow t₀) (hM t₀ none hP v)
+    h_zero
 
-/-- If `Q η i` kills `s` on `ρ η i`, all degrees are below `n`, and the traces also converge when
-weighted by each coefficient of `Q η i` and of `P`, then `P` kills `s` on `r`. -/
-theorem polyKillsAt (h : IsTraceLimit r A F a ρ) {s : Gal(Ω/E)} {n : ℕ} {P : (PadicAlgCl ℓ)[X]}
-    {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]} (hP : P.natDegree < n)
-    (hQ : ∀ (η : I) (i : ι η), (Q η i).natDegree < n)
+/--
+If `Q η i` kills `s` on `ρ η i`, all degrees are below `n`, and the traces also converge when
+weighted by each coefficient of `Q η i` and of `P`, then `P` kills `s` on `r`.
+-/
+theorem polyKillsAt
+    (h : IsTraceLimit r A F a ρ)
+    {s : Gal(Ω/E)} {n : ℕ} {P : (PadicAlgCl ℓ)[X]} {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]}
+    (hP : P.natDegree < n) (hQ : ∀ (η : I) (i : ι η), (Q η i).natDegree < n)
     (h_kill : ∀ (η : I) (i : ι η), PolyKillsAt (ρ η i).rep A s (Q η i))
-    (h_coeff : h.CoeffTraceLimit P Q) :
-    PolyKillsAt r A s P := by
+    (h_coeff : h.CoeffTraceLimit P Q)
+    : PolyKillsAt r A s P := by
   refine ⟨fun hA ↦ ?_, @fun chart hs k hw ↦ h.isKilledBy hs hP hQ h_kill h_coeff hw⟩
   -- Off ℓ, the relations `Q θ x (s) = 0` in the `ρ θ x` pass to `P (s) = 0` in `r`.
-  exact h.eq_zero_of_relation (n := n) h_coeff (fun _ l ↦ .single s 1 ^ l)
+  exact h.eq_zero_of_relation (n := n) h_coeff
+    (fun _ l ↦ .single s 1 ^ l)
     (by simp [← aeval_eq_sum_range', (h_kill _ _).left hA, hQ]) (by simp [aeval_eq_sum_range' hP])
 
-/-- A polynomial that kills `s` on every approximating representation also kills it on the trace
-limit. -/
-theorem polyKillsAt_of_forall (h : IsTraceLimit r A F a ρ) {s : Gal(Ω/E)} {P : (PadicAlgCl ℓ)[X]}
-    (h_kill : ∀ (η : I) (i : ι η), PolyKillsAt (ρ η i).rep A s P) : PolyKillsAt r A s P := by
-  refine h.polyKillsAt (n := P.natDegree + 1) (Q := fun _ _ ↦ P) (Nat.lt_add_one _)
-    (fun _ _ ↦ Nat.lt_add_one _) h_kill fun l ↦ ?_
+/--
+A polynomial that kills `s` on every approximating representation also kills it on the trace
+limit.
+-/
+theorem polyKillsAt_of_forall
+    (h : IsTraceLimit r A F a ρ)
+    {s : Gal(Ω/E)} {P : (PadicAlgCl ℓ)[X]}
+    (h_kill : ∀ (η : I) (i : ι η), PolyKillsAt (ρ η i).rep A s P)
+    : PolyKillsAt r A s P := by
+  refine h.polyKillsAt (n := P.natDegree + 1)
+    (Q := fun _ _ ↦ P)
+    (Nat.lt_add_one _)
+    (fun _ _ ↦ Nat.lt_add_one _)
+    h_kill
+    fun l ↦ ?_
   simpa only [Function.comp_def, smul_eq_mul, Finset.mul_sum, mul_assoc, mul_left_comm] using
     (uniformContinuous_const_smul (P.coeff l)).comp_tendstoUniformly h.tendstoUniformly_trace
 

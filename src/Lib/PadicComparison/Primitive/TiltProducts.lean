@@ -81,21 +81,27 @@ section PeriodPairs
 
 open Algebra TensorProduct Period
 
-variable (p : ℕ) (S : Type) [CommRing S]
+variable
+  (p : ℕ)
+  (S : Type) [CommRing S]
   (K : Type _) [CommRing K] [Algebra S K] [ThePrime p] [Algebra Ainf S]
   {Ψ : PadicTest ⥤ ModuleCat K}
 
 variable {p S}
 
-/-- Whiskering a natural isomorphism `asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q'` on the left
+/--
+Whiskering a natural isomorphism `asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q'` on the left
 by `tilt ⋙ wittFunctor ⋙ algBaseChange S` and on the right by `tensorWith K K`, stated for
-arbitrary functors `Q` and `Q'` in place of the two completions. -/
-private noncomputable def whiskerCompletionIso {Q : ModuleCat S ⥤ ModuleCat S}
-    {Q' : CommAlg S ⥤ CommAlg S} (ι : asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q') :
-    asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S) ⋙ Q ⋙ tensorWith K K ≅
-      asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S ⋙ Q') ⋙ tensorWith K K :=
+arbitrary functors `Q` and `Q'` in place of the two completions.
+-/
+private noncomputable def whiskerCompletionIso
+    {Q : ModuleCat S ⥤ ModuleCat S} {Q' : CommAlg S ⥤ CommAlg S}
+    (ι : asModules (𝟭 (CommAlg S)) ⋙ Q ≅ asModules Q')
+    : asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S) ⋙ Q ⋙ tensorWith K K
+      ≅ asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S ⋙ Q') ⋙ tensorWith K K :=
   (Functor.isoWhiskerRight ((tilt ⋙ wittFunctor ⋙ algBaseChange S).isoWhiskerLeft ι)
-    (tensorWith K K) :)
+      (tensorWith K K)
+    :)
 
 /-- Let `Ψ` be isomorphic (by `θ`) to the period coefficient `c ↦ K ⊗ (S ⊗ W(R♭))^`. Then `Ψ` has
 partitions: tests can be cut along idempotents, and `Ψ` sends a product of two tests to the

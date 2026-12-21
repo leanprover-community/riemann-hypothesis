@@ -37,14 +37,15 @@ namespace New
 export TauCeti (GridPath TwoGridPath)
 
 namespace GridPath
-export TauCeti.GridPath (nil down right append column row row_zero row_succ squares column_self
-  column_of_lt le_and_le eq_row squares_append bounds_of_mem_squares squares_row
-  exists_corner_or_eq_down_or_eq)
+export TauCeti.GridPath
+  (nil down right append column row row_zero row_succ squares column_self column_of_lt le_and_le
+    eq_row squares_append bounds_of_mem_squares squares_row exists_corner_or_eq_down_or_eq)
 end GridPath
 
 namespace TwoGridPath
-export TauCeti.TwoGridPath (first last Turn squares mem_squares diagonalIndex_le squares_subset
-  squares_first squares_last exists_turn turn_induction)
+export TauCeti.TwoGridPath
+  (first last Turn squares mem_squares diagonalIndex_le squares_subset squares_first squares_last
+    exists_turn turn_induction)
 end TwoGridPath
 
 end New

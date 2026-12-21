@@ -73,8 +73,9 @@ open Matrix Valued Finset Equiv IsLocalRing WithZero Function
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {F : Type*} [Field F] [Valued F ℤᵐ⁰] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)}
-  {m : Fin N} {x : ρ} {φ : ρ →ₗ[ℂ] ℂ}
+variable
+  {F : Type*} [Field F] [Valued F ℤᵐ⁰]
+  {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} {m : Fin N} {x : ρ} {φ : ρ →ₗ[ℂ] ℂ}
 
 /-- For `k` in `GL_N(𝒪)` there is an index `r` such that the entries `k r m` and `k⁻¹ m r` are both
 units. -/
@@ -209,8 +210,11 @@ open Valued WithZero Matrix Subgroup Pi
 
 namespace New.Patching
 
-variable {E : Type*} [Field E] [NumberField E] {w : FinPlace E} {N : ℕ} [NeZero N]
-  {g : GL (Fin N) (LocField w)} (ρ : Rep ℂ (GL (Fin N) (LocField w))) [IsSmoothRep ρ.ρ]
+variable
+  {E : Type*} [Field E] [NumberField E]
+  {w : FinPlace E} {N : ℕ} [NeZero N]
+  {g : GL (Fin N) (LocField w)}
+  (ρ : Rep ℂ (GL (Fin N) (LocField w))) [IsSmoothRep ρ.ρ]
 
 /-- One row operation clears the first row: if `g` lies in `blockParahoric (min 1)`, some `u` in
 `proIwahori` makes the first row of `u * g` vanish off the corner. -/
@@ -226,15 +230,18 @@ lemma exists_clear_first_row (hg : g ∈ blockParahoric (min 1)) :
     by rw [proIwahori_eq_map_iwahoriOne]; exact Subgroup.mem_map_of_mem _ hu₀, fun j hj ↦ ?_⟩
   rw [← map_mul, GeneralLinearGroup.map_apply, show (0 : Fin N) = ⊥ from rfl, hrow j hj, map_zero]
 
-/-- The vectors fixed by the pro-p Iwahori group on which each `k` in the parahoric subgroup of the
-level function `f` acts by the scalar `c k`. -/
-noncomputable def parahoricEigenspace (f : ℕ → ℕ) (c : GL (Fin N) (LocField w) → ℂ) :
-    Submodule ℂ ρ :=
-  levelSpace ρ.ρ proIwahori ⊓
-    { carrier := {z : ρ | ∀ k ∈ blockParahoric f, ρ k z = c k • z}
-      add_mem' := by simp_all
-      zero_mem' := by simp
-      smul_mem' := by simp_all [smul_comm (c _)] }
+/--
+The vectors fixed by the pro-p Iwahori group on which each `k` in the parahoric subgroup of the
+level function `f` acts by the scalar `c k`.
+-/
+noncomputable def parahoricEigenspace (f : ℕ → ℕ) (c : GL (Fin N) (LocField w) → ℂ)
+    : Submodule ℂ ρ :=
+  levelSpace ρ.ρ proIwahori ⊓ {
+    carrier := {z : ρ | ∀ k ∈ blockParahoric f, ρ k z = c k • z}
+    add_mem' := by simp_all
+    zero_mem' := by simp
+    smul_mem' := by simp_all [smul_comm (c _)]
+  }
 
 /-- For a uniformiser `ϖ` and `t = diag (ϖ, 1, …, 1)`: if `m` lies in `blockParahoric (min 1)` and
 its first row vanishes off the corner, then `t⁻¹ * m * t` lies in `blockParahoric (min 1)`. -/
@@ -319,7 +326,9 @@ lemma New.conj_diagGL_mulSingle_mem_blockParahoric {m : Fin N} (hϖ : v ϖ.val =
     lia
   simpa using (conj_monomial_mem_blockParahoric d 1 ⊤ ⟨hp_level, fun _ ↦ trivial⟩ h_log_le).left
 
-variable [CompactSpace 𝒪[F]] {ρ : Rep ℂ (GL (Fin N) F)} [New.IsSmoothRep ρ.ρ]
+variable
+  [CompactSpace 𝒪[F]]
+  {ρ : Rep ℂ (GL (Fin N) F)} [New.IsSmoothRep ρ.ρ]
   {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ}
 
 /-- For an exponent `l` of character `torusChar θ`, a vector `z` fixed by the parahoric subgroup

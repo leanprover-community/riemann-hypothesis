@@ -45,27 +45,34 @@ open Pi CategoryTheory CommRingCat IsLocalRing RingHom Ideal ResidueField Set al
 
 namespace New.Variety
 
-variable {Z : CommRingCat ⥤ Type 1} {D P C C' : CommRingCat} (α : D ⟶ P) {s : Z ⟶ reprBy D}
-  {F : Type} [Field.{0} F]
+variable
+  {Z : CommRingCat ⥤ Type 1} {D P C C' : CommRingCat} (α : D ⟶ P)
+  {s : Z ⟶ reprBy D} {F : Type} [Field.{0} F]
 
 /-! ### Proper functors -/
 
-/-- The functor `Z` on rings, with structure map `s : Z ⟶ reprBy D`, is proper over `D`: its
+/--
+The functor `Z` on rings, with structure map `s : Z ⟶ reprBy D`, is proper over `D`: its
 diagonal is closed, and it satisfies a valuative criterion with one ring `T` and one point
 `a ∈ Z(T)` serving all valuation rings of algebraically closed fields (which includes
-quasi-compactness). -/
+quasi-compactness).
+-/
 structure IsProperOver (s : Z ⟶ reprBy D) where
-  /-- The diagonal is closed: for points `x`, `y` over `C`, some ideal `I` of `C` is killed exactly
-  by the maps `C ⟶ C'` that make `x` and `y` equal. -/
-  diagonal_closed (C : CommRingCat) (x y : Z.obj C) :
-    ∃ I : Ideal C, ∀ (C' : CommRingCat) (f : C ⟶ C'),
-    Z.map f x = Z.map f y ↔ I ≤ ker f.hom
-  /-- For one ring `T` and one point `a` over it, each point in an algebraically closed field `K`
-  that maps `D` into a valuation ring `O` of `K` is the image of `a` under some `T → O ⊆ K`. -/
-  valuative_cover : ∃ (T : CommRingCat) (a : Z.obj T),
-    ∀ {K : Type} [Field K] [IsAlgClosed K] (O : ValuationSubring K) (z : Z.obj (of K)),
-    (∀ d : D, baseRingMap (B := of K) s z d ∈ O) →
-      ∃ u : T ⟶ of O, Z.map (u ≫ ofHom O.subtype) a = z
+  /--
+  The diagonal is closed: for points `x`, `y` over `C`, some ideal `I` of `C` is killed exactly
+  by the maps `C ⟶ C'` that make `x` and `y` equal.
+  -/
+  diagonal_closed (C : CommRingCat) (x y : Z.obj C)
+    : ∃ I : Ideal C, ∀ (C' : CommRingCat) (f : C ⟶ C'), Z.map f x = Z.map f y ↔ I ≤ ker f.hom
+  /--
+  For one ring `T` and one point `a` over it, each point in an algebraically closed field `K`
+  that maps `D` into a valuation ring `O` of `K` is the image of `a` under some `T → O ⊆ K`.
+  -/
+  valuative_cover
+    : ∃ (T : CommRingCat) (a : Z.obj T),
+      ∀ {K : Type} [Field K] [IsAlgClosed K] (O : ValuationSubring K) (z : Z.obj (of K)),
+        (∀ d : D, baseRingMap (B := of K) s z d ∈ O)
+          → ∃ u : T ⟶ of O, Z.map (u ≫ ofHom O.subtype) a = z
 
 namespace IsProperOver
 
@@ -93,22 +100,27 @@ lemma injective_map_valuationSubring (U : ValuationSubring F) :
 
 end IsProperOver
 
-/-- For `α : D → P`, a place is a prime `q` of `P` together with a valuation ring `O` of the residue
-field `κ(q)` that contains the image of `D`. -/
+/--
+For `α : D → P`, a place is a prime `q` of `P` together with a valuation ring `O` of the residue
+field `κ(q)` that contains the image of `D`.
+-/
 abbrev ResiduePlace (α : D ⟶ P) : Type := TauCeti.ResiduePlace α.hom
 
 namespace ResiduePlace
 
-/-- For α: D → P, the product of the valuation rings O over all places (q, O) of
-`New.Variety.ResiduePlace`. -/
+/--
+For α: D → P, the product of the valuation rings O over all places (q, O) of
+`New.Variety.ResiduePlace`.
+-/
 abbrev prodValuationRing (α : D ⟶ P) : CommRingCat := TauCeti.ResiduePlace.prodValuationRing α.hom
 
 variable {α} (s) (f : prodValuationRing α ⟶ C) (t : P) (j : ResiduePlace α)
 
-/-- For a place j, the projection ring homomorphism from the product of all the valuation rings
-to the valuation ring of j. -/
-abbrev projHom : prodValuationRing α ⟶ of j.valuationSubring :=
-  TauCeti.ResiduePlace.projHom j
+/--
+For a place j, the projection ring homomorphism from the product of all the valuation rings
+to the valuation ring of j.
+-/
+abbrev projHom : prodValuationRing α ⟶ of j.valuationSubring := TauCeti.ResiduePlace.projHom j
 
 /-- For a place j=(q,O), the residue field κ(q) of the prime q of P. -/
 abbrev PlaceField : Type := j.prime.asIdeal.ResidueField
@@ -117,33 +129,41 @@ abbrev PlaceField : Type := j.prime.asIdeal.ResidueField
 abbrev toFieldProd : prodValuationRing α ⟶ ⟨∀ j : ResiduePlace α, j.PlaceField⟩ :=
   ofHom (algebraMap ..)
 
-/-- For t∈P and a place (q,O), the element of O equal to 1 if the image of t in κ(q) lies in O,
-and its inverse otherwise. -/
+/--
+For t∈P and a place (q,O), the element of O equal to 1 if the image of t in κ(q) lies in O,
+and its inverse otherwise.
+-/
 abbrev denominator : j.valuationSubring :=
   j.valuationSubring.denominator (algebraMap P j.PlaceField t)
 
-/-- For t∈P and a place (q,O), the element of O given by the image of t in κ(q) times the
-denominator. -/
-abbrev numerator : j.valuationSubring :=
-  j.valuationSubring.numerator (algebraMap P j.PlaceField t)
+/--
+For t∈P and a place (q,O), the element of O given by the image of t in κ(q) times the
+denominator.
+-/
+abbrev numerator : j.valuationSubring := j.valuationSubring.numerator (algebraMap P j.PlaceField t)
 
-/-- For `f : ∏ O → C`, the subring of pairs `(t, c)` in `P × C` with the following property: there
+/--
+For `f : ∏ O → C`, the subring of pairs `(t, c)` in `P × C` with the following property: there
 are `r`, `r'` in the product of the valuation rings such that `f r` is a unit, `r · t = r'` in
-`∏ κ(q)`, and `f r · c = f r'`. -/
+`∏ κ(q)`, and `f r · c = f r'`.
+-/
 def fractionGraph : Subring (P × C) :=
-  (TauCeti.ValuationSubring.fractionGraph
-    (fun j : ResiduePlace α ↦ j.valuationSubring) f.hom).comap
+  (TauCeti.ValuationSubring.fractionGraph (fun j : ResiduePlace α ↦ j.valuationSubring) f.hom).comap
     ((RingHom.pi fun j : ResiduePlace α ↦ algebraMap P j.PlaceField).prodMap (RingHom.id C))
 
-/-- For `ξ ∈ Z(P)`: a point of `Z` over the product of the valuation rings of all places that agrees
+/--
+For `ξ ∈ Z(P)`: a point of `Z` over the product of the valuation rings of all places that agrees
 with `ξ` over the product of the residue fields. It comes with three facts: `Z` is proper over `D`,
-`P` is absolutely flat, and all residue fields of `P` are algebraically closed. -/
+`P` is absolutely flat, and all residue fields of `P` are algebraically closed.
+-/
 structure ValuativeLift (ξ : Z P) where
   /-- A point of `Z` over the product of the valuation rings of all places. -/
   point : Z (prodValuationRing (baseRingMap s ξ))
-  /-- Over the product `∏ⱼ κ(j.prime)` of residue fields, indexed by the places `j`, the point
+  /--
+  Over the product `∏ⱼ κ(j.prime)` of residue fields, indexed by the places `j`, the point
   agrees with `ξ`; the map on the right is the algebra map `P → ∏ⱼ κ(j.prime)`,
-  `t ↦ (t mod j.prime)_j`. -/
+  `t ↦ (t mod j.prime)_j`.
+  -/
   map_point_eq : Z.map toFieldProd point = Z.map (ofHom (algebraMap ..)) ξ
   /-- `Z` is proper over `D`. -/
   isProperOver : IsProperOver s
@@ -162,24 +182,27 @@ lemma mem_fractionGraph {c : C} :
 
 /-! ### The space of places and its loci -/
 
-/-- The space of places of a valuative lift `z` of `ξ ∈ Z(P)`. With `T` the product
+/--
+The space of places of a valuative lift `z` of `ξ ∈ Z(P)`. With `T` the product
 `prodValuationRing (baseRingMap s ξ)` of the valuation rings of all places, its points over `C` are
 classes of maps `f : T ⟶ C`. Two maps are identified when they send the point of `z` to the same
-point of `Z(C)` and give the same ratios `f (numerator t) : f (denominator t)` for all `t ∈ P`. -/
+point of `Z(C)` and give the same ratios `f (numerator t) : f (denominator t)` for all `t ∈ P`.
+-/
 def placeSpace : PointFunctor :=
   TauCeti.ResiduePlace.placeSpace Z (baseRingMap s ξ).hom z.point ⋙ uliftFunctor.{1, 0}
 
 /-- The map from the space of places of `z` to `Z` that sends the class of `f` to `f z ∈ Z(C)`. -/
 def placeSpaceMap : placeSpace z ⟶ Z where
-  app _ := ↾fun x ↦ x.down.lift (fun f ↦ Z.map f z.point) fun f g h ↦
-    ((TauCeti.ResiduePlace.placeSpaceSetoid_r ..).1 h).1
+  app _ :=
+    ↾fun x ↦ x.down.lift (fun f ↦ Z.map f z.point) fun f g h ↦
+      ((TauCeti.ResiduePlace.placeSpaceSetoid_r ..).1 h).1
   naturality _ _ _ := by
     ext ⟨x⟩
     induction x using Quotient.inductionOn with
     | h f => apply Z.map_comp_apply
 
-variable {z} {R : Type} [CommRing R] [IsLocalRing R] {q : Ideal P} [M : q.IsMaximal]
-  (x : placeSpace z C)
+variable
+  {z} {R : Type} [CommRing R] [IsLocalRing R] {q : Ideal P} [M : q.IsMaximal] (x : placeSpace z C)
 
 /-- A ring map `g : P ⟶ F` to a field factors through the residue field of some prime `q` of
 `P`. -/
@@ -192,10 +215,12 @@ lemma exists_algebraMap_residueField_comp_eq (g : P ⟶ of F) :
   exact ⟨⟨ker g.hom, inferInstance⟩, ofHom (lift _ g.hom le_rfl h_unit),
     hom_ext (RingHom.ext (lift_algebraMap _ g.hom le_rfl h_unit))⟩
 
-/-- For a point `x` of the space of places over `C`, the subring of `P × C` of pairs `(t, c)` such
+/--
+For a point `x` of the space of places over `C`, the subring of `P × C` of pairs `(t, c)` such
 that `x` gives `t` the finite value `c`. For any representative `f` of `x`, these are the pairs of
 `New.Variety.ResiduePlace.fractionGraph f`, that is, `f (numerator t) = f (denominator t) * c`. This
-does not depend on the choice of `f`. -/
+does not depend on the choice of `f`.
+-/
 def placeGraph : Subring (P × C) :=
   x.down.lift fractionGraph fun _ _ h ↦ by
     ext ⟨t, c⟩
@@ -214,27 +239,34 @@ lemma placeGraph_map {k : C ⟶ C'} {c : C} :
 
 variable (z) (J : Ideal D) (B : Subring q.ResidueField)
 
-/-- For an ideal I of P, the subfunctor of the space of places W of points that give every t ∈ I
-the value 0. -/
+/--
+For an ideal I of P, the subfunctor of the space of places W of points that give every t ∈ I
+the value 0.
+-/
 def killingPlaces (I : Ideal P) : Subfunctor (placeSpace z) where
   obj _ := {x | ∀ t ∈ I, (t, 0) ∈ placeGraph x}
   map k x hx t ht := by simpa using placeGraph_map (k := k) (hx t ht)
 
-/-- For a maximal ideal q of P and a place y killing q, the subring of κ(q) = P/q formed by the
+/--
+For a maximal ideal q of P and a place y killing q, the subring of κ(q) = P/q formed by the
 images of the t ∈ P finite at y, that is, of those `t` with a value at `y`: some
-`(t, c) ∈ placeGraph y`. -/
+`(t, c) ∈ placeGraph y`.
+-/
 def finiteValueSubring (y : killingPlaces z q C) : Subring q.ResidueField :=
   (((algebraMap P q.ResidueField).comp (fst P C)).domRestrict (placeGraph y.val)).range
 
-/-- For an ideal J of D and a subring B of κ(q), the subfunctor of places vanishing on q that
-are finite on B and whose structure map from D kills J. -/
+/--
+For an ideal J of D and a subring B of κ(q), the subfunctor of places vanishing on q that
+are finite on B and whose structure map from D kills J.
+-/
 def placesFiniteOn : Subfunctor (killingPlaces z q).toFunctor :=
-  zeroPoints ((killingPlaces z q).ι ≫ placeSpaceMap z ≫ s) J ⊓
-    { obj _ := {y | B ≤ finiteValueSubring z y}
-      map k y hy u hb := by
-        -- if `u` is the residue of `t` and `t` has the value `c`, then it now has the value `k c`
-        obtain ⟨⟨⟨t, c⟩, htc⟩, ht⟩ := hy hb
-        exact ⟨⟨(t, k c), placeGraph_map htc⟩, ht⟩ }
+  zeroPoints ((killingPlaces z q).ι ≫ placeSpaceMap z ≫ s) J ⊓ {
+    obj _ := {y | B ≤ finiteValueSubring z y}
+    map k y hy u hb := by
+      -- if `u` is the residue of `t` and `t` has the value `c`, then it now has the value `k c`
+      obtain ⟨⟨⟨t, c⟩, htc⟩, ht⟩ := hy hb
+      exact ⟨⟨(t, k c), placeGraph_map htc⟩, ht⟩
+  }
 
 variable {z J B x}
 

@@ -66,17 +66,21 @@ lemma abs_primeRemainder_sub_le {y z : ℝ} (hy : 1 ≤ y) (hyz : y ≤ z) :
   simpa only [primeRemainder_eq_tauCeti, mul_div_assoc] using
     TauCeti.OneSidedBound.abs_primeRemainder_sub_le d q (zero_lt_one.trans_le hy) hyz
 
-/-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
+/--
+**Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
 `d` be an odd prime and `q` prime to `d`. For every natural number `B`, the remainder `R_q(exp v)`
 satisfies `|R_q(exp v)| ≤ 1 / v ^ B` for all sufficiently large `v`. Deduced from
 `TauCeti.OneSidedBound.eventually_abs_primeRemainder_le_log_rpow`. The estimate also follows from
-the Siegel–Walfisz theorem. -/
-theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ) :
-    ∀ᶠ v : ℝ in atTop, |primeRemainder d q (rexp v)| ≤ 1 / v ^ B := by
-  have h_rate := Real.tendsto_exp_atTop.eventually
-    (TauCeti.OneSidedBound.eventually_abs_primeRemainder_le_log_rpow d q hd h_cop B)
+the Siegel–Walfisz theorem.
+-/
+theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ)
+    : ∀ᶠ v : ℝ in atTop, |primeRemainder d q (rexp v)| ≤ 1 / v ^ B := by
+  have h_rate :=
+    Real.tendsto_exp_atTop.eventually
+      (TauCeti.OneSidedBound.eventually_abs_primeRemainder_le_log_rpow d q hd h_cop B)
   filter_upwards [h_rate, eventually_gt_atTop (0 : ℝ)] with v hv hv_pos
-  simpa only [primeRemainder_eq_tauCeti, Real.log_exp, Real.rpow_neg hv_pos.le,
-    Real.rpow_natCast, one_div] using hv
+  simpa only [primeRemainder_eq_tauCeti, Real.log_exp, Real.rpow_neg hv_pos.le, Real.rpow_natCast,
+      one_div]
+    using hv
 
 end New

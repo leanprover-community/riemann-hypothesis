@@ -49,9 +49,12 @@ namespace New
 open DiscreteUnits Cohomology DFunLike DiscreteModule QZChar NeZero QZ Ideal AddSubgroup
   IsLocalGalois Nat Function
 
-variable {Γ k Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω} [J : IsLocalGalois Γ k A]
-  {l r : ℕ} [Fact l.Prime] {R S : Type} [CommRing R] [CommRing S]
+variable
+  {Γ k Ω : Type}
+  [Group Γ] [TopologicalSpace Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
+  {A : ValuationSubring Ω} [J : IsLocalGalois Γ k A]
+  {l r : ℕ} [Fact l.Prime]
+  {R S : Type} [CommRing R] [CommRing S]
   {M : DiscreteModule R Γ} {N : DiscreteModule S Γ}
 
 /-- Over a local field `k`, a continuous character `χ : Γ → ℚ/ℤ` whose cyclic class `δχ ∪ w` in
@@ -221,22 +224,31 @@ lemma card_dual_cocycles_le_of_trivial [Finite M] {d : ℕ}
     _ = _ := by simp [Nat.card_congr e.equivFun.toEquiv, pow_right_comm]
 
 omit [Fact l.Prime] in
-/-- Given a trivial finite discrete `Γ`-module `M`, an additive character `j : M →+ ZMod l`, and an
+/--
+Given a trivial finite discrete `Γ`-module `M`, an additive character `j : M →+ ZMod l`, and an
 `l`-th root `a` of `x ∈ kˣ` in `Ωˣ`, the Kummer cocycle `g ↦ g • a - a` twisted by `j` defines a
-continuous 1-cocycle in `Hom(M, Ωˣ)`. -/
-private def twistedKummerCocycle [Finite M] (h_triv : M.TrivialOn ⊤) (j : M →+ ZMod l)
-    {x : Additive kˣ} {a : DiscreteUnits Ω} (ha : l • a = DiscreteUnits.ofBase Γ Ω x) :
-    Z1 M.cartierDual.ρ :=
-  have h_units_cont :
-      Continuous (uncurry fun (g : Γ) (u : (unitsModule Γ).V) ↦ (unitsModule Γ).ρ g u) :=
+continuous 1-cocycle in `Hom(M, Ωˣ)`.
+-/
+private def twistedKummerCocycle
+    [Finite M]
+    (h_triv : M.TrivialOn ⊤) (j : M →+ ZMod l)
+    {x : Additive kˣ} {a : DiscreteUnits Ω} (ha : l • a = DiscreteUnits.ofBase Γ Ω x)
+    : Z1 M.cartierDual.ρ :=
+  have h_units_cont
+      : Continuous (uncurry fun (g : Γ) (u : (unitsModule Γ).V) ↦ (unitsModule Γ).ρ g u) :=
     (unitsModule Γ).continuous
-  ⟨fun g ↦ .mk' (fun m ↦ (j m).val • (unitsRep g a - a)) (by
-      simp [ZMod.val_add, add_smul, ← nsmul_eq_mod_nsmul, smul_sub l, ← map_nsmul, ha,
-        DiscreteUnits.ext_iff]),
-    .congr (by
-      simp only [AddMonoidHom.mk'_apply]
-      fun_prop) (leftInverse_invFun coe_injective ∘' _),
-    by simp [ext_iff, h_triv, smul_sub]⟩
+  ⟨
+    fun g ↦
+      .mk' (fun m ↦ (j m).val • (unitsRep g a - a)) (by
+        simp [ZMod.val_add, add_smul, ← nsmul_eq_mod_nsmul, smul_sub l, ← map_nsmul, ha,
+          DiscreteUnits.ext_iff]),
+    .congr
+      (by
+        simp only [AddMonoidHom.mk'_apply]
+        fun_prop)
+      (leftInverse_invFun coe_injective ∘' _),
+    by simp [ext_iff, h_triv, smul_sub]
+  ⟩
 
 /-- The cup product of `twistedKummerCocycle h_triv j ha` with a 1-cocycle `y` of `M` is minus the
 cyclic class of `j ∘ y` and `x`. -/
@@ -271,10 +283,13 @@ lemma eq_zero_of_evalCup_eq_zero_of_trivialOn [Finite M] (h_kill : ∀ m : M, l 
     ((evalCup_twistedKummerCocycle h_triv j ha y ξ rfl).symm.trans
       (hy (twistedKummerCocycle h_triv j ha)))
 
-/-- Precomposition with an equivariant homomorphism `f : M₁ → M₂` of finite discrete `Γ`-modules
-induces the dual equivariant homomorphism `M₂* → M₁*` on Cartier duals. -/
-private def DiscreteModule.Hom.cartierDual {M₁ M₂ : DiscreteModule R Γ} [Finite M₁] [Finite M₂]
-    (f : M₁.Hom M₂) : (M₂.cartierDual (Ω := Ω)).Hom (M₁.cartierDual (Ω := Ω)) :=
+/--
+Precomposition with an equivariant homomorphism `f : M₁ → M₂` of finite discrete `Γ`-modules
+induces the dual equivariant homomorphism `M₂* → M₁*` on Cartier duals.
+-/
+private def DiscreteModule.Hom.cartierDual
+    {M₁ M₂ : DiscreteModule R Γ} [Finite M₁] [Finite M₂] (f : M₁.Hom M₂)
+    : (M₂.cartierDual (Ω := Ω)).Hom (M₁.cartierDual (Ω := Ω)) :=
   ⟨(AddMonoidHom.compHom' ↑f).toIntLinearMap, by simp [f.isIntertwining, ext_iff]⟩
 
 /-- An equivariant homomorphism `f : M₁ → M₂` and its Cartier dual `f.cartierDual : M₂* → M₁*` are

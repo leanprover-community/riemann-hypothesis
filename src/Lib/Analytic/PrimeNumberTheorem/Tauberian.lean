@@ -26,17 +26,23 @@ open scoped Real
 
 namespace New
 
-/-- **Tauberian theorem.** Let `R` be measurable and Lipschitz on `v ≥ 0` (it suffices to test steps
+/--
+**Tauberian theorem.** Let `R` be measurable and Lipschitz on `v ≥ 0` (it suffices to test steps
 of length at most `1`), with transform `∫₀^∞ R(v) e^{(1 - s) v} dv = (F s - F 1) / (s - 1)` in
 `re s > 2`. Suppose that for all large `l` the function `F` is holomorphic and at most `l ^ A` on
-`re s ≥ 1 - l ^ (-A)`, `|s| ≤ e ^ l`. Then `|R(u)| ≤ u ^ (-B)` for every `B` and all large `u`. -/
-theorem eventually_abs_le_inv_pow_of_transform {R : ℝ → ℝ} {F : ℂ → ℂ} {L : ℝ} (hR : Measurable R)
-    (h_lip : ∀ u v : ℝ, 0 ≤ u → u ≤ v → v ≤ u + 1 → |R v - R u| ≤ L * (v - u))
-    (h_transform : ∀ s : ℂ, 2 < s.re →
-      (F s - F 1) / (s - 1) = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v)) {A : ℕ}
-    (hF : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ A ≤ s.re → ‖s‖ ≤ rexp l →
-      DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A) (B : ℕ) :
-    ∀ᶠ u : ℝ in atTop, |R u| ≤ 1 / u ^ B := by
+`re s ≥ 1 - l ^ (-A)`, `|s| ≤ e ^ l`. Then `|R(u)| ≤ u ^ (-B)` for every `B` and all large `u`.
+-/
+theorem eventually_abs_le_inv_pow_of_transform
+    {R : ℝ → ℝ} {F : ℂ → ℂ} {L : ℝ}
+    (hR : Measurable R) (h_lip : ∀ u v : ℝ, 0 ≤ u → u ≤ v → v ≤ u + 1 → |R v - R u| ≤ L * (v - u))
+    (h_transform
+      : ∀ s : ℂ, 2 < s.re → (F s - F 1) / (s - 1) = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v))
+    {A : ℕ}
+    (hF
+      : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ A ≤ s.re → ‖s‖ ≤ rexp l →
+        DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A)
+    (B : ℕ)
+    : ∀ᶠ u : ℝ in atTop, |R u| ≤ 1 / u ^ B := by
   have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (h_lip 0 1 le_rfl zero_le_one (by simp))
   have h_lip_R : LipschitzOnWith (NNReal.mk L hL) R (Ici (0 : ℝ)) := by
     refine (convex_Ici _).lipschitzOnWith_of_locally_dist_le fun x hx ↦ ?_
@@ -57,14 +63,16 @@ theorem eventually_abs_le_inv_pow_of_transform {R : ℝ → ℝ} {F : ℂ → �
       simpa only [Real.dist_eq, NNReal.coe_mk, sub_zero, abs_of_nonneg hv] using
         h_lip_R.dist_le_mul v hv 0 le_rfl
     have h_abs : |R v| ≤ |R 0| + L * v := by
-      calc |R v| = |(R v - R 0) + R 0| := by ring_nf
+      calc
+        |R v|
+          = |(R v - R 0) + R 0| := by ring_nf
         _ ≤ |R v - R 0| + |R 0| := abs_add_le _ _
         _ ≤ |R 0| + L * v := by linarith
     have h1 : 1 ≤ rexp v := Real.one_le_exp hv
     have h2 : v ≤ rexp v := (Real.add_one_le_exp v).trans' (by linarith)
     nlinarith [abs_nonneg (R 0)]
-  have hLaplace (z : ℂ) (hz : 1 < z.re) :
-      TauCeti.HasLaplace (fun v : ℝ ↦ (R v : ℂ)) z (dslope F 1 (1 + z)) := by
+  have hLaplace (z : ℂ) (hz : 1 < z.re)
+      : TauCeti.HasLaplace (fun v : ℝ ↦ (R v : ℂ)) z (dslope F 1 (1 + z)) := by
     have hz' : 2 < (1 + z).re := by simp; linarith
     have h_eq (v : ℝ) : cexp (-z * v) • (R v : ℂ) = R v * cexp ((1 - (1 + z)) * v) := by
       simp [smul_eq_mul, mul_comm]

@@ -65,7 +65,8 @@ namespace New.Data.CriticalPair
 
 open Fintype
 
-variable {P : Parameters} {D : Data P} {p : D.CriticalPair} {n : Type} [Fintype n] [DecidableEq n]
+variable
+  {P : Parameters} {D : Data P} {p : D.CriticalPair} {n : Type} [Fintype n] [DecidableEq n]
   (H : p.HasLiftRank n) (ϑ : D.TameChar)
 
 /-- The unscaled lift `(lValueData H ϑ).trivialLift` of a tame character `ϑ` is the algebraic form
@@ -123,30 +124,33 @@ lemma vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (k : ℕ) :
 private lemma normQ_pos : 0 < ϑ.normQ :=
   Nat.pos_of_ne_zero (by simp [Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])
 
-/-- Let `p = (ν, z)` be a critical pair and `H : p.HasLiftRank n` the hypothesis that the index set
+/--
+Let `p = (ν, z)` be a critical pair and `H : p.HasLiftRank n` the hypothesis that the index set
 `n` has `2 z` elements, with `z ≥ 2`. For a tame character `ϑ` of modulus `Q`, `algPart H ϑ` is the
 algebraic part of the `L`-value of `(ν ϑ)⁻¹` at `z`, defined as `‖φ‖ ^ 2 / N(Q) ^ (card n - 1)`.
 Here `φ = trivialLift H ϑ` is the scaled lift of `ν ϑ` to `U(n)`, and `N(Q)` is the product of the
 norms of the places of `Q`. There is a constant `A ≠ 0` such that, for every `ϑ`, this number is `A`
 times the `L`-value of `(ν ϑ)⁻¹` at `z`, without the Euler factors at the chosen places, the modulus
-`Q` and their conjugates. -/
-theorem exists_ne_zero_algPart_eq_mul_L :
-    ∃ A ≠ (0 : ℂ), ∀ ϑ : D.TameChar,
-      algPart H ϑ = A * (p.character * ϑ.toAutChar)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q)
-        p.z := by
+`Q` and their conjugates.
+-/
+theorem exists_ne_zero_algPart_eq_mul_L
+    : ∃ A ≠ (0 : ℂ), ∀ ϑ : D.TameChar,
+      algPart H ϑ
+        = A * (p.character * ϑ.toAutChar)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z := by
   -- The constant is that of the unscaled lift times the squared absolute value of the scale.
   obtain ⟨C, hC, h_norm_sq⟩ := exists_norm_sq_trivialLift_eq_mul_L H
-  let scale : ℂ := P.vacuumScale D.towerExp ^ card n * (star (D.piMBar : ℂ) * P.jetScale D.towerExp)
-    ^ p.rowLengthSum
+  let scale : ℂ :=
+    P.vacuumScale D.towerExp ^ card n
+      * (star (D.piMBar : ℂ) * P.jetScale D.towerExp) ^ p.rowLengthSum
   have h_scale : scale ≠ 0 := p.vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (card n)
   refine ⟨‖scale‖ ^ 2 * C, mul_ne_zero (by simpa using h_scale) hC, fun ϑ ↦ ?_⟩
   have h_level : (ϑ.normQ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (normQ_pos ϑ).ne'
-  calc algPart H ϑ
-      = ‖scale‖ ^ 2 * (‖(lValueData H ϑ).trivialLift‖ ^ 2 / ϑ.normQ ^ (card n - 1)) := by
-        rw [algPart, trivialLift, norm_smul, Complex.ofReal_mul]
-        ring
+  calc
+    algPart H ϑ = ‖scale‖ ^ 2 * (‖(lValueData H ϑ).trivialLift‖ ^ 2 / ϑ.normQ ^ (card n - 1)) := by
+      rw [algPart, trivialLift, norm_smul, Complex.ofReal_mul]
+      ring
     _ = ‖scale‖ ^ 2 * C * (p.character * ϑ.toAutChar)⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) p.z := by
-        rw [h_norm_sq, mul_div_cancel_right₀ _ (pow_ne_zero _ h_level), ← mul_assoc]
+      rw [h_norm_sq, mul_div_cancel_right₀ _ (pow_ne_zero _ h_level), ← mul_assoc]
 
 /-- Let `p = (ν, z)` be a critical pair with `z ≥ 2` and `ϑ` a tame character. The lift
 `trivialLift H ϑ` of the character `ν ϑ`, from U(1) to the definite `U(2 z)`, is nonzero. -/
@@ -171,24 +175,27 @@ lemma algPart_pos : 0 < algPart H ϑ := by
   exact_mod_cast (show (0 : ℝ) < ‖trivialLift H ϑ‖ ^ 2 / ϑ.normQ ^ (card n - 1) by positivity)
 
 open scoped ComplexOrder in
-/-- The sign in `p.ratio ϑ` is the default `1`, so this is the ratio of the absolute values of the
+/--
+The sign in `p.ratio ϑ` is the default `1`, so this is the ratio of the absolute values of the
 `L`-values at `z` of `(ν ϑ)⁻¹` and of `ν⁻¹`. It is equal to the algebraic part `algPart H
 ϑ = ‖trivialLift H ϑ‖ ^ 2 / N(Q) ^ (card n - 1)`, the normalised squared norm of the lift of `ν ϑ`,
-divided by the same number for the trivial character. -/
-theorem ratio_eq_algPart_div :
-    p.ratio ϑ = algPart H ϑ / algPart H TameChar.one := by
+divided by the same number for the trivial character.
+-/
+theorem ratio_eq_algPart_div : p.ratio ϑ = algPart H ϑ / algPart H TameChar.one := by
   obtain ⟨A, hA_ne, h_value⟩ := exists_ne_zero_algPart_eq_mul_L H
-  have h_div : algPart H ϑ / algPart H TameChar.one =
-      (p.character * ϑ.toAutChar)⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) p.z / p.character⁻¹.L
-        {w | D.IsChosen w} p.z := by
+  have h_div
+      : algPart H ϑ / algPart H TameChar.one
+        = (p.character * ϑ.toAutChar)⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) p.z
+          / p.character⁻¹.L {w | D.IsChosen w} p.z := by
     rw [h_value ϑ, h_value TameChar.one, mul_div_mul_left _ _ hA_ne]
     simp [toAutChar_one_and_toTwist_one_and_Q_one]
   -- The quotient is a positive real number, so it is equal to its norm.
-  calc p.ratio ϑ = ‖algPart H ϑ / algPart H TameChar.one‖ := by
-        rw [h_div]
-        simp [ratio]
+  calc
+    p.ratio ϑ = ‖algPart H ϑ / algPart H TameChar.one‖ := by
+      rw [h_div]
+      simp [ratio]
     _ = algPart H ϑ / algPart H TameChar.one :=
-        Complex.norm_of_nonneg' (div_pos (algPart_pos H ϑ) (algPart_pos H TameChar.one)).le
+      Complex.norm_of_nonneg' (div_pos (algPart_pos H ϑ) (algPart_pos H TameChar.one)).le
 
 open scoped ComplexOrder in
 /-- Let `p = (ν, z)` be a critical pair with `z ≥ 2` and `ϑ` a tame character. The number
@@ -226,8 +233,8 @@ namespace New
 
 section
 
-variable {E m : Type} [Field E] [CMType E] [WeilData E] [Fintype m] [DecidableEq m]
-  (X : LValueData E m)
+variable
+  {E m : Type} [Field E] [CMType E] [WeilData E] [Fintype m] [DecidableEq m] (X : LValueData E m)
 
 /-- Let `X` be data for the lift from U(1) to the definite unitary group on `m`, with descent pair
 `X.descentPair` (the line, the group on `m` and the character of `X`). The product `ChosenGL Unit`

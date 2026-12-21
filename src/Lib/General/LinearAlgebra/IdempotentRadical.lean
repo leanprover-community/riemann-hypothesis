@@ -25,12 +25,12 @@ section RadicalHom
 variable (hε : IsIdempotentElem ε)
 include hε
 
-/-- The homomorphism `Y ↦ 1 + ε Y (1 - ε)` from the additive group of matrices to `GL n k`. Its
+/--
+The homomorphism `Y ↦ 1 + ε Y (1 - ε)` from the additive group of matrices to `GL n k`. Its
 image is the unipotent radical of the parabolic subgroup that keeps the image of the idempotent
-`ε`. -/
-noncomputable def radicalHom :
-    Multiplicative (Matrix n n k) →* GL n k :=
-  hε.radicalHom
+`ε`.
+-/
+noncomputable def radicalHom : Multiplicative (Matrix n n k) →* GL n k := hε.radicalHom
 
 lemma coe_radicalHom (Y : Multiplicative (Matrix n n k)) :
     (radicalHom hε Y : Matrix n n k) = 1 + ε * Y.toAdd * (1 - ε) :=

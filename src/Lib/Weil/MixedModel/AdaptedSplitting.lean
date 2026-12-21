@@ -61,10 +61,13 @@ lemma Matrix.submatrix_conjTranspose_mul_mul {α m k l : Type*} [Fintype m]
 
 /-! ## The hyperbolic space as a splitting over the zero space -/
 
-/-- The splitting of hyperbolic space of rank 2p over the zero space. Here l is the first p basis
-vectors and k is the last p basis vectors. -/
-noncomputable def New.hyperbolicSplitting (E p : Type*) [Field E] [CMType E] [WeilData E]
-    [Fintype p] [DecidableEq p] : (hyperbolicSpace E p).Splitting (stdSpace E Empty) p :=
+/--
+The splitting of hyperbolic space of rank 2p over the zero space. Here l is the first p basis
+vectors and k is the last p basis vectors.
+-/
+noncomputable def New.hyperbolicSplitting
+    (E p : Type*) [Field E] [CMType E] [WeilData E] [Fintype p] [DecidableEq p]
+    : (hyperbolicSpace E p).Splitting (stdSpace E Empty) p :=
   Space.Splitting.ofDualFrames (Matrix.fromRows 0 1) (Matrix.fromRows 1 0) (by
     simp [Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.fromCols_mul_fromBlocks,
       Matrix.fromCols_mul_fromRows])
@@ -77,25 +80,37 @@ section AdaptedSplitting
 
 open Matrix Space Splitting
 
-/-- The splitting `D` of `V'` over `V` (with `card p` hyperbolic planes) is adapted: the adelic
+/--
+The splitting `D` of `V'` over `V` (with `card p` hyperbolic planes) is adapted: the adelic
 matrix with column blocks `lAdelic`, `kAdelic`, `iAdelic` has orthonormal columns at every infinite
-place and integral entries at every finite place. -/
-class IsBaseAdapted {E : Type} [Field E] [CMType E] {n m p : Type} [Fintype n]
-    [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p] {s : n → ℤˣ}
-    {t : m → ℤˣ} {V' : Space E m t} {V : Space E n s} (D : V'.Splitting V p) : Prop where
-  /-- The block matrix of the three adelic frames is orthonormal at the infinite places and integral
-  at the finite places. -/
+place and integral entries at every finite place.
+-/
+class IsBaseAdapted
+    {E : Type} [Field E] [CMType E]
+    {n m p : Type}
+    [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
+    {s : n → ℤˣ} {t : m → ℤˣ} {V' : Space E m t} {V : Space E n s} (D : V'.Splitting V p)
+    : Prop where
+  /--
+  The block matrix of the three adelic frames is orthonormal at the infinite places and integral
+  at the finite places.
+  -/
   isOrthoIntegral : IsOrthoIntegral ((D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic)
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n : Type} (p : Type) [Fintype n]
-  [DecidableEq n] [Fintype p] [DecidableEq p] {s : n → ℤˣ} (V : Space E n s)
+variable
+  {E : Type} [Field E] [CMType E] [WeilData E]
+  {n : Type} (p : Type) [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} (V : Space E n s)
 
-/-- The tautological splitting over V of the sum of `card p` hyperbolic planes and V: the
-frames l, k, i are the column blocks of the identity matrix. -/
+/--
+The tautological splitting over V of the sum of `card p` hyperbolic planes and V: the
+frames l, k, i are the column blocks of the identity matrix.
+-/
 noncomputable def removePlanes : (hyperbolicSum p V).Splitting V p := by
   use (fromRows 0 1).fromRows 0, (fromRows 1 0).fromRows 0, fromRows 0 1
-  all_goals simp +arith [hyperbolicSum, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-    fromCols_mul_fromBlocks, fromCols_mul_fromRows]
+  all_goals
+    simp +arith [hyperbolicSum, conjTranspose_fromRows_eq_fromCols_conjTranspose,
+      fromCols_mul_fromBlocks, fromCols_mul_fromRows]
 
 /-- The tautological splitting `removePlanes p V` is adapted. -/
 instance : IsBaseAdapted (removePlanes p V) where
@@ -119,16 +134,22 @@ section AdaptedHom
 
 open Matrix Kronecker Space Splitting Equiv
 
-variable {E : Type _} [Field E] [CMType E] {n n' r : Type _} {p : Type _}
-  [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r]
-  [Fintype p] [DecidableEq p] {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ} {W : Space E n s}
-  {W' : Space E n' s'} (A : W'.Splitting W p) (T : Space E r t)
+variable
+  {E : Type _} [Field E] [CMType E]
+  {n n' r : Type _} {p : Type _} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  [Fintype r] [DecidableEq r] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ} {W : Space E n s} {W' : Space E n' s'}
+  (A : W'.Splitting W p) (T : Space E r t)
 
-/-- The invertible adelic matrix (x⁻¹)ᴴ ⊗ 1, where x is the adelic frame of T and 1 is the p×p
-identity. -/
-noncomputable def adaptedHomBasis {E : Type*} [Field E] [CMType E] {r : Type*}
-    (p : Type*) [Fintype r] [DecidableEq r] [Fintype p] [DecidableEq p] {t : r → ℤˣ}
-    (T : Space E r t) : GL (r × p) (𝔸 E) :=
+/--
+The invertible adelic matrix (x⁻¹)ᴴ ⊗ 1, where x is the adelic frame of T and 1 is the p×p
+identity.
+-/
+noncomputable def adaptedHomBasis
+    {E : Type*} [Field E] [CMType E]
+    {r : Type*} (p : Type*) [Fintype r] [DecidableEq r] [Fintype p] [DecidableEq p]
+    {t : r → ℤˣ} (T : Space E r t)
+    : GL (r × p) (𝔸 E) :=
   Matrix.GeneralLinearGroup.kronecker (m := p) (star T.x⁻¹) 1
 
 variable {M : Matrix n' n (𝔸 E)}
@@ -225,7 +246,8 @@ section AdaptedStages
 
 open Matrix Space Splitting Fintype Equiv
 
-variable {E : Type} [Field E] [CMType E]
+variable
+  {E : Type} [Field E] [CMType E]
   {n m p q n₁ : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p]
   [DecidableEq p] [Fintype q] [DecidableEq q] [Fintype n₁] [DecidableEq n₁]
   {s : n → ℤˣ} {t : m → ℤˣ} {V' : Space E m t} {V : Space E n s} (D : V'.Splitting V p)
@@ -255,8 +277,7 @@ lemma isIntMatrix_kAdelic_and_lCoord :
 variable [WeilData E]
 
 /-- The rational frame matrix `(l, k, i)` of a splitting `D` of `V'` over `V`. -/
-private abbrev ratFrame : Matrix m ((p ⊕ p) ⊕ n) E :=
-  (D.l.fromCols D.k).fromCols D.i
+private abbrev ratFrame : Matrix m ((p ⊕ p) ⊕ n) E := (D.l.fromCols D.k).fromCols D.i
 
 omit hD in
 /-- The Gram matrix of the columns of `ratFrame D` reindexed along `ε` is the reindexed Gram matrix
@@ -284,10 +305,11 @@ lemma exists_isBaseAdapted_reindex (e : Unit ≃ p) :
   convert hD.isOrthoIntegral.submatrix_cols ε using 1
   aesop
 
-/-- Column equivalence regrouping the frame `(l, k, i)` of a splitting with `p ≃ n₁ ⊕ q` planes
-into the `n₁` outer planes followed by the `q` inner planes and `V`. -/
-private def stageColEquiv (e : n₁ ⊕ q ≃ p) :
-    (n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n ≃ (p ⊕ p) ⊕ n :=
+/--
+Column equivalence regrouping the frame `(l, k, i)` of a splitting with `p ≃ n₁ ⊕ q` planes
+into the `n₁` outer planes followed by the `q` inner planes and `V`.
+-/
+private def stageColEquiv (e : n₁ ⊕ q ≃ p) : (n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n ≃ (p ⊕ p) ⊕ n :=
   (sumAssoc (n₁ ⊕ n₁) (q ⊕ q) n).symm.trans
     (((sumSumSumComm n₁ n₁ q q).trans (e.sumCongr e)).sumCongr (Equiv.refl n))
 
@@ -303,15 +325,17 @@ private lemma gram_submatrix_ratFrame_stageColEquiv (e : n₁ ⊕ q ≃ p) :
   simp [← ext_iff, stageColEquiv, sum, hyperbolicSum, Matrix.one_apply]
 
 omit hD in
-/-- Given a splitting `D` of `V'` over `V` with `p` planes and `e : n₁ ⊕ q ≃ p`, the staged
+/--
+Given a splitting `D` of `V'` over `V` with `p` planes and `e : n₁ ⊕ q ≃ p`, the staged
 splitting of `V'` over `hyperbolicSum q V` with `n₁` planes obtained by regrouping the columns of
-the frame `(l, k, i)` of `D` along `stageColEquiv e`. -/
-private noncomputable def stageSplitting (e : n₁ ⊕ q ≃ p) :
-    V'.Splitting (hyperbolicSum q V) n₁ := by
-  have h_gram :
-      ((ratFrame D).submatrix id (stageColEquiv e))ᴴ * V'.J *
-          (ratFrame D).submatrix id (stageColEquiv e) =
-        (hyperbolicSum n₁ (hyperbolicSum q V)).J :=
+the frame `(l, k, i)` of `D` along `stageColEquiv e`.
+-/
+private noncomputable def stageSplitting (e : n₁ ⊕ q ≃ p)
+    : V'.Splitting (hyperbolicSum q V) n₁ := by
+  have h_gram
+      : ((ratFrame D).submatrix id (stageColEquiv e))ᴴ * V'.J
+          * (ratFrame D).submatrix id (stageColEquiv e)
+        = (hyperbolicSum n₁ (hyperbolicSum q V)).J :=
     gram_submatrix_ratFrame_stageColEquiv D e
   have h_card : card m = card ((q ⊕ q) ⊕ n) + 2 * card n₁ := by
     simp +arith [D.card_eq, ← card_congr e]
@@ -353,10 +377,12 @@ lemma exists_isBaseAdapted_comp_removePlanes (e : n₁ ⊕ q ≃ p) :
   simp [← ext_iff, Matrix.mul_apply, stageColEquiv, stageSplitting, removePlanes, splittingOfGram,
     toCols₁, toCols₂, Splitting.comp, Matrix.one_apply]
 
-/-- If `D` (a splitting of `V'` over `V`) and `A` (a splitting of `V` over `W`) are adapted, so
-is their composite `D.comp A`, a splitting of `V'` over `W`. -/
-instance {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V.Splitting W q}
-    [hA : IsBaseAdapted A] : IsBaseAdapted (D.comp A) where
+/--
+If `D` (a splitting of `V'` over `V`) and `A` (a splitting of `V` over `W`) are adapted, so
+is their composite `D.comp A`, a splitting of `V'` over `W`.
+-/
+instance {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V.Splitting W q} [hA : IsBaseAdapted A]
+    : IsBaseAdapted (D.comp A) where
   isOrthoIntegral := by
     -- Up to the order of the columns, the frame of the composite is the frame of `D` times the
     -- block matrix of `1` and the frame of `A`.

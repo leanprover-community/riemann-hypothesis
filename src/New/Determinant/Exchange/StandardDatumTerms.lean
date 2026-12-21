@@ -35,21 +35,25 @@ namespace New.Exchange
 
 open Matrix WeilData MeasureTheory Space Splitting Fintype Prod SemilocalField
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n a b m : Type} [Fintype n] [DecidableEq n]
-  [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m] {s : n → ℤˣ}
-  {t : a → ℤˣ} {r : m → ℤˣ} {X : Space E m r} (W₁ : Space E n s) (D : X.Splitting W₁ b)
-  (V : Space E a t)
+variable
+  {E : Type} [Field E] [CMType E] [WeilData E]
+  {n a b m : Type} [Fintype n] [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b]
+  [DecidableEq b] [Fintype m] [DecidableEq m]
+  {s : n → ℤˣ} {t : a → ℤˣ} {r : m → ℤˣ} {X : Space E m r}
+  (W₁ : Space E n s) (D : X.Splitting W₁ b) (V : Space E a t)
 
-/-- The functional v ↦ θ(ϱ(x) ω_{α,γ}(p) (v ⊗ F)) on real data v of the pair (W₁, V): the value of
+/--
+The functional v ↦ θ(ϱ(x) ω_{α,γ}(p) (v ⊗ F)) on real data v of the pair (W₁, V): the value of
 the theta distribution θ at the Schwartz vector with real part v and
 finite part given by a vector F, moved first by the Weil representation ω_{α,γ} = `pairWeil` with
 characters α, γ at a point p of U(W₁) × U(V) and then by the Heisenberg translation ϱ by an adelic
-matrix x. -/
-noncomputable def thetaOnRealData (α γ : AutChar E) (F : 𝒮 (W₁.hom V)) (x : Matrix a n (𝔸 E))
-    (p : G E s × G E t) :
-    Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns s t))) →L[ℂ] ℂ :=
-  θ (W₁.hom V) ∘L ϱ (W₁.hom V) (matrixToVec x) ∘L pairWeil W₁ V α γ p ∘L
-    (integrated (W₁.hom V)).flip F
+matrix x.
+-/
+noncomputable def thetaOnRealData
+    (α γ : AutChar E) (F : 𝒮 (W₁.hom V)) (x : Matrix a n (𝔸 E)) (p : G E s × G E t)
+    : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns s t))) →L[ℂ] ℂ :=
+  θ (W₁.hom V) ∘L ϱ (W₁.hom V) (matrixToVec x) ∘L pairWeil W₁ V α γ p
+    ∘L (integrated (W₁.hom V)).flip F
 
 omit [WeilData E] in
 /-- If at every infinite place `qᴴ T q` has the form `yᴴ diag(t') y` for some matrix `y`
@@ -70,8 +74,10 @@ lemma RepresentedBy.of_conjTranspose_mul_mul {t' : b → ℤˣ} {T : Matrix b b 
     _ = atRealPlace T u := congrArg (fun M ↦ M.map (evalInf u)) h_inv
 
 variable {W₁} in
-/-- The real slice of `v` along `D` vanishes at every adelic matrix `x` whose Gram matrix for the
-standard form with signs `t` is not represented by the signs `t'` at the infinite places. -/
+/--
+The real slice of `v` along `D` vanishes at every adelic matrix `x` whose Gram matrix for the
+standard form with signs `t` is not represented by the signs `t'` at the infinite places.
+-/
 def SlicesVanishOutside [IsBaseAdapted D] (t' : b → ℤˣ) (v : PairFock E r t) : Prop :=
   ∀ x : Matrix a b (𝔸 E), realSlice D V x v ≠ 0 → RepresentedBy t' (xᴴ * stdForm E t * x)
 
@@ -106,10 +112,11 @@ lemma coordMatrix_mul_fromBlocks_eq_fromCols (c : Matrix n b (𝔸 E)) (z : Matr
 
 section StandardDatum
 
-variable {P : Finset (FinPlace E)} {A : Set (FinPlace E)} {π : 𝔸f E →+* LocProd P}
-  [Nontrivial (LocProd P)] [IsBaseAdapted D] {Φ : Matrix a m (LocProd P) → ℂ}
-  {Ω : Set (Matrix a m (LocProd P))} {v : PairFock E r t} {χ : MulChar (LocProd P) ℂ} {ε : ℂ}
-  {N : Matrix (b ⊕ n) a (LocProd P)}
+variable
+  {P : Finset (FinPlace E)} {A : Set (FinPlace E)} {π : 𝔸f E →+* LocProd P}
+  [Nontrivial (LocProd P)] [IsBaseAdapted D]
+  {Φ : Matrix a m (LocProd P) → ℂ} {Ω : Set (Matrix a m (LocProd P))} {v : PairFock E r t}
+  {χ : MulChar (LocProd P) ℂ} {ε : ℂ} {N : Matrix (b ⊕ n) a (LocProd P)}
 
 /-- Let D split X as W₁ plus a hyperbolic space with isotropic frame of size b. Let π map the finite
 adeles onto the product `LocProd P` of the fields at a finite set P of places, reading the

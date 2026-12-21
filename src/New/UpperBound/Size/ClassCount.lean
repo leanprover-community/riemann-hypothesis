@@ -58,10 +58,12 @@ private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [D
   let : StarRing (𝔸f E) := IsCMField.instStarRingFiniteAdeleRing
   exact mem_unitaryGroup_iff'.symm.trans TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.symm
 
-/-- The isomorphism between the local finite adelic unitary group `Gf E n` and Tau Ceti's
-`TauCeti.finiteAdelicUnitaryGroup E n`. -/
-private def stdFiniteGroupEquiv (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
-    Gf E n ≃* TauCeti.finiteAdelicUnitaryGroup E n :=
+/--
+The isomorphism between the local finite adelic unitary group `Gf E n` and Tau Ceti's
+`TauCeti.finiteAdelicUnitaryGroup E n`.
+-/
+private def stdFiniteGroupEquiv (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    : Gf E n ≃* TauCeti.finiteAdelicUnitaryGroup E n :=
   MulEquiv.subgroupCongr (stdFiniteGroup_eq E n)
 
 /-- Under `stdFiniteGroupEquiv E n`, the rational points `(stdSpace E n).Γf` map onto
@@ -86,12 +88,15 @@ private lemma map_stdSpace_Γf_eq_finiteRationalPoints (E n : Type) [Field E] [C
   exact ⟨congrArg (fun t : Gf E n ↦ t.val),
     fun h ↦ Gf.val_ext E n (k := (stdFiniteGroupEquiv E n).symm g) h⟩
 
-/-- The genus of the standard Hermitian space has the same double cosets in both descriptions:
-the identification preserves its rational points and its integral level. -/
-private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
-    StdClasses (stdLevel E n) ≃ DoubleCoset.Quotient
-      ((TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints :
-        Set (TauCeti.finiteAdelicUnitaryGroup E n)) (TauCeti.integralAdelicUnitaryGroup E n) := by
+/--
+The genus of the standard Hermitian space has the same double cosets in both descriptions:
+the identification preserves its rational points and its integral level.
+-/
+private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    : StdClasses (stdLevel E n) ≃ DoubleCoset.Quotient
+      ((TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints
+        : Set (TauCeti.finiteAdelicUnitaryGroup E n))
+      (TauCeti.integralAdelicUnitaryGroup E n) := by
   apply DoubleCoset.quotientCongr _ _ (stdFiniteGroupEquiv E n)
   · exact map_stdSpace_Γf_eq_finiteRationalPoints E n
   · ext g

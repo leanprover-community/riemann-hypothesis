@@ -41,19 +41,23 @@ namespace New.Exchange
 
 open RingHom Matrix Pi WeilData SemilocalField Fintype SplitTameChar GeneralLinearGroup
 
-variable {E : Type} [Field E] [CMType E] [WeilData E]
+variable
+  {E : Type} [Field E] [CMType E] [WeilData E]
   {n a b : Type} [Fintype n] [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
-  {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ} (W : Space E n s)
-  (V : Space E a t) (V' : Space E b t') (𝔠 : SplitTameChar E μ)
+  {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ}
+  (W : Space E n s) (V : Space E a t) (V' : Space E b t') (𝔠 : SplitTameChar E μ)
 
-/-- The small side: the theta integral over `U(V)`, as a function on `U(W)`, of the datum with real
+/--
+The small side: the theta integral over `U(V)`, as a function on `U(W)`, of the datum with real
 part `v` and component `y ↦ Ψ yᵀ`, read in the model at the conjugates of the ramified places of
 `𝔠`. The two characters of `U(1)` are `ν υ ^ ⌊rk W / 2⌋` (`rankTwist`) and `υ ^ rk V`, where
 `ν = 𝔠.character`. Here `υ` is the splitting character of the Weil data, restricted to the norm-one
-ideles (`upsilonU1`). In the exchange identity it is applied to the space `V'`. -/
+ideles (`upsilonU1`). In the exchange identity it is applied to the space `V'`.
+-/
 noncomputable abbrev thetaSmall
     (v : (Fock.isVacuum_realVac (ε := realSigns E (homSigns s t))).Model)
-    (Ψ : Matrix n a (LocProd 𝔠.ramifiedPlaces) → ℂ) : G E s → ℂ :=
+    (Ψ : Matrix n a (LocProd 𝔠.ramifiedPlaces) → ℂ)
+    : G E s → ℂ :=
   thetaIntegral W V (rankTwist 𝔠.character n) (upsilonU1 ^ card a)
     (localDatum W V v (fun y : Matrix a n (LocProd 𝔠.ramifiedPlaces) ↦ Ψ yᵀ) 𝔠.readsAt.star)
 
@@ -218,12 +222,16 @@ lemma thetaSmall_mul_of_mem_stdLevel (v' : PairFock E s t')
     atPlaces_eq_one_of_mem_trivialOn,
     atPlaces_star, hk_int, hk_triv]
 
-/-- The linear map sending a finite-place matrix function `Φ` to the adelic datum
-`localDatum W U v Φ hπ`, for a fixed archimedean vector `v` and reading section `hπ`. -/
-private noncomputable def localDatumLinear {F : Type} [SemilocalField F]
-    {A : Set (FinPlace E)} {π : 𝔸f E →+* F} {p : Type} [Fintype p] [DecidableEq p] {u : p → ℤˣ}
-    (U : Space E p u) (v : PairFock E s u) (hπ : ReadsAt A π) :
-    (Matrix p n F → ℂ) →ₗ[ℂ] 𝒮 (W.hom U) :=
+/--
+The linear map sending a finite-place matrix function `Φ` to the adelic datum
+`localDatum W U v Φ hπ`, for a fixed archimedean vector `v` and reading section `hπ`.
+-/
+private noncomputable def localDatumLinear
+    {F : Type} [SemilocalField F]
+    {A : Set (FinPlace E)} {π : 𝔸f E →+* F} {p : Type} [Fintype p] [DecidableEq p]
+    {u : p → ℤˣ} (U : Space E p u) (v : PairFock E s u)
+    (hπ : ReadsAt A π)
+    : (Matrix p n F → ℂ) →ₗ[ℂ] 𝒮 (W.hom U) :=
   IsLinearMap.mk' (localDatum W U v · hπ)
     ⟨by simp [localDatum, ← add_def], by simp [localDatum, ← Pi.smul_def, -smul_eq_mul]⟩
 
@@ -242,8 +250,10 @@ lemma exists_linear_thetaSmall {v' : PairFock E s t'} (hv' : IsSchwartzVector v'
   rw [thetaSmall, ← hΛ h_bdd]
   rfl
 
-/-- The local character `t ↦ ν (t / t̄) |t| ^ (rk W / 2)` on `LocProd 𝔠.ramifiedPlaces` that links
-matched pairs `(Φ, Ψ)` in `sameSectionPairs`. -/
+/--
+The local character `t ↦ ν (t / t̄) |t| ^ (rk W / 2)` on `LocProd 𝔠.ramifiedPlaces` that links
+matched pairs `(Φ, Ψ)` in `sameSectionPairs`.
+-/
 private noncomputable abbrev sameSectionChar : MulChar (LocProd 𝔠.ramifiedPlaces) ℂ :=
   localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)
 
@@ -311,8 +321,9 @@ lemma exists_linear_thetaLarge {v : PairFock E s t}
 
 section DifferenceLift
 
-variable {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v)
-  (hv' : IsSchwartzVector v') (c : ℂ)
+variable
+  {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v) (hv' : IsSchwartzVector v')
+  (c : ℂ)
 
 omit hn in
 include hv hv' in

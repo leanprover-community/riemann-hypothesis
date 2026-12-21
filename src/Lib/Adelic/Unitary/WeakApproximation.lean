@@ -61,8 +61,10 @@ namespace New
 
 open NumberField Topology U
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
-  [DecidableEq n] {s : n → ℤˣ}
+variable
+  {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {n : Type*} [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ}
 
 /-- Sending an element of the adelic unitary group to its adelic matrix is a closed embedding. -/
 lemma G.isClosedEmbedding_adeleMatrix : IsClosedEmbedding
@@ -86,8 +88,10 @@ lemma G.continuous_iff {X : Type*} [TopologicalSpace X] {f : X → G E s} :
     Continuous f ↔ Continuous fun x : X ↦ (f x).adeleMatrix :=
   isClosedEmbedding_adeleMatrix.continuous_iff
 
-/-- For a space `W` whose signs are all `1`, the finite parts of the rational points form a
-discrete subgroup `W.Γf` of `G_f`. -/
+/--
+For a space `W` whose signs are all `1`, the finite parts of the rational points form a
+discrete subgroup `W.Γf` of `G_f`.
+-/
 instance {E : Type*} [Field E] [CMType E] (W : Space E n 1) : DiscreteTopology W.Γf := by
   -- The infinite factor is compact, so the finite projection is a closed map.
   change DiscreteTopology (Set.range (Prod.snd ∘ W.ratEmbed))
@@ -116,8 +120,8 @@ namespace New.Space
 
 open Matrix Topology Filter G Exchange Function Gf RingHom Algebra
 
-variable {E n : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-  (V : Space E n s)
+variable
+  {E n : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s)
 
 /-- A CM field has infinitely many elements `c` with `star c * c = 1`. -/
 instance : Infinite (unitary E) :=
@@ -129,10 +133,11 @@ section CayleyTransform
 
 variable {K : Type*}
 
-/-- The Cayley transform `(1 - A) (1 + A)⁻¹` of a square matrix
-(`0` if `1 + A` is not invertible). -/
-noncomputable def _root_.New.cayleyTransform [CommRing K] (A : Matrix n n K) :
-    Matrix n n K :=
+/--
+The Cayley transform `(1 - A) (1 + A)⁻¹` of a square matrix
+(`0` if `1 + A` is not invertible).
+-/
+noncomputable def _root_.New.cayleyTransform [CommRing K] (A : Matrix n n K) : Matrix n n K :=
   (1 - A) * (1 + A)⁻¹
 
 /-- The Cayley transform is an involution where it is defined: if `2 ≠ 0` in `K` and `1 + A` is
@@ -184,8 +189,10 @@ lemma _root_.New.continuousAt_cayleyTransform [NormedField K] {A : Matrix n n K}
 
 end CayleyTransform
 
-/-- The part of a rational matrix `C` that is skew for the form `J = V.J`, namely
-`(C - J⁻¹ Cᴴ J) / 2`. -/
+/--
+The part of a rational matrix `C` that is skew for the form `J = V.J`, namely
+`(C - J⁻¹ Cᴴ J) / 2`.
+-/
 noncomputable def formSkewPart (C : Matrix n n E) : Matrix n n E :=
   (2 : E)⁻¹ • (C - V.J⁻¹ * Cᴴ * V.J)
 
@@ -212,16 +219,20 @@ lemma smul_cayleyTransform_isometry (c : unitary E) {u : Matrix n n E}
     h_cay]
 
 open scoped Classical in
-/-- A map from rational matrices to rational points of the space `V`. For `star c * c = 1` and a
+/--
+A map from rational matrices to rational points of the space `V`. For `star c * c = 1` and a
 square matrix `A` over `E`, let `u` be the skew part of the Cayley transform of `c A`. The value is
 the image under `V.ratEmbed` of the isometry `c⁻¹ (1 - u) (1 + u)⁻¹` of `V.J` if `1 + u` is
-invertible, and `1` otherwise. -/
+invertible, and `1` otherwise.
+-/
 noncomputable def cayleyMap (c : unitary E) (A : Matrix n n E) : G E s :=
   let u : Matrix n n E := V.formSkewPart (cayleyTransform (c.val • A))
-  V.ratEmbed (if h : (1 + u).det ≠ 0 then
-    U.of V.isUnit_J (c.val⁻¹ • cayleyTransform u)
-      (V.smul_cayleyTransform_isometry c (V.conjTranspose_formSkewPart_mul _) h)
-  else 1)
+  V.ratEmbed
+    (if h : (1 + u).det ≠ 0 then
+       U.of V.isUnit_J (c.val⁻¹ • cayleyTransform u)
+         (V.smul_cayleyTransform_isometry c (V.conjTranspose_formSkewPart_mul _) h)
+     else
+       1)
 
 /-- For a ring map `φ : E →+* K` to a field and a matrix `M` over `K`, `1 + φ c • M` is
 invertible for all but finitely many `c : unitary E`, as `-(φ c)⁻¹` avoids the finite spectrum of

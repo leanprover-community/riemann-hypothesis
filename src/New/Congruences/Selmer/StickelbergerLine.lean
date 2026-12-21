@@ -194,12 +194,16 @@ end Congruence
 
 section Line
 
-variable {ℓ : ℕ} [ThePrime ℓ] {E σ : Type} [Field E] [EmbeddedNumberField E]
-  [NumberField.IsCMField E] {q : ℕ} {Q : Finset (FinPlace E)}
+variable
+  {ℓ : ℕ} [ThePrime ℓ]
+  {E σ : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
+  {q : ℕ} {Q : Finset (FinPlace E)}
 
-/-- The polynomial `(1 + X) ^ (h g)`, with the exponent `h g ∈ ℤ / q` read as a natural number. It
+/--
+The polynomial `(1 + X) ^ (h g)`, with the exponent `h g ∈ ℤ / q` read as a natural number. It
 is the restriction of `ψ_X(g) = ∏ (1 + X_j) ^ (h_j g)` to the line on which all variables but the
-one belonging to `h` vanish. -/
+one belonging to `h` vanish.
+-/
 def lineChar (h : Gal(Ω/E) →* Multiplicative (ZMod q)) (g : Gal(Ω/E)) : (intQpBar ℓ)[X] :=
   (1 + X) ^ (h g).toAdd.val
 
@@ -274,8 +278,9 @@ end ModEqPrimePow
 
 namespace StickelbergerSystem
 
-variable {ℓ : ℕ} [ThePrime ℓ] {E ι O : Type} [Field E] [EmbeddedNumberField E]
-  [NumberField.IsCMField E] [CommRing O]
+variable
+  {ℓ : ℕ} [ThePrime ℓ]
+  {E ι O : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O]
   {S₀ : Finset (FinPlace E)} {g₀ : Gal(Ω/E)} (Y : StickelbergerSystem ℓ S₀ g₀)
 
 /-- Near `g₀` the values of the continuous character `ϑ = Y.twistChar` of the Stickelberger system
@@ -288,9 +293,9 @@ lemma eventually_le_ellVal_sub (M : ℕ) :
     (Metric.closedBall_mem_nhds _ h_pos)] with g hg using
     by simpa using ellVal_le_ellVal (mem_closedBall_iff_norm.1 hg)
 
-variable {U : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {N : ℕ} {P₀ : FinPlace E}
-  {J : Finset (FinPlace E)} {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
-  (h_tied : IsTiedPrimes ℓ S₀ U W N P₀ J x)
+variable
+  {U : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {N : ℕ} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
+  {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} (h_tied : IsTiedPrimes ℓ S₀ U W N P₀ J x)
 
 include h_tied
 
@@ -327,13 +332,16 @@ lemma groupRingEval_element_eq_mul_prod_eulerFactor {ζ : PadicAlgCl ℓ} (hζ :
           eulerFactor Y.exponents ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * ζ) v.q :=
         congrArg _ (prod_congr rfl fun v hv ↦ by rw [hψ_frob v hv])
 
-/-- The polynomial obtained by evaluating `Θ_Q = Y.element Q` at `(1 + X) ^ h` (`lineChar`), for
+/--
+The polynomial obtained by evaluating `Θ_Q = Y.element Q` at `(1 + X) ^ h` (`lineChar`), for
 `h = (x P₀).1.character` the character to `ℤ / ℓ ^ N` of the prime `P₀`. At `X = ζ - 1`, with
 `ζ ^ ℓ ^ N = 1`, it gives the value of the character `ζ ^ h` on `Θ_Q`; at `X = 0` it gives the
-value `1(Θ_Q)` of the trivial character. -/
-abbrev lineEval (Y : StickelbergerSystem ℓ S₀ g₀)
-    (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) (P₀ : FinPlace E)
-    (Q : Finset (FinPlace E)) : (intQpBar ℓ)[X] :=
+value `1(Θ_Q)` of the trivial character.
+-/
+abbrev lineEval
+    (Y : StickelbergerSystem ℓ S₀ g₀) (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O))
+    (P₀ : FinPlace E) (Q : Finset (FinPlace E))
+    : (intQpBar ℓ)[X] :=
   groupRingEval (lineChar (x P₀).1.character) (Y.element Q)
 
 open scoped Classical in
@@ -454,33 +462,37 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
   have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := gaussVal_le_mul_of_card_le hR₁_le h_card
   exact ⟨_, R₁, h_congr, (gaussVal_mul _ _).trans_le (add_le_add hR₀ hR₁)⟩
 
-/-- The system `Y`, for a set `S₀` of places and `g₀ ∈ Gal(Ω/E)`, gives elements `Θ_Q = Y.element Q`
+/--
+The system `Y`, for a set `S₀` of places and `g₀ ∈ Gal(Ω/E)`, gives elements `Θ_Q = Y.element Q`
 of the group rings of class groups `Cl_Q` with a norm relation, a character `ϑ = Y.twistChar` and
 `r` integers (`Y.exponents`); `β = v(1(Θ_∅)) + 2 r v(ϑ(g₀) - 1)`, with `v = ellVal`. Suppose
 `ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M`, `ρ ≤ 1`, `2 r #J ≤ s₀` and `β + s₀ ρ < M ≤ N ρ`. Then
-`v(P(y)) ≤ β + s₀ ρ` at some point `y` whose coordinates have valuation at least `ρ`. -/
-theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0}
-    (hM : Y.β + s₀ * (ρ : ℝ≥0) < M)
+`v(P(y)) ≤ β + s₀ ρ` at some point `y` whose coordinates have valuation at least `ρ`.
+-/
+theorem exists_point_ellVal_universalChar_le
+    {M s₀ : ℕ} {ρ : ℚ≥0} (hM : Y.β + s₀ * (ρ : ℝ≥0) < M)
     (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ))
-    (hρ_le : ρ ≤ 1) (h_card : 2 * Y.exponents.length * #J ≤ s₀)
-    (h_level : M ≤ N * ρ) :
-    ∃ y : J → intQpBar ℓ, (∀ j : J, (ρ : ℝ≥0) ≤ ellVal (y j : PadicAlgCl ℓ)) ∧
-      ellVal (MvPolynomial.eval y
-          (groupRingEval (universalChar fun j : J ↦ (x j).1.character) (Y.element J))).val ≤
-        Y.β + s₀ * (ρ : ℝ≥0) := by
+    (hρ_le : ρ ≤ 1) (h_card : 2 * Y.exponents.length * #J ≤ s₀) (h_level : M ≤ N * ρ)
+    : ∃ y : J → intQpBar ℓ,
+      (∀ j : J, (ρ : ℝ≥0) ≤ ellVal (y j : PadicAlgCl ℓ))
+        ∧ ellVal (MvPolynomial.eval y
+            (groupRingEval (universalChar fun j : J ↦ (x j).1.character) (Y.element J))).val
+          ≤ Y.β + s₀ * (ρ : ℝ≥0) := by
   -- The point lies on the line on which all variables but the one of `P₀` vanish. There `P` is
   -- congruent to `R₀ R₁` up to a power of `1 + X`, and `v_ρ(R₀ R₁) ≤ β + s₀ ρ < N ρ`.
   classical
   have hMN : M ≤ N := mod_cast h_level.trans (mul_le_of_le_one_right zero_le hρ_le)
   let R₀ : (intQpBar ℓ)[X] := Y.lineEval x P₀ {P₀}
-  obtain ⟨j, R₁, h_congr, hR⟩ : ∃ (j : ℕ) (R₁ : (intQpBar ℓ)[X]),
-      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ j * Y.lineEval x P₀ J - R₀ * R₁ ∧
-      gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) :=
+  obtain ⟨j, R₁, h_congr, hR⟩
+      : ∃ (j : ℕ) (R₁ : (intQpBar ℓ)[X]),
+        (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ j * Y.lineEval x P₀ J - R₀ * R₁
+          ∧ gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) :=
     Y.exists_congruence_gaussVal_mul_le h_tied (le_self_add.trans_lt hM) hMN h_frob h_card ρ
-  have hR_lt : gaussVal ρ (R₀ * R₁) < N * (ρ : ℝ≥0) :=
-    (hR.trans_lt hM).trans_le (mod_cast h_level)
-  obtain ⟨y, hy, hP⟩ : ∃ y : intQpBar ℓ, (ρ : ℝ≥0) ≤ ellVal (y : PadicAlgCl ℓ) ∧
-      ellVal ((Y.lineEval x P₀ J).eval y).val ≤ gaussVal ρ (R₀ * R₁) :=
+  have hR_lt : gaussVal ρ (R₀ * R₁) < N * (ρ : ℝ≥0) := (hR.trans_lt hM).trans_le (mod_cast h_level)
+  obtain ⟨y, hy, hP⟩
+      : ∃ y : intQpBar ℓ,
+        (ρ : ℝ≥0) ≤ ellVal (y : PadicAlgCl ℓ)
+          ∧ ellVal ((Y.lineEval x P₀ J).eval y).val ≤ gaussVal ρ (R₀ * R₁) :=
     exists_ellVal_eval_le_gaussVal hρ_le h_congr hR_lt
   refine ⟨Pi.single ⟨P₀, h_tied.first_mem⟩ y, fun j ↦ ?_, ?_⟩
   · obtain rfl | hj := eq_or_ne j ⟨P₀, h_tied.first_mem⟩

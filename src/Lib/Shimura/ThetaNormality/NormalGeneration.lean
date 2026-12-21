@@ -69,7 +69,8 @@ namespace New
 
 open Module LinearMap Fintype Function QuotientAddGroup ValuationRing
 
-variable {V : Type} [FinComplexSpace V]
+variable
+  {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} {B : ThetaTori.LatticeForm L} {χ : V → ℂ} [hB : IsAppellHumbert B χ]
 
 variable [IsFullRankLattice L] [hp : IsPosRiemann B]
@@ -162,12 +163,15 @@ namespace New.ThetaTori
 
 open Module Submodule NNReal Valuation Set IsLocalRing
 
-variable {ι V : Type} [FinComplexSpace V]
-  {L : Submodule ℤ V} {B : LatticeForm L} {χ g : V → ℂ} {u : V} {f : V → ℂ}
-  {v : Valuation ℂ ℝ≥0} {r a : ℕ} {M : Submodule v.valuationSubring (V → ℂ)}
+variable
+  {ι V : Type} [FinComplexSpace V]
+  {L : Submodule ℤ V} {B : LatticeForm L} {χ g : V → ℂ} {u : V} {f : V → ℂ} {v : Valuation ℂ ℝ≥0}
+  {r a : ℕ} {M : Submodule v.valuationSubring (V → ℂ)}
 
-/-- p is a primitive integral scaling of w: p_j = w_j/s for one complex s and all j, and some
-coordinate p_c is a unit of the valuation ring. -/
+/--
+p is a primitive integral scaling of w: p_j = w_j/s for one complex s and all j, and some
+coordinate p_c is a unit of the valuation ring.
+-/
 def IsIntegralCoords (w : ι → ℂ) (p : ι → v.valuationSubring) : Prop :=
   ∃ s : ℂ, (∀ j : ι, p j = w j / s) ∧ ∃ c : ι, v (p c) = 1
 
@@ -223,14 +227,15 @@ lemma IsAmpleType.thetaNorm_thetaShift (G : IsAmpleType B χ) (hu : u ∈ B.dual
 namespace HasGoodReduction
 
 variable (B χ v) in
-/-- The ball of radius ‖f‖: the module, over the valuation ring of v, of the theta functions g for
-(L, B, χ) with v(`New.RealComplexForm.thetaShift` B x g 0) ≤ ‖f‖ at every torsion point x. -/
-noncomputable def normBall (f : V → ℂ) :
-    Submodule v.valuationSubring (V → ℂ) :=
-  (B.thetaSpace χ).restrictScalars v.valuationSubring ⊓
-    ⨅ x : torsionPoints L,
-      Submodule.comap ((LinearMap.proj 0 ∘ₗ B.thetaShift x).restrictScalars v.valuationSubring)
-        (v.leSubmodule (B.thetaNorm v f))
+/--
+The ball of radius ‖f‖: the module, over the valuation ring of v, of the theta functions g for
+(L, B, χ) with v(`New.RealComplexForm.thetaShift` B x g 0) ≤ ‖f‖ at every torsion point x.
+-/
+noncomputable def normBall (f : V → ℂ) : Submodule v.valuationSubring (V → ℂ) :=
+  (B.thetaSpace χ).restrictScalars v.valuationSubring
+    ⊓ ⨅ x : torsionPoints L,
+        Submodule.comap ((LinearMap.proj 0 ∘ₗ B.thetaShift x).restrictScalars v.valuationSubring)
+          (v.leSubmodule (B.thetaNorm v f))
 
 omit [IsFullRankLattice L] in
 /-- The `n`-th power of the theta norm ball of `f` lies in the theta norm ball of `f ^ n` for
@@ -299,11 +304,14 @@ variable (hf : f ∈ B.thetaSpace χ) (hf_ne : f ≠ 0) {L₀ : Submodule ℤ V}
 
 /-! ### Modules containing the translates of f; normal generation -/
 
-/-- The submodule over `v.valuationSubring` of functions on `V` all of whose translates by
-`B.dualLattice (L := L₀)` lie in `M`. -/
-private noncomputable abbrev shiftStableSubmodule (B : RealComplexForm V) (L₀ : Submodule ℤ V)
-    (v : Valuation ℂ NNReal) (M : Submodule v.valuationSubring (V → ℂ)) :
-    Submodule v.valuationSubring (V → ℂ) :=
+/--
+The submodule over `v.valuationSubring` of functions on `V` all of whose translates by
+`B.dualLattice (L := L₀)` lie in `M`.
+-/
+private noncomputable abbrev shiftStableSubmodule
+    (B : RealComplexForm V) (L₀ : Submodule ℤ V)
+    (v : Valuation ℂ NNReal) (M : Submodule v.valuationSubring (V → ℂ))
+    : Submodule v.valuationSubring (V → ℂ) :=
   ⨅ b ∈ B.dualLattice (L := L₀), M.comap ((B.thetaShift b).restrictScalars v.valuationSubring)
 
 omit [IsFullRankLattice L] G in
@@ -530,7 +538,8 @@ lemma normBall_pow_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L�
 
 /-! ### Reduction of a ball -/
 
-variable {W : Type} [AddCommGroup W] [Module v.valuationSubring W]
+variable
+  {W : Type} [AddCommGroup W] [Module v.valuationSubring W]
   {ballMap : W →ₗ[v.valuationSubring] V → ℂ}
 
 include hf_ne

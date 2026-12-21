@@ -31,8 +31,10 @@ open InnerProductSpace Finset Matrix
 
 namespace New
 
-variable {G H k n m : Type*} [Group G] [Fintype G] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-  [Field k] [Fintype n] [DecidableEq n] [Fintype m] {u : G → H}
+variable
+  {G H k n m : Type*} [Group G] [Fintype G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Field k]
+  [Fintype n] [DecidableEq n] [Fintype m]
+  {u : G → H}
 
 /-- Let `π` be a representation of a finite group `G` by `n × n` matrices over a field with `q`
 elements, and let `π' s` be the inverse transpose of `π s`. Let `A₀` and `A₁` be two `n × m`

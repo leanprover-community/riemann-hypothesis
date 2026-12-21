@@ -116,8 +116,10 @@ variable {d : ℕ} (C : CMLattice d)
 /-- `u` lies in `ℚ Λ`, that is, it represents a torsion point of `ℂ / Λ`. -/
 def IsTorsion (u : ℂ) : Prop := ∃ n : ℕ, n ≠ 0 ∧ n * u ∈ C.Λ
 
-/-- The torsion value `G[u]` of a function `G` with the degree `n`: the value at `0` of the twisted
-translate of `G` by `u` for `n` times the Hermitian form of the lattice. -/
+/--
+The torsion value `G[u]` of a function `G` with the degree `n`: the value at `0` of the twisted
+translate of `G` by `u` for `n` times the Hermitian form of the lattice.
+-/
 noncomputable def torsionValue (n : ℕ) (G : ℂ → ℂ) (u : ℂ) : ℂ := C.twistedTranslate n u G 0
 
 /-- If `a u` is torsion and the conjugate of `a` acts on the lattice, then `u` is torsion. -/
@@ -174,8 +176,10 @@ lemma torsionValue_comp_isogeny {C' : CMLattice d} {a : ℂ} {N : ℕ}
 
 variable {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
-/-- The torsion values of `G` with the degree `n` are all integral in `ℂ_p`: for every torsion
-point `u`, the image of `G[u]` under `ιₚ` has norm at most `1`. -/
+/--
+The torsion values of `G` with the degree `n` are all integral in `ℂ_p`: for every torsion
+point `u`, the image of `G[u]` under `ιₚ` has norm at most `1`.
+-/
 def HasIntegralValues (n : ℕ) (G : ℂ → ℂ) : Prop :=
   ∀ u : ℂ, C.IsTorsion u → ‖ιₚ (C.torsionValue n G u)‖ ≤ 1
 
@@ -233,8 +237,10 @@ lemma norm_sigma_le_naiveHeight : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := le
 /-- The value of `θ` is at most the naive height. -/
 lemma norm_theta_le_naiveHeight : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le_max_right _ _
 
-/-- The function `g` is bounded by the `m`-th power of the naive height `h`, that is,
-`‖ιₚ (g w)‖ ≤ h(w) ^ m` for all `w`. -/
+/--
+The function `g` is bounded by the `m`-th power of the naive height `h`, that is,
+`‖ιₚ (g w)‖ ≤ h(w) ^ m` for all `w`.
+-/
 def IsHeightBounded (m : ℕ) (g : ℂ → ℂ) : Prop := ∀ w : ℂ, ‖ιₚ (g w)‖ ≤ C.naiveHeight w ^ m
 
 /-- The theta function `θ` is bounded by the first power of the naive height. -/
@@ -522,10 +528,11 @@ lemma IsHeightBounded.twistedTranslate {C : CMLattice d} {m : ℕ} {g : ℂ → 
     (pow_le_pow_left₀ (C.translateHeight_nonneg y w) (C.translateHeight_le_naiveHeight hy w) m)
 
 /-- If `g ≤ h' ^ m`, a torsion translate of `g` along an isogeny of degree `N` is `≤ h ^ (m N)`. -/
-theorem IsHeightBounded.twistedTranslate_comp_mul {C C' : CMLattice d} {a : ℂ} {N m : ℕ}
-    {g : ℂ → ℂ} (hg : C'.IsHeightBounded m g) (h : C.IsIsogeny C'.periodPair a N) {y : ℂ}
-    (hy : C'.IsTorsion y) :
-    C.IsHeightBounded (m * N) fun z : ℂ ↦ C'.twistedTranslate m y g (a * z) :=
+theorem IsHeightBounded.twistedTranslate_comp_mul
+    {C C' : CMLattice d} {a : ℂ} {N m : ℕ} {g : ℂ → ℂ}
+    (hg : C'.IsHeightBounded m g) (h : C.IsIsogeny C'.periodPair a N)
+    {y : ℂ} (hy : C'.IsTorsion y)
+    : C.IsHeightBounded (m * N) fun z : ℂ ↦ C'.twistedTranslate m y g (a * z) :=
   (hg.twistedTranslate hy).comp_mul h
 
 end New.CMLattice

@@ -163,14 +163,16 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
     rw [h_taylor, pow_succ, pow_mul]
     exact (pow_dvd_pow_of_dvd hs 2).mul_left r
 
-/-- The bicommutant `c.bicommutant` viewed as a `ℚ_[p]`-subalgebra of `BPlus`, since `ℤ_[p]`-linear
-maps on `BPlus` are `ℚ_[p]`-linear. -/
-private noncomputable def Lift.Chart.bicommutantSubalgebra (c : Chart) :
-    Subalgebra ℚ_[p] BPlus where
+/--
+The bicommutant `c.bicommutant` viewed as a `ℚ_[p]`-subalgebra of `BPlus`, since `ℤ_[p]`-linear
+maps on `BPlus` are `ℚ_[p]`-linear.
+-/
+private noncomputable def Lift.Chart.bicommutantSubalgebra (c : Chart)
+    : Subalgebra ℚ_[p] BPlus where
   toSubsemiring := c.bicommutant.toSubsemiring
   algebraMap_mem' r G _ :=
-    LinearMap.ext
-      ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
+    LinearMap.ext ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul
+      (G.restrictScalars ℤ_[p]) r)
 
 /-- For a chart `c` of `𝒥.toGp`, any element `a` of `localFieldOf Γ` lies in the image of
 `c.bicommutantSubalgebra` under `thetaBPlus`: any `g : Gp p` fixing `θ(c.S)` lies in `𝒥.toGp Γ`,

@@ -60,15 +60,19 @@ namespace New.DiscreteSeries
 
 open Norms.Frobenius
 
-variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
-  [DecidableEq X] [Group S] {ε : n → ℤˣ} {l : HCParam ε} {η : m → ℤˣ} {k : HCParam η}
-  {j : S →* USign ε × USign η} {τ : X → m} {B : ℝ} {M : ℕ}
+variable
+  {n m X S : Type}
+  [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X] [DecidableEq X] [Group S]
+  {ε : n → ℤˣ} {l : HCParam ε} {η : m → ℤˣ}
+  {k : HCParam η} {j : S →* USign ε × USign η} {τ : X → m} {B : ℝ} {M : ℕ}
 
 /-! ### The relation `g ε gᴴ = ε` row by row -/
 
 variable (ε) in
-/-- The noncompact part `A - blockDiagPart ε A` of a matrix `A` for the signs `ε`: it keeps the
-entries `A i j` with `ε i ≠ ε j` and puts zero elsewhere. -/
+/--
+The noncompact part `A - blockDiagPart ε A` of a matrix `A` for the signs `ε`: it keeps the
+entries `A i j` with `ε i ≠ ε j` and puts zero elsewhere.
+-/
 def noncompactPart (A : Matrix n n ℂ) : Matrix n n ℂ := A - blockDiagPart ε A
 
 /-- `New.blockDiagPart` agrees with Tau Ceti's `Matrix.compactPart`. -/
@@ -150,13 +154,14 @@ section OnBlock
 
 variable (e : X ⊕ Fin M ≃ n)
 
-/-- The indicator function of the coordinates off `X`: under `e : X ⊕ Fin M ≃ n` it is `0` on the
-image of `X` and `1` on the image of `Fin M`. -/
+/--
+The indicator function of the coordinates off `X`: under `e : X ⊕ Fin M ≃ n` it is `0` on the
+image of `X` and `1` on the image of `Fin M`.
+-/
 def offBlockIndicator (i : n) : ℤ := (e.symm i).elim 0 1
 
 /-- The block of a matrix with rows and columns in `X`, seen in `n` through `e : X ⊕ Fin M ≃ n`. -/
-abbrev onBlock (A : Matrix n n ℂ) : Matrix X X ℂ :=
-  A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)
+abbrev onBlock (A : Matrix n n ℂ) : Matrix X X ℂ := A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)
 
 /-- The square of the Frobenius norm of `A` is at most the sum of those of its rows off `X`, its
 columns off `X` and its block `onBlock e A` on `X`, with `X` seen in `n` through `e`. Multiplication
