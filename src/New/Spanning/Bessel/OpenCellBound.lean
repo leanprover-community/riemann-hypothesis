@@ -196,6 +196,35 @@ private lemma sectionCoeff_apply_castSucc
     simpa [castSucc_ne_last, h_conj, mul_neg, mul_assoc] using
       sectionCoeff_conjTranspose_castSucc_apply Zᴴ i a.castSucc
 
+/-- Expanding `N * sectionMatrix Z Zᴴ = V` decomposes `V` into `N`, a term supported on the frame
+columns `𝔰.frameColsᴴ`, and a term supported on the dual frame columns `𝔰.dualFrameColsᴴ`. -/
+private lemma New.eq_of_mul_sectionMatrix {V N : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ}
+    (hN : N * sectionMatrix Z Zᴴ = V) :
+    V = N + (V * 𝔰.frameCols - N * 𝔰.frameCols) * 𝔰.frameColsᴴ +
+      ((N * 𝔰.frameCols * Zᴴ⁻¹ - V * 𝔰.frameCols * sectionCoeff Zᴴ Z) *
+          diagLast (𝔰 := 𝔰) (1 - invCorner Z * invCorner Zᴴ).sqrt⁻¹ - N * 𝔰.dualFrameCols) *
+        𝔰.dualFrameColsᴴ := by
+  have h_cols : N * sectionFrame Z Zᴴ = V * 𝔰.frameCols := by
+    rw [← sectionMatrix_mul_frameCols, ← Matrix.mul_assoc, hN]
+  conv_lhs => rw [← hN, sectionMatrix]
+  simp only [mul_add, mul_one, Matrix.mul_sub, ← Matrix.mul_assoc, h_cols]
+
+/-- Multiplying the frame columns `𝔰.frameCols` on the left by `w ∈ besselU` and on the right by
+`Zᴴ⁻¹` turns `Z` into the frame Gram matrix `realFrameGram (w * gramSection Z)`, since `w` acts on
+the frame by the unitriangular matrix `frameMatrix w`. -/
+private lemma New.besselU_mul_frameCols_mul_conjTranspose_inv (hZ_mem : Z ∈ 𝔰.openCell)
+    {w : 𝔰.G₁} (hw : w ∈ besselU) :
+    w.val.val * 𝔰.frameCols * Zᴴ⁻¹ =
+      𝔰.frameCols * (realFrameGram (w * gramSection Z))ᴴ⁻¹ := by
+  set Z' : 𝔰.FrameMatrix := realFrameGram (w * gramSection Z)
+  have hZ : Z = (frameMatrix w)ᴴ * Z' :=
+    (realFrameGram_gramSection hZ_mem).symm.trans (realFrameGram_eq_frameMatrix_mul _ hw)
+  have h_cancel : frameMatrix w * Zᴴ⁻¹ = Z'ᴴ⁻¹ := by
+    rw [hZ, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_inv_rev]
+    simp [det_eq_one_of_unitriangular (frameMatrix_unitriangular hw)]
+  rw [← Matrix.one_mul w.val.val, mul_inclMatrix, submatrix_mul_besselFrame hw, ← h_cancel,
+    ← mul_inclMatrix, Matrix.one_mul, Matrix.mul_assoc]
+
 /-- For a shape `𝔰`, a frame matrix `Z` in the open cell `𝔰.openCell`, an element `w` in the
 block upper unitriangular subgroup `besselU`, and `z` in the unitary group `𝔰.G₁`, the entry
 `(x, eStar a)` of `z⁻¹` at a basis index `x : 𝔰.BesselIndex` and dual basis vector `eStar a`
@@ -211,32 +240,17 @@ private lemma New.inv_apply_eStar_eq_sub
       ((w * (gramSection Z * z))⁻¹.val.val * 𝔰.frameCols *
         (realFrameGram (w * gramSection Z))ᴴ⁻¹) x a.castSucc -
       (z⁻¹.val.val * 𝔰.frameCols * sectionCoeff Zᴴ Z) x a.castSucc := by
-  -- Read the column off the formula `sectionMatrix` for `γ_Z` (`h_sec`), using that `w` acts on
-  -- the frame by `frameMatrix w`, which cancels against the factor of `Z` (`h_frame`).
   set γ : 𝔰.G₁ := gramSection Z
-  set Z' : 𝔰.FrameMatrix := realFrameGram (w * γ)
-  have hZ : Z = (frameMatrix w)ᴴ * Z' :=
-    (realFrameGram_gramSection hZ_mem).symm.trans (realFrameGram_eq_frameMatrix_mul _ hw)
   -- `V`, `N`, `L` are the matrices of `z⁻¹`, `(γ z)⁻¹`, `(w γ z)⁻¹`
   let V : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := z.val.val⁻¹
   let N : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := V * γ.val.val⁻¹
   let L : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := N * w.val.val⁻¹
   have hNγ : N * sectionMatrix Z Zᴴ = V := by simp [N, γ, ← coe_gramSection hZ_mem]
   have hLw : L * w.val.val = N := by simp [L]
-  have h_sec : V = N + (V * 𝔰.frameCols - N * 𝔰.frameCols) * 𝔰.frameColsᴴ +
-      ((N * 𝔰.frameCols * Zᴴ⁻¹ - V * 𝔰.frameCols * sectionCoeff Zᴴ Z) *
-          diagLast (𝔰 := 𝔰) (1 - invCorner Z * invCorner Zᴴ).sqrt⁻¹ - N * 𝔰.dualFrameCols) *
-        𝔰.dualFrameColsᴴ := by
-    have h_cols : N * sectionFrame Z Zᴴ = V * 𝔰.frameCols := by
-      rw [← sectionMatrix_mul_frameCols, ← Matrix.mul_assoc, hNγ]
-    conv_lhs => rw [← hNγ, sectionMatrix]
-    simp only [mul_add, mul_one, Matrix.mul_sub, ← Matrix.mul_assoc, h_cols]
-  have h_frame : N * 𝔰.frameCols * Zᴴ⁻¹ = L * 𝔰.frameCols * Z'ᴴ⁻¹ := by
-    have h_cancel : frameMatrix w * Zᴴ⁻¹ = Z'ᴴ⁻¹ := by
-      rw [hZ, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_inv_rev]
-      simp [det_eq_one_of_unitriangular (frameMatrix_unitriangular hw)]
-    rw [← hLw, mul_inclMatrix, submatrix_mul_besselFrame hw, ← h_cancel, mul_inclMatrix,
-      Matrix.mul_assoc]
+  have h_sec := eq_of_mul_sectionMatrix hNγ
+  have h_frame : N * 𝔰.frameCols * Zᴴ⁻¹ = L * 𝔰.frameCols * (realFrameGram (w * γ))ᴴ⁻¹ := by
+    rw [← hLw, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc w.val.val,
+      besselU_mul_frameCols_mul_conjTranspose_inv hZ_mem hw, ← Matrix.mul_assoc]
   have h_L_eq : L = (w * (γ * z))⁻¹.val.val := by
     dsimp only [L, N, V]
     rw [Subgroup.coe_inv, Matrix.coe_units_inv, Subgroup.coe_mul, Subgroup.coe_mul,
