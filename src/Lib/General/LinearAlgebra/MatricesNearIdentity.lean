@@ -5,6 +5,7 @@ import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.Analysis.CStarAlgebra.Module.Constructions
+import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.PiTensorProduct
@@ -72,19 +73,10 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {P X Y : Matrix n n ℂ} {ρ : 
 /-- An integral weight as a diagonal matrix. -/
 @[simp] abbrev intDiagonal (w : n → ℤ) : Matrix n n ℂ := diagonal fun i ↦ (w i : ℂ)
 
-/-- The Cauchy–Schwarz inequality for the trace form: `‖tr (X * Y)‖` is at most the product of the
-Hilbert–Schmidt norms of `X` and `Y`. -/
-lemma norm_trace_mul_le_norm_mul_norm (X Y : Matrix n n ℂ) : ‖(X * Y).trace‖ ≤ ‖X‖ * ‖Y‖ := by
-  -- The trace is the Frobenius inner product of Xᴴ and Y.
-  calc ‖(X * Y).trace‖ = ‖inner ℂ Xᴴ Y‖ := by
-        rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_conjTranspose]
-    _ ≤ ‖Xᴴ‖ * ‖Y‖ := norm_inner_le_norm (𝕜 := ℂ) Xᴴ Y
-    _ = ‖X‖ * ‖Y‖ := by rw [frobenius_norm_conjTranspose]
-
 /-- If `‖X‖ ≤ ρ` and `‖Y‖ ≤ σ`, then `‖(X * Y).trace‖ ≤ ρ * σ`. -/
 lemma norm_trace_mul_le {X Y : Matrix n n ℂ} {ρ σ : ℝ} (hX : ‖X‖ ≤ ρ) (hY : ‖Y‖ ≤ σ) :
     ‖(X * Y).trace‖ ≤ ρ * σ := by
-  grw [norm_trace_mul_le_norm_mul_norm, hX, hY]
+  grw [Matrix.norm_trace_mul_le_frobenius_norm, hX, hY]
   exact (norm_nonneg X).trans hX
 
 /-- The trace of `Xᴴ * X` equals the squared Hilbert–Schmidt norm of `X`. -/
