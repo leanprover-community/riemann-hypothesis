@@ -958,8 +958,8 @@ lemma weylNormSq_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsB
       {f : k → n} (hf : f.Injective) (v : WeylIndex k κ → ℂ) :
       weylNormSq (schur κ (fun _ : Φ ↦ inclMatrix ℂ f) *ᵥ v) = weylNormSq v := by
     have h_incl : (inclMatrix ℂ f)ᴴ * inclMatrix ℂ f = 1 := inclMatrix_gram_eq_one hf
-    simp [weylNormSq, Matrix.star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur hκ.fitsRanks,
-      hκ.schurDetExp_eq_zero, h_incl, schur_one]
+    simp [weylNormSq, Matrix.star_mulVec_dotProduct,
+      schur_conjTranspose_weylGram_schur hκ.fitsRanks, hκ.schurDetExp_eq_zero, h_incl, schur_one]
   calc weylNormSq c
       = (star (M *ᵥ c) ⬝ᵥ G *ᵥ M *ᵥ c).re := by
         rw [weylNormSq, h_gram]
