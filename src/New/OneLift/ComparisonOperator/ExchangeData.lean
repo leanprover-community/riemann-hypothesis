@@ -367,8 +367,9 @@ lemma New.Data.card_detIndex_add_firstFactorCharExp {P : Parameters} {D : Data P
   rw [Finset.sum_congr rfl h_diff, Finset.sum_range_sub', h_first, h_last]
   grind [reducedHalfGap]
 
-/-- The character `carrierChar j` of the kernels on `(S, W̃)` and `(S, W̃ ⊕ W♭)` has weight
-`m - μ₁⁺`, with `μ₁⁺ = #(DetIndex j w)` at the place `w`, and trivial tame part. -/
+/-- The kernels on `(S, W_j ⊕ padding)` and `(S, W_j ⊕ padding ⊕ W♭)` use the same character
+`carrierChar j`. It has trivial tame part and weight `m - μ₁⁺` at the place `w`, where
+`μ₁⁺ = #(DetIndex j w)`. -/
 lemma New.Data.carrierChar_hasWeight_sub_card {P : Parameters} {D : Data P} (j : D.LiftIndex) :
     (carrierChar j).HasWeight (fun w : D.Φ ↦ D.m - Fintype.card (DetIndex j w)) 1 := by
   have h_weight (w : D.Φ) :
