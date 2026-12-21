@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.LinearAlgebra.TensorProduct.Comp
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.Swap
@@ -94,18 +95,13 @@ variable {R : Type*} [CommSemiring R] {S M : ℕ → Type*}
   [∀ j : ℕ, AddCommMonoid (M j)] [∀ j : ℕ, Module R (M j)]
   (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
 
-/-- Two steps at once: the linear map from `S (2 * i) ⊗ S (2 * i + 1)` to
-`Hom (M (2 * i), M (2 * i + 2))` sending `s ⊗ s'` to `b (2 * i + 1) s' ∘ b (2 * i) s`. -/
-def liftInPairs (i : ℕ) :
-    S (2 * i) ⊗[R] S (2 * i + 1) →ₗ[R] M (2 * i) →ₗ[R] M (2 * (i + 1)) :=
-  TensorProduct.lift ((llcomp R (M (2 * i)) (M (2 * i + 1)) (M (2 * i + 1 + 1))).compl₁₂
-    (b (2 * i + 1)) (b (2 * i))).flip
+export TauCeti.TensorChain (liftInPairs)
 
 /-- The double step with datum `s ⊗ s'` is the step `b (2 * i) s` followed by
 `b (2 * i + 1) s'`. -/
 lemma liftInPairs_tmul (i : ℕ) (s : S (2 * i)) (s' : S (2 * i + 1)) (y : M (2 * i)) :
     liftInPairs b i (s ⊗ₜ s') y = b (2 * i + 1) s' (b (2 * i) s y) :=
-  rfl
+  LinearMap.congr_fun (TauCeti.TensorChain.liftInPairs_tmul b i s s') y
 
 /-- Let `b j : S j →ₗ M j →ₗ M (j + 1)` be bilinear steps and `f j : S j`. Composing the double
 steps `liftInPairs b i (f (2 * i) ⊗ₜ f (2 * i + 1))` for `i < p` gives the same value at `x` as
@@ -263,7 +259,7 @@ private lemma lift_liftInPairs_ofPairs_step (x : M 0) (s : S (2 * p) ⊗[ℂ] S 
         (fun j : ℕ ↦ TensorProduct.mk ℂ (S j) (TensorChain S j)) p s r) =
       liftInPairs b p s (lift b x (2 * p) r) := by
   induction s with
-  | tmul s s' => rfl
+  | tmul s s' => erw [liftInPairs_tmul, liftInPairs_tmul]; rfl
   | add s s' hs hs' => simp [hs, hs']
 
 /-- The chain of `2 * p` steps with the regrouped tensor `ofPairs τ p` as data is the composite of
@@ -286,7 +282,7 @@ lemma map_ofPairs :
     TensorProduct.mk ℂ (S j) (TensorChain S j)
   have h_pair (i : ℕ) : liftInPairs (fun j : ℕ ↦ mkChain j ∘ₗ t j) i =
       liftInPairs mkChain i ∘ₗ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) :=
-    TensorProduct.ext' fun s s' ↦ rfl
+    (TauCeti.TensorChain.liftInPairs_comp_map mkChain t i).symm
   refine (lift_ofPairs (fun j : ℕ ↦ mkChain j ∘ₗ t j) τ p (1 : ℂ)).trans ?_
   simp only [h_pair, comp_apply, ofPairs, mkChain]
 

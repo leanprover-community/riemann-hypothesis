@@ -295,8 +295,23 @@ lemma exists_unfoldStage_eq_algFormCoeff_of_sourceFn
         Parameters.jetScale_ne_zero)
   choose l'' hl'' using
     integral_theta_tripleWeil_eq_lift_comp (lift (2 * i)) (lift (2 * i + 1)) (z • v) l
+  -- The integral formula writes the double lift as a tensor-product lift. Both maps
+  -- compose the two kernels on a pure tensor.
+  have h_pair (ϑ : D.TameChar) :
+      TensorProduct.lift (LinearMap.flip ((LinearMap.llcomp ℂ _ _ _).compl₁₂
+        (D.liftKernel ϑ (2 * i + 1)).lift (D.liftKernel ϑ (2 * i)).lift)) =
+      liftInPairs (fun j : ℕ ↦ (D.liftKernel ϑ j).lift) i := by
+    refine TensorProduct.ext' fun s s' ↦ ?_
+    calc
+      _ = (D.liftKernel ϑ (2 * i + 1)).lift s' ∘ₗ (D.liftKernel ϑ (2 * i)).lift s :=
+        LinearMap.ext fun _ ↦ rfl
+      _ = _ := (TauCeti.TensorChain.liftInPairs_tmul
+        (fun j : ℕ ↦ (D.liftKernel ϑ j).lift) i s s').symm
   refine ⟨l'', fun ϑ t φ y ψ hψ g ↦ ?_⟩
-  refine .trans ?_ (hl'' ϑ (evaluatedDatum ϑ y i) ψ (R.embX g))
+  have h_eval := hl'' ϑ (evaluatedDatum ϑ y i) ψ (R.embX g)
+  dsimp only at h_eval
+  rw [h_pair] at h_eval
+  refine .trans ?_ h_eval
   -- Write the two steps as an iterated integral of a product of two constant terms and apply
   -- `h_mean`.
   simp only [unfoldStage, unfoldStageOn_succ, unfoldStep, constTermAtStringMap_movedDatum,
