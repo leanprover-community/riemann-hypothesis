@@ -114,12 +114,6 @@ theorem aeval_chosenRoot {P : k[X]} {x : K} (hx : P.aeval x = 0) :
     P.aeval (chosenRoot K P) = 0 :=
   Classical.epsilon_spec (p := fun x : K ↦ P.aeval x = 0) ⟨x, hx⟩
 
-omit [Finite k] in
-theorem chosenRoot_X_sub_C (a : k) : chosenRoot K (X - C a) = algebraMap k K a := by
-  have h_root : (X - C a).aeval (chosenRoot K (X - C a)) = 0 :=
-    aeval_chosenRoot (x := algebraMap k K a) (by simp)
-  simpa [sub_eq_zero] using h_root
-
 /-- Green's class function `τ_P`: `(-1) ^ d` times the rank `d` part of `greenCuspidal k θ_x`,
 where `d = deg P`, `x = chosenRoot K P` and `θ_x` is formed with `Q = |k| ^ d`. -/
 def greenTau : Hall k :=

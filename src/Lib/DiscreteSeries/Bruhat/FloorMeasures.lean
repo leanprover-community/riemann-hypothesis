@@ -1071,32 +1071,6 @@ private def Place.hermitianPlace : TauCeti.HermitianPlace A :=
         rw [ENNReal.coe_inv distribHaarChar_pos.ne', ← P.modulus_eq u]; exact hb u⟩ }
 
 omit [DecidableEq ι] in
-/-- Plancherel's inequality with a damping factor `∏ i, G (v i)`, for `G ≥ 0` continuous and
-integrable and the additive character `ψ` of the place `A`: the constant is the `L¹` norm of the
-transform of `G` (dilated by `ξ`), to the power `card ι`. -/
-lemma Place.lintegral_damped_fourier_le (ξ : A) {G : A → ℝ} (hG : Continuous G)
-    (hG_int : Integrable G) (hG_pos : 0 ≤ G) {f : (ι → A) → ℂ} (hf : Integrable f)
-    (hf_meas : Measurable f) :
-    ∫⁻ v : ι → A, ‖(‖∫ w : ι → A, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i : ι, G (v i) : ℂ)‖ₑ ≤
-      (∫⁻ a : A, ‖∫ v : A, G v * P.ψ (star v * ξ * a)‖ₑ) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-  calc ∫⁻ v, ‖(‖∫ w, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i, G (v i) : ℂ)‖ₑ
-    _ ≤ ∫⁻ z : ι → A, (∏ i, ‖∫ v, G v * P.ψ (star v * ξ * z i)‖ₑ) * ∫⁻ w, ‖f w‖ₑ ^ 2 := by
-      rw [lintegral_mul_const _ (by fun_prop)]
-      convert (fun _ ↦ P.hermitianPlace.lintegral_ofReal_mul_enorm_integral_sq_le ξ
-        (fun v ↦ Finset.prod_nonneg fun i _ ↦ hG_pos (v i))
-        (Integrable.fintype_prod fun _ ↦ hG_int) hf) hf_meas using 1
-      · refine lintegral_congr fun v ↦ ?_
-        simp [show ∀ x, (P.hermitianPlace.ψ x : ℂ) = P.ψ x from fun _ ↦ rfl, eNorm, mul_comm,
-          ← Real.eNorm_eq_ofReal (hG_pos _), ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ hG_pos _]
-      · refine congrArg (· * _) (lintegral_congr fun z ↦ ?_)
-        rw [← Place.enorm_integral_psi_mul_prod_eq ξ G z]
-        simp only [Complex.ofReal_prod, mul_comm]; rfl
-    _ = (∫⁻ a : A, ‖∫ v : A, G v * P.ψ (star v * ξ * a)‖ₑ) ^ card ι *
-          ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-      rw [lintegral_mul_const _ (by fun_prop), card, ← Finset.prod_const (lintegral ..),
-        ← TauCeti.lintegral_fintype_prod_eq_prod _ (by fun_prop), volume_pi]
-
-omit [DecidableEq ι] in
 /-- Plancherel's inequality at a place A: for a unit η and f measurable and integrable on A^ι,
 ∫ |∫ ψ(η v*w) f(w) dw|² dv ≤ (c/md η)^{|ι|} ∫ |f|². Here v*w is `star v ⬝ᵥ w`, ψ is the additive
 character of the place, and md is its `modulus`. The constant c = `kernelBound` is part of the data

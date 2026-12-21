@@ -238,13 +238,6 @@ omit [NeZero N] in
 lemma finite_residueField (T : FrobeniusCycle N W R) : Finite (IsLocalRing.ResidueField W) :=
   Nat.finite_of_card_ne_zero (by simp [T.card_residueField, T.prime.ne_zero])
 
-/-- The ring map `T.embedding s : W → R` of the letter `s` sends the maximal ideal of `W` into
-`(p)`. -/
-lemma p_dvd_embedding_of_mem_maximalIdeal {y : W} (hy_mem : y ∈ maximalIdeal W) :
-    (T.p : R) ∣ T.embedding s y := by
-  let _ := ‹NeZero N›
-  exact T.toTauCeti.dvd_ι_of_mem_maximalIdeal hy_mem s
-
 omit [NeZero N] in
 /-- The two descriptions of the letter matrix agree on both parities. -/
 private lemma letterMatrix_toTauCeti (g : GL (Fin k) W) :

@@ -577,17 +577,6 @@ omit hp
 
 /-! ### Theta functions on complex lines -/
 
-/-- Let (B, χ) be Appell–Humbert data (instance `hB`) and f a theta function of that type
-(hypothesis `hf`). Then the values ‖thetaShift u f 0‖ = |exp(−B(u, u)/2)·f(u)|, for u in V, form a
-compact set. -/
-lemma IsAppellHumbert.isCompact_range_norm_thetaShift :
-    IsCompact (Set.range fun u : V ↦ ‖B.thetaShift u f 0‖) := by
-  have := (differentiable_of_mem_thetaSpace hf).continuous
-  refine isCompact_range_of_periodic L _ ?_ fun u l hl ↦ ?_
-  · simp only [thetaShift_apply_apply]
-    fun_prop
-  · simp [thetaShift_add_eq_smul_of_mem hf u hl, norm_exp, hB.norm_eq_one l hl]
-
 /-- Let f be a theta function (hypothesis `hf`) for Appell–Humbert data (B, χ) (instance `hB`) on
 the full lattice L in V. If the Riemann form E of B satisfies E(u, iu) ≤ 0, then
 f(tu) = exp(t²B(u, u)/2)·f(0) for every complex t. -/

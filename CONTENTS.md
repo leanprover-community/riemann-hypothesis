@@ -144,7 +144,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Elementary divisors of a Hecke operator**
 
-- `New/UpperBound/ElementaryDivisors/TwistingData` (238): Frobenius cycles, the twisted action of GL_k(W), depth and defect
+- `New/UpperBound/ElementaryDivisors/TwistingData` (234): Frobenius cycles, the twisted action of GL_k(W), depth and defect
 - `New/UpperBound/ElementaryDivisors/RootLemma` (655): Gauss filtrations and the root lemma
 - `New/UpperBound/ElementaryDivisors/InvariantAverage` (614): An average on polynomials in the entries of a matrix
 - `New/UpperBound/ElementaryDivisors/Edges` (492): Edges, halfway lattices and duality
@@ -585,7 +585,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Sigma**: Sigma, theta and Weierstrass functions of lattices
 
 - `Lib/CM/Sigma/Basic` (596): Sigma and Weierstrass functions, lattice invariants and lattices with complex multiplication
-- `Lib/CM/Sigma/ThetaSections` (559): Theta functions of a CM elliptic curve: Weierstrass equation and spanning monomials
+- `Lib/CM/Sigma/ThetaSections` (543): Theta functions of a CM elliptic curve: Weierstrass equation and spanning monomials
 
 ### ClassField: Class field theory and Galois cohomology
 
@@ -736,7 +736,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Bruhat**: Floors and Bruhat decomposition of unitary groups
 
 - `Lib/DiscreteSeries/Bruhat/FloorGroups` (630): Floor groups, Weyl elements and the Bessel subgroup of a split unitary group
-- `Lib/DiscreteSeries/Bruhat/FloorMeasures` (760): Heisenberg elements, measures of the floors, hyperbolic bases and Plancherel at a place
+- `Lib/DiscreteSeries/Bruhat/FloorMeasures` (738): Heisenberg elements, measures of the floors, hyperbolic bases and Plancherel at a place
 - `Lib/DiscreteSeries/Bruhat/QuadricBlocks` (186): Solving the equation of a quadric in a block of coordinates
 - `Lib/DiscreteSeries/Bruhat/BigCell` (260): The big cell: Bruhat decomposition of terms with non-zero leading minors, and its freeness
 - `Lib/DiscreteSeries/Bruhat/FourierKernels` (382): Fourier kernels between solved measures
@@ -953,7 +953,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/LocalGL/Green/FaithfulCharacter` (56): A faithful complex character over a finite field
 - `Lib/LocalGL/Green/HallAlgebra` (659): Hall algebra of class functions: induction product, Mackey formula, Frobenius reciprocity
 - `Lib/LocalGL/Green/CuspidalFunctions` (473): Cuspidal class functions on GL_n over a finite field: μ, supports, values, inner products
-- `Lib/LocalGL/Green/TauFunctions` (474): Green's characters of GL_n over a finite field: θ_x, τ_P, labels and their degrees
+- `Lib/LocalGL/Green/TauFunctions` (469): Green's characters of GL_n over a finite field: θ_x, τ_P, labels and their degrees
 - `Lib/LocalGL/Green/LabelCharacters` (393): Label characters Ξ_c: orthonormality, central idempotents and twisting by χ∘det
 
 **Iwahori**: Iwahori subgroups, Hecke operators and exponents
@@ -1042,13 +1042,13 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **PeriodRings**: Fontaine's period rings A_inf, A, B and B_dR
 
 - `Lib/PadicHodge/PeriodRings/AxTheorem` (309): Tilting, Fontaine's θ, the ring O_C and Ax's theorem on Galois invariants in ℂ_p
-- `Lib/PadicHodge/PeriodRings/Ainf` (603): The ring A_inf, the elements ε, μ, τ, ξ, the kernel of θ and adic completeness
+- `Lib/PadicHodge/PeriodRings/Ainf` (594): The ring A_inf, the elements ε, μ, τ, ξ, the kernel of θ and adic completeness
 - `Lib/PadicHodge/PeriodRings/CrystallineRings` (689): The period rings A, B⁺, B and B_dR⁺: θ, Frobenius, domains and contraction
 - `Lib/PadicHodge/PeriodRings/DeRhamPeriods` (242): The cyclotomic action on μ, the period t, and the de Rham field B_dR
 
 ### Shimura: Moduli of abelian varieties
 
-- `Lib/Shimura/ComplexTheta/AppellHumbertData` (453): Theta functions on complex tori: Appell–Humbert data and factors of automorphy
+- `Lib/Shimura/ComplexTheta/AppellHumbertData` (446): Theta functions on complex tori: Appell–Humbert data and factors of automorphy
 - `Lib/Shimura/ComplexTheta/DimensionFormula` (510): Theta functions on complex tori: dimension formula, base points, multipliers
 - `Lib/Shimura/ThetaGroup` (314): Lifts of morphisms to sections of line bundles, and theta structures on abelian schemes
 - `Lib/Shimura/ArcExtension` (387): Uniformisations over an arc: theta coordinates, Weil pairing and extension of maps
