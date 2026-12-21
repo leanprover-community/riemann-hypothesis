@@ -363,15 +363,13 @@ lemma norm_integral_mul_holMinorsPi_mul_le (h_rank : card n ≤ D.t) (ho : IsPos
       _ ≤ M * (δ * maxOpNorm h ^ (6 * nStar D) + δ * maxOpNorm h ^ (6 * nStar D)) := by
           grw [hK_close, hK'_close]
       _ = _ := by ring
-  obtain ⟨hdiff_int, _⟩ : Integrable (W * (K - K') * holMinorsPi s u') ∧
-      ‖∫ h, (W * (K - K')) h * holMinorsPi s u' h‖ ≤
-        2 * δ * M * D.b ^ nStar D * D.holMinorsNormSq s u :=
-    integrable_mul_holMinorsPi h_rank ho hu hu' hu_le
-      (hW.mul (hK.sub hK')) hdiff_le
-  have hsub : ∫ h, (K * holMinorsPi s u') h * W h - (W * (K - K') * holMinorsPi s u') h = 0 :=
-    (integral_congr_ae (.of_forall fun h ↦ by simp; ring)).trans h_orth
-  rw [integral_sub h_int hdiff_int, sub_eq_zero] at hsub
-  rwa [hsub]
+  obtain ⟨hdiff_int, hdiff_bound⟩ :=
+    integrable_mul_holMinorsPi h_rank ho hu hu' hu_le (hW.mul (hK.sub hK')) hdiff_le
+  calc _ = ‖∫ h, (W * (K - K') * holMinorsPi s u') h‖ := by
+        congr 1
+        rw [← sub_eq_zero, ← integral_sub h_int hdiff_int]
+        exact (integral_congr_ae (.of_forall fun h ↦ by simp; ring)).trans h_orth
+    _ ≤ _ := hdiff_bound
 
 omit [Nonempty n] in
 /-- Let the order `o` put the signs `+1` first, let `u` be dominant within each sign block, write
