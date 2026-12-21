@@ -87,20 +87,15 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
         ∑ s : T, B.thetaShift (-a s) g z * B.thetaShift (a s) f w =
       card T * f.val z * g.val w := by
   -- Package `(B, χ)` as a Tau Ceti `AppellHumbertData` and apply Tau Ceti's Schur orthogonality.
-  let D := hB.toAppellHumbertData
-  have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
-  have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice :=
-    hB.toAppellHumbertData_dualSubmodule
-  have h_space : D.thetaSpace = B.thetaSpace χ :=
-    Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
+  have hD := hB.isPositive_toAppellHumbertData hp
+  have h_dual := hB.toAppellHumbertData_dualSubmodule
+  have h_space := hB.toAppellHumbertData_thetaSpace
   have h_main := hD.finrank_mul_sum_twistedTranslate_mul_twistedTranslate
     (fun s ↦ ⟨a s, h_dual.symm ▸ (a s).property⟩) (fun t ↦ ha ⟨t, h_dual ▸ t.property⟩)
     (h_space.symm.le f.property) (h_space.symm.le g.property) z w
   rw [h_space] at h_main
   rw [← hB.finrank_thetaSpace_sq, Nat.sqrt_eq']
-  simpa only [D, IsAppellHumbert.toAppellHumbertData,
-      TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply,
-    AddSubgroup.coe_neg, neg_add_rev] using h_main
+  simpa only [hB.toAppellHumbertData_twistedTranslate, AddSubgroup.coe_neg] using h_main
 
 /-- Let `O` be a valuation ring with fraction field `ℂ`, and `f`, `g` finite families of theta
 functions. Suppose that (a) a natural number that is a unit of `O` kills the dual lattice modulo
@@ -115,14 +110,9 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
     ∃ γ ≠ (0 : ℂ), ∀ M : Submodule O (V → ℂ),
       (∀ a ∈ B.dualLattice, ∀ x ∈ M, c a • B.thetaShift a x ∈ M) →
       ((∀ k : κ, (g k).val ∈ M) ↔ ∀ i : ι, γ • (f i).val ∈ M) := by
-  let D := hB.toAppellHumbertData
-  have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
-  have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice :=
-    hB.toAppellHumbertData_dualSubmodule
-  have h_space : D.thetaSpace = B.thetaSpace χ :=
-    Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
-  have h_shift (a : V) (x : V → ℂ) : D.twistedTranslate a x = B.thetaShift a x :=
-    LinearMap.congr_fun (hB.toAppellHumbertData_twistedTranslate a) x
+  have hD := hB.isPositive_toAppellHumbertData hp
+  have h_dual := hB.toAppellHumbertData_dualSubmodule
+  have h_space := hB.toAppellHumbertData_thetaSpace
   obtain ⟨γ, hγ, h_main⟩ := hD.exists_ne_zero_forall_mem_iff_forall_smul_mem (O := O) hN
     (fun a ha ↦ hN_kills a (h_dual.le ha))
     (fun a ha ↦ by
@@ -132,7 +122,7 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
     (fun j ↦ h_space.symm.le (f j).property) (fun l ↦ h_space.symm.le (g l).property)
     ⟨i, fun h ↦ hf (Subtype.ext h)⟩ ⟨k, fun h ↦ hg (Subtype.ext h)⟩
   exact ⟨γ, hγ, fun M hM ↦ h_main M fun a ha x hx ↦ by
-    rw [h_shift]
+    rw [hB.toAppellHumbertData_twistedTranslate]
     exact hM a (h_dual.le ha) x hx⟩
 
 end New

@@ -281,7 +281,7 @@ lemma IsAppellHumbert.finite_dualLattice_quotient :
 
 omit [IsFullRankLattice L] hp in
 /-- The theta space of `hB.toAppellHumbertData` equals `B.thetaSpace χ`. -/
-private lemma IsAppellHumbert.toAppellHumbertData_thetaSpace :
+lemma IsAppellHumbert.toAppellHumbertData_thetaSpace :
     hB.toAppellHumbertData.thetaSpace = B.thetaSpace χ :=
   Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
 
