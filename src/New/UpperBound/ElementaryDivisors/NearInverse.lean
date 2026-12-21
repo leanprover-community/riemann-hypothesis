@@ -1,19 +1,10 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Sheaves.Presheaf
 import Std.Tactic.BVDecide.Normalize.Bool
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.ElementaryDivisors.Depth
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 public import New.UpperBound.ElementaryDivisors.Edges
 import TauCeti.LinearAlgebra.Matrix.ApproximateInverseGenerators
 
@@ -87,7 +78,6 @@ lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I]
   obtain ⟨s, hs, hspan⟩ := A.exists_finset_card_add_card_le_finrank_and_smul_top_le_sup_span
     (S := valuedIn X S) hR ⟨w * v, Ideal.mul_mem_right _ _ hw, hv.trans (mul_assoc ..)⟩
     h_near hQ hB (fun h hh ↦ mem_valuedIn.mpr fun x ↦ hS _ (mem_valuedIn.mp hh x))
-  -- Reading a vector block by block embeds the residue subspace into X → S.
   let blocks : valuedIn X S →ₗ[ResidueField O] (X → S) :=
     LinearMap.pi fun x ↦ ((LinearMap.funLeft _ _ (Prod.mk x)).comp
       (valuedIn X S).subtype).codRestrict S fun h ↦ mem_valuedIn.mp h.property x
@@ -116,7 +106,9 @@ lemma regroup_surjective (J : I ≃ L × H) :
   fun G ↦ ⟨fun ((h, x), l) ↦ G x (J.symm (l, h)), by simp [funext_iff, regroup_apply]⟩
 
 /-- The map on functions of edges with values in `O ^ H ⊗ O ^ L` that acts on the value at the edge
-`e` by `u e ⊗ A`. -/
+`e` by `u e ⊗ A`. Because `blockDiagonal u` never mixes distinct edges, composing two such maps
+multiplies the blocks separately at each edge while the Kronecker product rule composes the common
+`O ^ L` factors. -/
 def edgewise (u : Ed → Matrix H H O) (A : Matrix L L O) :
     Matrix ((H × Ed) × L) ((H × Ed) × L) O := blockDiagonal u ⊗ₖ A
 
@@ -132,9 +124,7 @@ lemma edgewise_mulVec (u : Ed → Matrix H H O) (A : Matrix L L O) (ψ : (H × E
     (x : H × Ed) :
     (fun l : L ↦ (edgewise u A *ᵥ ψ) (x, l)) =
       A *ᵥ ∑ h : H, u x.2 x.1 h • fun l : L ↦ ψ ((h, x.2), l) := by
-  ext l
-  simp [edgewise, mulVec, dotProduct, Fintype.sum_prod_type, blockDiagonal_apply, mul_sum,
-    sum_comm (γ := L), mul_left_comm, mul_assoc]
+  exact Matrix.blockDiagonal_kronecker_mulVec u A ψ x
 
 variable {E : Type*} [DecidableEq H] [DecidableEq L]
 
