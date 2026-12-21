@@ -127,12 +127,14 @@ lemma isMatch_std_iff :
       fun r ↦ by simpa only [isMatchedPair_std_iff, hrow] using hrows r,
       fun c ↦ by simpa only [isMatchedPair_std_iff, centeredParam_swap_std, abs_neg] using hcols c⟩
 
-/-- The parameter gap is the gap of its signed integer entries. -/
+/-- A Harish-Chandra parameter `f` satisfies `f.HasGap g` if and only if its signed integer
+entries satisfy `TauCeti.DiscreteSeries.HasGap g ε f`. -/
 lemma hasGap_iff_tauCeti {ι : Type} [Fintype ι] {ε : ι → ℤˣ} {f : HCParam ε} {g : ℕ} :
     f.HasGap g ↔ TauCeti.DiscreteSeries.HasGap g ε f :=
   ⟨fun h ↦ ⟨h.injective, h.parity, h.gap⟩, fun h ↦ ⟨h.injective, h.parity, h.gap_le⟩⟩
 
-/-- The block rule is the signed-entry block rule with gap 500(n + n′)³. -/
+/-- The block rule `IsBlockRule γ γ' l l'` holds if and only if the signed-entry block rule
+`TauCeti.DiscreteSeries.IsBlockRule` holds with gap `500 * (card n + card n') ^ 3`. -/
 lemma isBlockRule_iff_tauCeti :
     IsBlockRule γ γ' l l' ↔
       TauCeti.DiscreteSeries.IsBlockRule (500 * (card n + card n') ^ 3) s t γ γ' l l' :=
