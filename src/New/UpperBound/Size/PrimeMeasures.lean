@@ -64,7 +64,7 @@ def localPrimeSum (y : ℝ) (σ : D.Φ) : ℝ := piPrimeValuation P.d p *
 
 open scoped Classical in
 /-- The local prime sum is Tau Ceti's Legendre-weighted sum for the positive-part kernel. -/
-lemma localPrimeSum_eq_legendreSum (p : ℕ) (y : ℝ) (σ : D.Φ) :
+lemma localPrimeSum_eq_legendreSum (y : ℝ) (σ : D.Φ) :
     D.localPrimeSum p y σ = TauCeti.OneSidedBound.localPrimeSum P.d p
       (fun n ↦ (y / n - D.weight (D.placeOfInt (-n) * σ))⁺) := by
   simp [localPrimeSum, TauCeti.OneSidedBound.localPrimeSum_eq_mul_tsum_indicator,
