@@ -521,6 +521,60 @@ lemma modKernel_expect_traceChar {a b : AutChar E} {γ γ' : InfinitePlace E →
   simp [modKernel, pairTheta, mul_comm (conj _), h_real, expect, NNRat.smul_def, ← hv,
     div_eq_inv_mul, phase_cancel]
 
+/-- Expands the mean over `t` of the theta-kernel products minus the `y = 0` term `fockInner v w`
+as a sum over nonzero lattice-supported rational vectors `y`. -/
+private lemma hasSum_mean_theta_sub_fockInner {𝔪 : Modulus E}
+    (p : G E (homSigns s s')) {c : E}
+    (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E)
+    (v w : fockSpace (realSigns E (homSigns s s'))) :
+    HasSum
+      (fun y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0} ↦
+        (∑ t : Matrix n n' 𝔪.ResidueRing,
+            (S.hom T).dataInner ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) v))
+              ((S.hom T).ϱ ((S.hom T).vecAtPoint y.val)
+                ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) w)))) /
+          card (Matrix n n' 𝔪.ResidueRing))
+      ((∑ t : Matrix n n' 𝔪.ResidueRing,
+          (S.hom T).θ ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) w)) *
+          conj ((S.hom T).θ ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) v)))) /
+          card (Matrix n n' 𝔪.ResidueRing) -
+        fockInner v w) := by
+  classical
+  -- The mean over `t` of the products of thetas is a sum over rational vectors.
+  let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
+  let L : Set (n' × n → E) := {y | c • y ∈ V.baseLattice ∧ y ≠ 0}
+  let φ (t : Matrix n n' 𝔪.ResidueRing) (f : fockSpace (realSigns E (homSigns s s'))) :
+      𝒮 (S.hom T) :=
+    (S.hom T).ω p (modDatum S T 𝔪 (traceChar t) f)
+  let mean : ℂ := (∑ t, (S.hom T).θ (φ t w) * conj ((S.hom T).θ (φ t v))) /
+    card (Matrix n n' 𝔪.ResidueRing)
+  let term (y : n' × n → E) : ℂ :=
+    (∑ t, (S.hom T).dataInner (φ t v) ((S.hom T).ϱ ((S.hom T).vecAtPoint y) (φ t w))) /
+      card (Matrix n n' 𝔪.ResidueRing)
+  have h_sum : HasSum term mean :=
+    (hasSum_sum fun t _ ↦ hasSum_dataInner _ (φ t w) (φ t v)).div_const _
+  let x (y : n' × n → E) : n' × n → 𝔸 E := V.vecAtPoint y
+  let χ (y : n' × n → E) : Circle :=
+    ψf E ((traceOne * j / 2 : E) * ∑ i, star (x y i).2 * (x y i).2)
+  have term_eq (y : n' × n → E) : term y =
+      if ∃ hx : ∀ i, finCoord (x y) i ∈ Ô E, ∀ i, 𝔪.reduction ⟨finCoord (x y) i, hx i⟩ = 0 then
+        fockInner v (realHeisenbergOp (realCoord (x y)) w) * χ y
+      else 0 :=
+    sum_dataInner_traceChar_div_card T p v w y
+  -- By `hc`, the condition in `term_eq` puts `c • y` in the lattice.
+  have h_supp : Function.support (fun y ↦ if y = 0 then 0 else term y) ⊆ L := by
+    intro y hy
+    obtain ⟨y_ne, term_ne⟩ := ite_ne_left_iff.1 hy
+    obtain ⟨⟨_, hz_zero⟩, -⟩ := ite_ne_right_iff.1 ((term_eq y).symm.trans_ne term_ne.symm)
+    exact ⟨fun i ↦ by simpa [x, finCoord] using hc _ (hz_zero i), y_ne⟩
+  -- Removing the term `y = 0` leaves the difference to be bounded, as a sum over `L`.
+  have h_rest : HasSum (fun y : L ↦ if y.val = 0 then 0 else term y) (mean - term 0) :=
+    (hasSum_subtype_iff_of_support_subset h_supp).2 (hasSum_ite_sub_hasSum h_sum 0)
+  have h_zero : term 0 = fockInner v w := by
+    simp [term_eq, x, χ, finCoord, ← ZeroMemClass.zero_def, realCoord.eq_unfold, ← Pi.zero_def]
+  rw [← h_zero]
+  exact h_rest.congr_fun fun y ↦ (ite_eq_right y.prop.2).symm
+
 /-- Let `S` and `T` be hermitian spaces over `E` with signs `s : n → ℤˣ` and `s' : n' → ℤˣ`, let
 `𝔪` be a modulus of `E`, let `p : G E (homSigns s s')`, and set `V = (S.hom T).move p`. Let `c : E`
 satisfy `c α z ∈ Ô E` for every `z : Ô E` with `𝔪.reduction z = 0` (`hc`), where `α` is the finite
@@ -561,54 +615,27 @@ private lemma norm_mean_theta_sub_fockInner_le {𝔪 : Modulus E}
         (fockInner v v).re * (4 * ((d + card (InfinitePlace E × n' × n) : ℕ) + q)) ^ q *
         ∑' y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0},
           ‖WithLp.toLp 2 (realCoord (((S.hom T).move p).vecAtPoint y))‖⁻¹ ^ (2 * q) := by
-  classical
-  -- The mean over `t` of the products of thetas is a sum over rational vectors.
   let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
   let L : Set (n' × n → E) := {y | c • y ∈ V.baseLattice ∧ y ≠ 0}
   let len (y : n' × n → E) : ℝ := ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖
   let w : fockSpace (realSigns E (homSigns s s')) := realPairWeil γ γ' (u, u') v
-  let φ (t : Matrix n n' 𝔪.ResidueRing) (f : fockSpace (realSigns E (homSigns s s'))) :
-    𝒮 (S.hom T) :=
-    (S.hom T).ω p (modDatum S T 𝔪 (traceChar t) f)
-  let mean : ℂ := (∑ t, (S.hom T).θ (φ t w) * conj ((S.hom T).θ (φ t v))) /
-    card (Matrix n n' 𝔪.ResidueRing)
-  let term (y : n' × n → E) : ℂ :=
-    (∑ t, (S.hom T).dataInner (φ t v) ((S.hom T).ϱ ((S.hom T).vecAtPoint y) (φ t w))) /
-      card (Matrix n n' 𝔪.ResidueRing)
-  have h_sum : HasSum term mean :=
-    (hasSum_sum fun t _ ↦ hasSum_dataInner _ (φ t w) (φ t v)).div_const _
-  let x (y : n' × n → E) : n' × n → 𝔸 E := V.vecAtPoint y
-  let χ (y : n' × n → E) : Circle :=
-    ψf E ((traceOne * j / 2 : E) * ∑ i, star (x y i).2 * (x y i).2)
-  have term_eq (y : n' × n → E) : term y =
-      if ∃ hx : ∀ i, finCoord (x y) i ∈ Ô E, ∀ i, 𝔪.reduction ⟨finCoord (x y) i, hx i⟩ = 0 then
-        fockInner v (realHeisenbergOp (realCoord (x y)) w) * χ y
-      else 0 :=
-    sum_dataInner_traceChar_div_card T p v w y
-  -- By `hc`, the condition in `term_eq` puts `c • y` in the lattice.
-  have h_supp : Function.support (fun y ↦ if y = 0 then 0 else term y) ⊆ L := by
-    intro y hy
-    obtain ⟨y_ne, term_ne⟩ := ite_ne_left_iff.1 hy
-    obtain ⟨⟨_, hz_zero⟩, -⟩ := ite_ne_right_iff.1 ((term_eq y).symm.trans_ne term_ne.symm)
-    exact ⟨fun i ↦ by simpa [x, finCoord] using hc _ (hz_zero i), y_ne⟩
-  -- Removing the term `y = 0` leaves the difference to be bounded, as a sum over `L`.
-  have h_rest : HasSum (fun y : L ↦ if y.val = 0 then 0 else term y) (mean - term 0) :=
-    (hasSum_subtype_iff_of_support_subset h_supp).2 (hasSum_ite_sub_hasSum h_sum 0)
+  have h_rest := hasSum_mean_theta_sub_fockInner (S := S) T p hc v w
   -- Each term decays like a Heisenberg matrix coefficient of the Fock vector `v`.
   set dim : ℕ := card (InfinitePlace E × n' × n)
   let σ : USign (realSigns E (homSigns s s')) := pairHomInf (u, u')
   let normσ : ℝ := ‖(σ : Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖
   have term_le (y : L) :
-      ‖if y.val = 0 then 0 else term y‖ ≤
+      ‖(∑ t : Matrix n n' 𝔪.ResidueRing,
+          (S.hom T).dataInner ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) v))
+            ((S.hom T).ϱ ((S.hom T).vecAtPoint y.val)
+              ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) w)))) /
+        card (Matrix n n' 𝔪.ResidueRing)‖ ≤
         normσ ^ (dim + 2 * q) * (fockInner v v).re * (4 * ((d + dim : ℕ) + q)) ^ q *
           (len y)⁻¹ ^ (2 * q) := by
-    calc _ ≤ ‖fockInner v (realHeisenbergOp (realCoord (x y)) (realWeil σ v))‖ := by
-          rw [term_eq]
-          split_ifs <;> simp [w, σ, realPairWeil, prod_mul_distrib, norm_coe]
+    calc _ ≤ ‖fockInner v (realHeisenbergOp (realCoord (V.vecAtPoint y)) (realWeil σ v))‖ := by
+          rw [sum_dataInner_traceChar_div_card]
+          split_ifs <;> simp [V, w, σ, realPairWeil, prod_mul_distrib, norm_coe]
       _ ≤ _ := norm_fockInner_realHeisenbergOp_le σ hv hQ le_rfl (hm_pos.trans_le (h_far y))
-  have h_zero : term 0 = fockInner v w := by
-    simp [term_eq, x, χ, finCoord, ← ZeroMemClass.zero_def, realCoord.eq_unfold, ← Pi.zero_def]
-  rw [← h_zero]
   exact h_rest.norm_le_of_bounded (h_summable.hasSum.mul_left _) term_le
 
 /-- Let `S`, `T` be hermitian spaces over `E` with signs `s`, `s'`, let `g`, `h` be points of their
