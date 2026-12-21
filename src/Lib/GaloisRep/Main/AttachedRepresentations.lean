@@ -207,10 +207,11 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E n H : Type} [Field E] [EmbeddedNumberFiel
   [DecidableEq n] [Group H] [TopologicalSpace H] {P : FinPlace E → ℂ[X]} {j : H → Gal(Ω/E)}
   {ρ : H →* GL n (PadicAlgCl ℓ)}
 
-/-- For polynomials `D`, `R` over an ultrametric normed field with `R` monic, if all coefficients of
-`D * R` have absolute value at most `η`, then so do all coefficients of `D`. -/
-lemma norm_coeff_le_of_mul_monic {K : Type*} [NormedField K] [IsUltrametricDist K] {D R : K[X]}
-    {η : ℝ} (hR : R.Monic) (h_le : ∀ i : ℕ, ‖(D * R).coeff i‖ ≤ η) (i : ℕ) : ‖D.coeff i‖ ≤ η :=
+/-- For polynomials `D`, `R` over an ultrametric normed ring with multiplicative norm and `R`
+monic, if all coefficients of `D * R` have norm at most `η`, then so do all coefficients of `D`. -/
+lemma norm_coeff_le_of_mul_monic {K : Type*} [NormedRing K] [NormMulClass K]
+    [IsUltrametricDist K] {D R : K[X]} {η : ℝ} (hR : R.Monic)
+    (h_le : ∀ i : ℕ, ‖(D * R).coeff i‖ ≤ η) (i : ℕ) : ‖D.coeff i‖ ≤ η :=
   hR.norm_coeff_le_of_mul h_le i
 
 /-- Here `E` is a number field embedded in `Ω` (`EmbeddedNumberField`). Let `ρ` be attached through
