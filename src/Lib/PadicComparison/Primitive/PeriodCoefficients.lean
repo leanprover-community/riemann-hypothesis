@@ -4,6 +4,7 @@ import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Topology.Instances.ZMod
 import TauCeti.LinearAlgebra.TensorProduct.IdealSection
 import TauCeti.RingTheory.AdicCompletion.Map
+public import TauCeti.RingTheory.Perfectoid.PreTilt.LocallyConstant
 import TauCeti.RingTheory.Perfectoid.PreTilt.NearZeros
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.AlgHom
 import TauCeti.RingTheory.WittVector.Ideal.Reduction
@@ -510,14 +511,6 @@ locally constant functions `Spec R[1/p] → 𝔽_p` to the tilt `R♭`. A functi
 is the value there. It goes to the constant sequence `(x, x, …)`, which lies in `R♭` because
 `t ^ p = t` in `𝔽_p`. -/
 def locConstToTilt : genericTest ⋙ testIncl ⋙ locConstAlg ⟶ tilt ⋙ restrictAlg (ZMod p) OFlat := by
-  let (c : PadicTest) : Algebra (ZMod p) (ModP c.ProdRing p) := algebra ..
-  -- `φ c` reads a locally constant function `x` on `Spec (R/p)` as the element of `R/p` whose germ
-  -- at each prime `q` is the constant `x q`; here `R = c.ProdRing`.
-  choose φ hφ using fun c : PadicTest ↦
-    exists_ringHom_of_locallyConstant (ZMod p) (ModP c.ProdRing p)
-  -- First map: extend a locally constant function from `Spec R[1/p]` to `Spec R` (the inverse of
-  -- restriction). Second map: restrict it to `Spec (R/p)`, read it by `φ` as an element of `R/p`,
-  -- and take the constant sequence.
   refine (NatIso.ofComponents (F := ringFunctor ⋙ locConstAlg)
       (G := genericTest ⋙ testIncl ⋙ locConstAlg)
       (fun c ↦ isoMk (.ofBijective
@@ -525,33 +518,14 @@ def locConstToTilt : genericTest ⋙ testIncl ⋙ locConstAlg ⟶ tilt ⋙ restr
         c.bijective_locConstAlg_map_algebraMap))
       fun _ ↦ ?restrict).inv ≫
     { app c := ConcreteCategory.ofHom (.mk'
-        (.codRestrict
-          (.pi fun _ ↦ (φ c).comp (locConstAlg.map (ofHom (Ideal.Quotient.mk _))).1.1)
-          (subring ..) fun x n ↦ ?root) (map_smul _))
+        (TauCeti.PreTilt.locallyConstantToPreTilt (p := p) c.ProdRing) (map_smul _))
       naturality c d f := ?natural }
   case restrict =>
     exact (locConstAlg.map_commSq
       ⟨CommRingCat.hom_ext (RingHom.ext (mapGeneric_algebraMap _))⟩).w.symm
-  -- The constant sequence lies in the tilt, because `t ^ p = t` in `ZMod p`.
-  case root => exact (map_pow (φ c) ..).symm.trans (congrArg _ (ext fun _ ↦ ZMod.pow_card _))
   case natural =>
-    -- Compare the images in the localisation of `d.ProdRing/p` at each prime `q`; by `hφ` both are
-    -- the value of the function at the image of `q`.
     ext x
-    refine Perfection.ext fun n ↦ ?_
-    -- `f♭` reduces `f` modulo `p` in each coordinate
-    have h_map : ModP.map p f.1 = quotientMap _ f.1 (by simp) :=
-      Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ by simp)
-    -- the same, coordinate by coordinate on the tilt, stated in the `ModP` spelling of the goal
-    have h_coeff (y : (tilt ⋙ restrictAlg (ZMod p) OFlat).obj c) :
-        coeff (ModP d.ProdRing p) p n (((tilt ⋙ restrictAlg (ZMod p) OFlat).map f).hom y) =
-          quotientMap _ f.1 (by simp) (coeff (ModP c.ProdRing p) p n y) := by
-      rw [← h_map]
-      exact PreTilt.coeff_map f.1 y n
-    simp only [CommAlgCat.hom_comp, AlgHom.coe_comp, Function.comp_apply]
-    rw [h_coeff]
-    exact map_ringHom_of_locallyConstant (quotientMap _ f.toRingHom (by simp)) (hφ c) (hφ d)
-      fun _ ↦ rfl
+    exact (TauCeti.PreTilt.map_locallyConstantToPreTilt (p := p) f.1 x).symm
 
 /-- The functor from test rings to `O♭`-algebras sending `A` to `O♭ ⊗_{𝔽_p} LC(A)`, where `LC(A)` is
 the ring of locally constant functions `Spec A → 𝔽_p`. -/
