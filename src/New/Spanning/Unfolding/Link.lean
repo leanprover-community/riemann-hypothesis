@@ -776,10 +776,10 @@ lemma dotProduct_linkForm_mulVec_eq_sub (S : Filling E 𝔰)
     LinearMap.funLeft_apply, elim_inl, elim_inr, Function.comp_apply]
   ring
 
-/-- The link of `γ` consists of the pairs of middle blocks of `y` and `γ⁻¹ y`, for `y` orthogonal to
-`A = ⟨e_1, …, e_ϱ⟩` and to `γ A`. It is its own orthogonal complement for the form `S.linkForm` on
-pairs of middle vectors, which is `S.ratMiddle E` on the first member minus `S.ratMiddle E` on the
-second. -/
+/-- A pair `p` of middle vectors lies in `link γ` (the pairs of middle blocks of `y` and `γ⁻¹ y`
+for `y` orthogonal to `A = ⟨e_1, …, e_ϱ⟩` and `γ A`) if and only if `p` is orthogonal to every
+`q ∈ link γ` for `S.linkForm` (`S.ratMiddle E` on the first member minus `S.ratMiddle E` on the
+second). -/
 lemma _root_.New.mem_link_iff_orthogonal {γ : S.G E} {p : 𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E} :
     p ∈ link γ ↔ ∀ q ∈ link γ, star q ⬝ᵥ S.linkForm *ᵥ p = 0 := by
   simp only [dotProduct_linkForm_mulVec_eq_sub, sub_eq_zero]
