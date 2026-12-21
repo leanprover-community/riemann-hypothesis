@@ -374,6 +374,35 @@ private lemma exists_auxPrimeData_of_frob_fixes_roots [NumberField.IsCMField E] 
   -- an idele that is a unit off `T'.conjClosure ⊆ T` and `≡ 1` at `P` is killed by `θ`
   exact hθ_one a (idelesUnitOff_mono hT'T ha) (ha_one P ⟨rfl, fun h ↦ hPT (hT'T h)⟩)
 
+/-- For a finite set `T` of places of `E` and `q` a unit off `T`, there exist a finite generating
+set `s` of the `T`-units and an open subgroup `U` of `Gal(Ω/E)` containing any `z` in the normal
+closure of the inertia groups above a set `R'` disjoint from `T`, such that every element of `U`
+lies in the kernel of `cyclotomicCharMod Ω q` and fixes a `q`-th root of each element of `s`. -/
+private lemma exists_open_subgroup_fixing_roots {q : ℕ} [NeZero q] {T R' : Set (FinPlace E)}
+    (hT : T.Finite) {z : Gal(Ω/E)} (hz_mem : z ∈ normalClosure (inertiaAbove R'))
+    (hR'T : ∀ w ∈ R', w ∉ T)
+    (hq : ∀ (w : FinPlace E) (A : ClosurePlace), w ∉ T → IsPlaceOver A w → A (q : Ω) = 1) :
+    ∃ (s : Finset (Additive (T.unit E))) (U : Subgroup Gal(Ω/E)),
+      Submodule.span ℤ (s : Set (Additive (T.unit E))) = ⊤ ∧
+      IsOpen (SetLike.coe U) ∧ z ∈ U ∧
+      ∀ σ ∈ U, σ ∈ (cyclotomicCharMod Ω q).ker ∧
+        ∀ u ∈ s, ∃ y : Ω, y ^ q = algebraMap E Ω (u.toMul : Eˣ) ∧ σ y = y := by
+  -- the `T`-units are finitely generated, say by `s`
+  obtain ⟨h_finite, -⟩ := SUnit.dirichlet_unit_theorem (K := E) hT
+  obtain ⟨s, hs⟩ := h_finite.fg_top
+  have h_root (x : E) : ∃ y : Ω, y ^ q = algebraMap E Ω x :=
+    Variety.IsAbsIntegrallyClosed.exists_pow_eq q (algebraMap E Ω x)
+  choose y hy using h_root
+  -- `U` fixes the roots of unity of order `q` and the roots of the generators of the `T`-units
+  let U : Subgroup Gal(Ω/E) :=
+    (cyclotomicCharMod Ω q).ker ⊓
+      ⨅ u : s, MulAction.stabilizer Gal(Ω/E) (y (u.val.toMul : Eˣ))
+  have hU_open : IsOpen (SetLike.coe U) := isOpen_ker_cyclotomicCharMod.out.inter
+    (by simp [isOpen_iInter_of_finite, stabilizer_isOpen_of_isIntegral])
+  refine ⟨s, U, hs, hU_open, mem_ker_inf_stabilizer_of_mem_normalClosure hR'T hq hy s hz_mem,
+    fun σ ⟨hσ_cyc, hσ_root⟩ ↦ ⟨hσ_cyc, fun u hu ↦
+      ⟨y (u.toMul : Eˣ), hy _, mem_iInf.1 hσ_root ⟨u, hu⟩⟩⟩⟩
+
 /-- Chebotarev gives auxiliary primes with prescribed Frobenius. Let `E` be a CM field in `Ω`, the
 algebraic closure of `ℚ`, `ℓ` a prime (`New.ThePrime`), `S` and `R` finite sets of places of `E`,
 and `W` a neighbourhood of an element `z` of the normal closure of the inertia groups at the places
@@ -404,36 +433,23 @@ lemma exists_isAuxPrimeDataAt [NumberField.IsCMField E] {ℓ : ℕ} [ThePrime �
       A (ℓ ^ N : ℕ) = 1 := by
     have hℓw : ↑ℓ ∉ w.asIdeal := fun h ↦ hw (hST (.inl (.inr h)))
     simp [hA.valuation_natCast_eq_one_iff, hℓw]
-  -- the `T`-units are finitely generated, say by `s`
-  obtain ⟨h_finite, -⟩ := SUnit.dirichlet_unit_theorem (K := E) hT
-  obtain ⟨s, hs⟩ := h_finite.fg_top
-  have h_root (x : E) : ∃ y : Ω, y ^ ℓ ^ N = algebraMap E Ω x :=
-    Variety.IsAbsIntegrallyClosed.exists_pow_eq (ℓ ^ N) (algebraMap E Ω x)
-  choose y hy using h_root
-  -- `U` fixes the roots of unity of order `ℓ ^ N` and the roots of the generators of the `T`-units
-  let U : Subgroup Gal(Ω/E) :=
-    (cyclotomicCharMod Ω (ℓ ^ N)).ker ⊓
-      ⨅ u : s, MulAction.stabilizer Gal(Ω/E) (y (u.val.toMul : Eˣ))
-  have hU_open : IsOpen (SetLike.coe U) := isOpen_ker_cyclotomicCharMod.out.inter
-    (by simp [isOpen_iInter_of_finite, stabilizer_isOpen_of_isIntegral])
-  -- the inertia groups in question sit at places off `T`, so `z` lies in `U`
-  have hz : z ∈ U := by
-    refine mem_ker_inf_stabilizer_of_mem_normalClosure ?_ (fun _ _ ↦ hℓ) hy s hz_mem
-    rintro w ⟨hwR, _⟩ hwT
-    have hw_conj : w ∈ (↑S ∪ placesDividing E ℓ).conjClosure := hRT w hwR hwT
-    simp_all
+  obtain ⟨s, U, hs, hU_open, hz, hU_fix⟩ := exists_open_subgroup_fixing_roots hT hz_mem
+    (fun w ⟨hwR, _⟩ hwT ↦ by
+      have hw_conj : w ∈ (↑S ∪ placesDividing E ℓ).conjClosure := hRT w hwR hwT
+      simp_all)
+    (fun _ _ ↦ hℓ)
   -- Chebotarev: `P ≠ P̄` off `T ∪ R ∪ R̄` of prime norm, `A` over `P` and a Frobenius `σ` at `A`;
   -- every Frobenius at `A` lies in `U` and has `W` as a neighbourhood (`h_frob`)
-  obtain ⟨P, hP, hp, A, hA, σ, ⟨⟨hσ_cyc, hσ_root⟩, -⟩, hσ, h_frob⟩ := chebotarev
+  obtain ⟨P, hP, hp, A, hA, σ, ⟨hσU, -⟩, hσ, h_frob⟩ := chebotarev
     (hU_open.inter (isOpen_setOfPred_eventually_nhds (p := (· ∈ W)))) ⟨z, hz, hW⟩
     ((hT.union hR_fin.conjClosure).union (finite_prime_q_star_eq E))
   have hPT : P ∉ T := fun h ↦ hP (.inl (.inl h))
   have hP_ne_star : star P ≠ P := fun h ↦ hP (.inr ⟨hp, h⟩)
+  obtain ⟨hσ_cyc, hσ_roots⟩ := hU_fix σ hσU
   -- `σ` fixes the roots of unity, so the norm of `P` is `1` modulo `ℓ ^ N`
   have h_norm : P.q ≡ 1 [MOD ℓ ^ N] := (hσ.mem_ker_cyclotomicCharMod_iff (hℓ hPT hA)).1 hσ_cyc
   exact ⟨P, fun h ↦ hP (.inl (.inr h)), hp,
-    exists_auxPrimeData_of_frob_fixes_roots h_gen hs hST hPT hP_ne_star hA hσ h_norm
-      (fun u hu ↦ ⟨y (u.toMul : Eˣ), hy _, mem_iInf.1 hσ_root ⟨u, hu⟩⟩)
+    exists_auxPrimeData_of_frob_fixes_roots h_gen hs hST hPT hP_ne_star hA hσ h_norm hσ_roots
       fun τ hτ ↦ (h_frob τ hτ).2.self_of_nhds⟩
 
 end New.Selmer
