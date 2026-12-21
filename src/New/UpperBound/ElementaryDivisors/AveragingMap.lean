@@ -241,6 +241,17 @@ section ContractOtherCopies
 
 variable {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N}
 
+/-- Applying `m` to the remaining copy completes the tensor product of forms. This step
+works in any frame, before using Levi invariance to move the change of basis. -/
+private lemma map_contractOtherCopies_eq_mulVec (g : GL (Fin k) W)
+    (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O) (β : Exponents N k n) :
+    m (T.contractOtherCopies r ℓ l j g h β) =
+      ((T.substitutionOperator r ℓ n (T.conjFrobGenericMatrix g)).map
+        (blockTensorDual (update l j m)) *ᵥ T.letterRep n g *ᵥ h) β := by
+  rw [contractOtherCopies, map_sum, mulVec, dotProduct]
+  refine sum_congr rfl fun γ _ ↦ ?_
+  rw [LinearMap.map_smul, dual_apply_blockTensorDualExcept, smul_eq_mul, Matrix.map_apply, mul_comm]
+
 /-- Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l i` be invariant
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then a form `m` applied to the entries of
 `T.contractOtherCopies r ℓ l j g h` gives the translate by `g` of `T.frobContraction n r ℓ l' *ᵥ h`,
@@ -259,9 +270,7 @@ lemma map_contractOtherCopies {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k 
     · rw [update_self, update_self, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
     · rw [update_of_ne hi, update_of_ne hi, hl i]
   rw [mulVec_mulVec, T.letterRep_mul_frobContraction hg h_update, ← mulVec_mulVec,
-    contractOtherCopies, map_sum, mulVec, dotProduct]
-  refine sum_congr rfl fun γ _ ↦ ?_
-  rw [LinearMap.map_smul, dual_apply_blockTensorDualExcept, smul_eq_mul, Matrix.map_apply, mul_comm]
+    T.map_contractOtherCopies_eq_mulVec]
 
 /-- The entries of `T.contractOtherCopies r ℓ l j 1 h` are the polynomials in the `j`-th generic
 matrix that are left when the forms `l i` are applied in the others. A form `m` applied to them
@@ -269,10 +278,8 @@ gives `T.frobContraction`, with `m` at the place `j` and `l i` at the others, ap
 lemma map_contractOtherCopies_one (m : Dual O (MvPolynomial (Fin k × Fin k) O))
     (h : Exponents N k n → O) (β : Exponents N k n) :
     m (T.contractOtherCopies r ℓ l j 1 h β) = (T.frobContraction n r ℓ (update l j m) *ᵥ h) β := by
-  rw [contractOtherCopies, conjFrobGenericMatrix_one, MonoidHom.map_one, one_mulVec,
-    map_sum, frobContraction, mulVec, dotProduct]
-  refine sum_congr rfl fun γ _ ↦ ?_
-  rw [LinearMap.map_smul, dual_apply_blockTensorDualExcept, smul_eq_mul, Matrix.map_apply, mul_comm]
+  rw [T.map_contractOtherCopies_eq_mulVec, conjFrobGenericMatrix_one, MonoidHom.map_one,
+    one_mulVec, frobContraction]
 
 /-- Change of basis. Let `F_g = T.contractOtherCopies r ℓ l j g h` be the vector of polynomials in
 one generic matrix `X` that arises by substituting `N` generic matrices, in the basis given by `g`,
