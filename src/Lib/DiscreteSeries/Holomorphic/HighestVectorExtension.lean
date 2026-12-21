@@ -367,33 +367,6 @@ theorem IsHolOfWeight.continuous {u : Φ → n → ℤ} {F : (Φ → USign ε) �
   exact (at_one h).1.continuousAt.comp_of_eq
     (continuous_pi fun τ ↦ continuous_U_iff_matrix.1 (continuous_apply τ)).continuousAt rfl
 
-/-- A function `F` that is holomorphic of weight `u` (with no block condition) transforms by the
-character `u` under right translation by `diagTorus ε t = diag t`, for `t` with `|t i| = 1`. -/
-theorem IsHolOfWeight.apply_mul_diagTorus {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
-    (hF : IsHolOfWeight ε o u F) (h : Φ → USign ε) (t : n → Circle) :
-    F (h * fun _ : Φ ↦ diagTorus ε t) = (∏ τ : Φ, ∏ i : n, (t i : ℂ) ^ u τ i) * F h := by
-  -- Evaluate the extension `F'` at `h * diagTorus ε t` in two ways: with `b = diagTorus ε t` and
-  -- with `b = 1`.
-  obtain ⟨F', hF'⟩ := hF
-  let z (τ : Φ) : Matrix n n ℂ := h τ * diagTorus ε t
-  have h_borel : IsBorelMatrix o (diagTorus ε t : Matrix n n ℂ) :=
-    ⟨blockTriangular_diagonal _, by
-      change (diagonal fun i : n ↦ (t i : ℂ)).det ≠ 0
-      rw [det_diagonal]
-      exact Finset.prod_ne_zero_iff.2 fun i _ ↦ Circle.coe_ne_zero (t i)⟩
-  have as_triangular : F' z = (∏ τ : Φ, ∏ i : n, (t i : ℂ) ^ u τ i) * F h := by
-    have h_eq := (hF' h (fun _ ↦ diagTorus ε t) (fun _ ↦ h_borel)
-      (fun _ ↦ ⟨mem_blockDiagAlg_one, mem_blockDiagAlg_one⟩)).right
-    refine h_eq.trans (congrArg (· * F h) (Finset.prod_congr rfl fun τ _ ↦ ?_))
-    exact Finset.prod_congr rfl fun i _ ↦ by
-      rw [show (diagTorus ε t : Matrix n n ℂ) i i = t i from diagonal_apply_eq _ i]
-  have as_unitary : F' z = F (h * fun _ ↦ diagTorus ε t) := by
-    have h_eq := (hF' (fun τ ↦ h τ * diagTorus ε t) 1 (fun _ ↦ isBorelMatrix_one)
-      (fun _ ↦ ⟨mem_blockDiagAlg_one, mem_blockDiagAlg_one⟩)).right
-    simpa only [z, Subgroup.coe_mul, Units.val_mul, Pi.mul_def, Pi.one_apply, Matrix.mul_one,
-      diagChar_one, prod_const_one, one_mul] using h_eq
-  rw [← as_unitary, as_triangular]
-
 /-- For injective `o`, weights `u τ` that are dominant within the blocks of `ε'` for the order `o`,
 and invertible `a`, the function `g ↦ ∏ τ, weightMinors (u τ) (a * g τ)`, a product of principal
 minors, is holomorphic of weight `u`: it extends analytically to products `g * b`, with `g` and `b`
@@ -848,6 +821,16 @@ private theorem toTauCeti {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
   obtain ⟨han, heq⟩ := hF' (fun τ ↦ ofTauCetiUSign (h τ)) (fun τ ↦ (b τ : GL n ℂ)) hb hblk
   refine ⟨han.comp (e.toContinuousLinearMap.analyticAt _), ?_⟩
   simpa only [ofTauCetiUSign, Matrix.diagChar_def, diagChar] using heq
+
+/-- Right translation by a diagonal unitary acts by the weight character `u`. -/
+theorem apply_mul_diagTorus {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
+    (hF : IsHolOfWeight ε o u F) (h : Φ → USign ε) (t : n → Circle) :
+    F (h * fun _ : Φ ↦ diagTorus ε t) = (∏ τ : Φ, ∏ i : n, (t i : ℂ) ^ u τ i) * F h := by
+  refine (congrArg F ?_).trans (hF.toTauCeti.apply_mul_diagTorus
+    (h := fun τ ↦ toTauCetiUSign (h τ))
+    (fun _ ↦ mem_blockDiagAlg_iff_tauCeti.1 mem_blockDiagAlg_one) (fun _ ↦ t))
+  ext τ i j
+  simp [ofTauCetiUSign, toTauCetiUSign, TauCeti.Fock.val_diagTorus, diagTorus]
 
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
 `ε'` be `1` or `ε`, and let `F` on `(USign ε)^Φ`, the tuples in the unitary group of `diag ε`, be
