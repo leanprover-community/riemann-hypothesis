@@ -138,7 +138,7 @@ lemma IsInvariantDistribution.map_compactMean [IsTopologicalGroup Γ]
 the compact subgroup `K`, the right translates of `φ` by the elements `j (κ i * k)` sum to zero.
 Then the mean `ψ` of the conjugates of `φ` over `K` satisfies `∑ i, ψ (x * j (κ i)) = 0`. -/
 lemma TestFunction.sum_compactMean_conjugate_eq_zero [IsTopologicalGroup Γ]
-    {ι : Type} [Fintype ι] {κ : ι → Γ}
+    {ι : Type*} [Fintype ι] {κ : ι → Γ}
     {φ : TestFunction G} (h_sum : ∀ k ∈ K, ∑ i : ι, translate (1, j (κ i * k)) φ = 0) (x : G) :
     ∑ i : ι, (compactMean (conjugate j) K φ).val (x * j (κ i)) = 0 := by
   -- The sum of the values at the points `x * j (κ i)` kills every conjugate of `φ` under `K`.
