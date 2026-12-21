@@ -413,19 +413,17 @@ lemma localChar_apply_of_isUnit (k : ℤ) (u : O (F := LocProd 𝔠.ramifiedPlac
     isIntegralUnit_iff_v_eq_one.mp (isIntegralUnit_iff_isUnit.mpr hu)
   have h_unit : (↑(hu.map O.subtype).unit : LocProd 𝔠.ramifiedPlaces) = u.val :=
     (hu.map O.subtype).unit_spec
+  have h_factor (i : 𝔠.ramifiedPlaces) :
+      (𝔠.character.baseChange.finPart (locIdele i.val
+        (Units.map (Pi.evalMonoidHom _ i) (hu.map O.subtype).unit)) : ℂ) =
+        𝔠.tamePart i (residueAt i u) := by
+    have h_conj : star (i : FinPlace E) ∉ 𝔠.ramifiedPlaces := 𝔠.star_notMem i i.prop
+    have hψ_conj : 𝔠.tamePart (star (i : FinPlace E)) = 1 := (𝔠.ne_one_iff _).not_right.mpr h_conj
+    have h_split : (i : FinPlace E).IsSplit := fun h_eq ↦ h_conj (by simp [h_eq])
+    exact 𝔠.hasWeight.baseChange_finPart_locIdele h_split hψ_conj (by simp [h_val i])
   unfold localChar
   rw [← h_unit, ofUnitHom_coe]
-  -- The components of `u` have absolute value one, so the factors `√‖u i‖ ^ k` drop out; it
-  -- remains to compare the factors at each `i ∈ S`.
-  simp [FinitePlace.norm_def, h_val]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  -- At `i`, `ν (x / x̄)` for the unit `x = u i` is `ψ i` at the residue of `u`
-  -- (`baseChange_finPart_locIdele`, which applies since `star i ∉ S`, so `ψ` is trivial there).
-  have h_conj : star (i : FinPlace E) ∉ 𝔠.ramifiedPlaces := 𝔠.star_notMem i i.prop
-  have hψ_conj : 𝔠.tamePart (star (i : FinPlace E)) = 1 := (𝔠.ne_one_iff _).not_right.mpr h_conj
-  have h_split : (i : FinPlace E).IsSplit := fun h_eq ↦ h_conj (by simp [h_eq])
-  -- `baseChange_finPart_locIdele` applies with these facts and `h_val`.
-  apply_rules [𝔠.hasWeight.baseChange_finPart_locIdele]
+  simpa [FinitePlace.norm_def, h_val] using Finset.prod_congr rfl fun i _ ↦ h_factor i
 
 /-- On a norm-one adele u with integral finite part, ν(u) is the weight factor ∏_v u_v^{μ(v)} times
 the character `New.Exchange.SplitTameChar.semilocalChar` at the components of u at S. -/
