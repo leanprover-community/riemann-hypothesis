@@ -540,12 +540,11 @@ theorem HCParam.IsKHighest.norm_apply_le_mul_norm (hx : l.IsKHighest ρ ν x)
           ring_nf
           positivity
         rw [card_univ, card_prod, Nat.cast_mul]
-        calc ‖X‖ ^ 2 * (card n * card n * (energyBound (card n) (L + s) * ‖y‖ ^ 2))
-            = card n * card n * energyBound (card n) (L + s) * (‖X‖ * ‖y‖) ^ 2 := by ring
-          _ ≤ ((card n + 1) ^ 4 * ((L + s : ℝ) + 1)) ^ 2 * (‖X‖ * ‖y‖) ^ 2 :=
-            mul_le_mul_of_nonneg_right (key _ (L + s) (by positivity) (by positivity))
-              (sq_nonneg _)
-          _ = ((card n + 1) ^ 4 * (L + 1 + s) * ‖X‖ * ‖y‖) ^ 2 := by ring
+        rw [add_right_comm (L : ℝ) 1 (s : ℝ), mul_assoc _ ‖X‖, mul_pow]
+        convert mul_le_mul_of_nonneg_right (key (card n) (L + s) (by positivity) (by positivity))
+          (sq_nonneg (‖X‖ * ‖y‖)) using 1
+        rw [mul_pow]
+        ac_rfl
 
 /-- Let the inner product be invariant and satisfy the Casimir lower bound
 (`New.IsUnitaryCasimirGe`), `l` be a parameter of some gap, and `x` a `K`-highest vector of weight
