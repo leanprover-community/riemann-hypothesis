@@ -208,6 +208,32 @@ private lemma eq_zero_of_unramified_outside (V : DiscreteModule R G)
     h_zero ⟨_, by simp [← QuotientGroup.eq]⟩
   exact ((cocycleKer V.ρ hz_mul).mul_mem_cancel_left (h_coset g)).1 h_prod
 
+/-- Produces an open subgroup `U ≤ G` trivialising `V` and the cube roots of unity, together with
+a finite set `T` of places above `S` generating the finite ideles modulo principal ideles. -/
+private lemma exists_trivial_openSubgroup_and_generating_places (V : DiscreteModule R G)
+    [Finite V] {S : Set (FinPlace K)} (hS : S.Finite) :
+    ∃ U : OpenSubgroup G,
+      (∀ (u : U.toSubgroup) (y : V), V.ρ u y = y) ∧
+      (∀ u : U.toSubgroup, cyclotomicCharMod Ω 3 (u : G) = 1) ∧
+      ∃ T : Set (FinPlace (fixedFieldOf U.toSubgroup)),
+        Finite T ∧ FinPlace.below K ⁻¹' S ⊆ T ∧
+          principalIdele.range ⊔ idelesUnitOff T = ⊤ := by
+  obtain ⟨N, hN⟩ : ∃ N : OpenNormalSubgroup G, ∀ u ∈ N, ∀ y : V, V.ρ u y = V.ρ 1 y :=
+    exists_openNormalSubgroup_apply_eq V.continuous
+  -- `U`: the elements of `N` that fix the cube roots of unity.
+  let U : OpenSubgroup G :=
+    N.toOpenSubgroup ⊓ ⟨(cyclotomicCharMod Ω 3).ker, isOpen_ker_cyclotomicCharMod.out⟩
+  have h_fin_above : (FinPlace.below K ⁻¹' S : Set (FinPlace (fixedFieldOf U.toSubgroup))).Finite :=
+    by
+      simpa [preimage_compl] using
+        tendsto_place_comap_cofinite (algebraMap K (fixedFieldOf U.toSubgroup))
+          hS.compl_mem_cofinite
+  -- `T`: a finite set of primes of the fixed field of `U` that contains those above `S`, such that
+  -- principal ideles and ideles that are units outside `T` generate all finite ideles.
+  obtain ⟨T, hT_fin, hST, hT_gen⟩ := exists_superset_sup_idelesUnitOff_eq_top h_fin_above
+  exact ⟨U, fun u y ↦ by simpa using hN u u.property.left y, fun u ↦ u.property.right,
+    T, hT_fin, hST, hT_gen⟩
+
 /-- Let `G` be a Galois group of `Ω` over a number field `K`, for instance an open subgroup of
 another such group, and `S` a finite set of primes of `K`. For a finite discrete `G`-module, only
 finitely many continuous cocycles vanish on the inertia group of every valuation subring of `Ω`
@@ -221,23 +247,8 @@ theorem finite_cocycles_unramified_outside (V : DiscreteModule R G) [Finite V]
   -- a homomorphism; if unramified outside `S`, it is determined by its restrictions to the
   -- decomposition groups at a finite set `T` of primes. So a cocycle is determined by these and
   -- its values at representatives modulo `U`.
-  obtain ⟨N, hN⟩ : ∃ N : OpenNormalSubgroup G, ∀ u ∈ N, ∀ y : V, V.ρ u y = V.ρ 1 y :=
-    exists_openNormalSubgroup_apply_eq V.continuous
-  -- `U`: the elements of `N` that fix the cube roots of unity.
-  let U : OpenSubgroup G :=
-    N.toOpenSubgroup ⊓ ⟨(cyclotomicCharMod Ω 3).ker, isOpen_ker_cyclotomicCharMod.out⟩
-  have h_act (u : U.toSubgroup) (y : V) : V.ρ u y = y := by simpa using hN u u.property.left y
-  have h_cyc (u : U.toSubgroup) : cyclotomicCharMod Ω 3 (u : G) = 1 := u.property.right
-  have h_fin_above : (FinPlace.below K ⁻¹' S : Set (FinPlace (fixedFieldOf U.toSubgroup))).Finite :=
-    by
-      simpa [preimage_compl] using
-        tendsto_place_comap_cofinite (algebraMap K (fixedFieldOf U.toSubgroup))
-          hS.compl_mem_cofinite
-  -- `T`: a finite set of primes of the fixed field of `U` that contains those above `S`, such that
-  -- principal ideles and ideles that are units outside `T` generate all finite ideles.
-  obtain ⟨T, _ : Finite T, hST : FinPlace.below K ⁻¹' S ⊆ T,
-    hT_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤⟩ :=
-      exists_superset_sup_idelesUnitOff_eq_top h_fin_above
+  obtain ⟨U, h_act, h_cyc, T, _ : Finite T, hST, hT_gen⟩ :=
+    exists_trivial_openSubgroup_and_generating_places V hS
   -- `res z`: the values of `z` at representatives modulo `U` and on the decomposition groups at
   -- the places in `T`.
   let res : (G → V) →+
