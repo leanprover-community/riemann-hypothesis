@@ -375,17 +375,10 @@ lemma evalAt_liftVector_eq_zero {j : PairIndex X X''} {w : FinPlace E} (hw_star 
       ((neighbourMatrix X X'' P π).col j) l) = 0 := by
   -- At `star w` the column `j` of `neighbourMatrix` is the basis vector `j` and its coefficient
   -- is `0`, so only the column `j` of the inclusion counts.
-  rw [liftVector, mulVec, dotProduct, map_sum]
-  refine sum_eq_zero fun b _ ↦ ?_
-  rw [map_mul]
-  rcases b with (b | b) | b
-  · simp
-  · simp only [Sum.elim_inl, Sum.elim_inr, map_mul,
-      neighbourCoeff_apply_of_notMem hw_star hw_star_star, mul_zero]
-  · obtain rfl | hb := eq_or_ne b j
-    · simp [hl]
-    · simp only [Sum.elim_inr, Pi.mul_apply, map_mul, col_apply, ite_eq_right hb, mul_zero,
-        neighbourMatrix_apply_of_notMem hw_star hw_star_star]
+  rw [liftVector, mulVec, dotProduct, map_sum, Fintype.sum_sum_type, Fintype.sum_sum_type]
+  simp [-evalAt_apply, -Fintype.sum_sum_type, mul_ite, hl,
+    neighbourCoeff_apply_of_notMem hw_star hw_star_star,
+    neighbourMatrix_apply_of_notMem hw_star hw_star_star]
 
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
