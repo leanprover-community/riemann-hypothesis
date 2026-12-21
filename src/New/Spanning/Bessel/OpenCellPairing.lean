@@ -204,7 +204,7 @@ lemma exists_isCompact_enorm_integral_piKernel_le
       enorm_integral_smul_piKernel_sq_eq X h_compact hs hφ_meas hφ_le hφ_inv
     _ ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := hs_le
     _ ≤ ∫⁻ _, 1 ∂Measure.pi ν :=
-      lintegral_mono fun z ↦ pow_le_one' (by simpa [← ofReal_norm] using hφ_le z) 2
+      lintegral_mono fun z ↦ pow_le_one (by simpa [← ofReal_norm] using hφ_le z) 2
     _ = .ofReal (∏ v : ι, (ν v).real .univ) := by simp [Measure.pi_univ, ofReal_prod_of_nonneg]
     _ ≤ .ofReal (∏ v : ι, pairingBoundSq (γ v) (X v).deg (ρ v) (card (X v).Index)) :=
       ofReal_le_ofReal (prod_le_prod₀ (fun v _ ↦ measureReal_nonneg) fun v _ ↦ h_mass v)
@@ -284,8 +284,7 @@ noncomputable def adjointIsometry (I : Type) [Fintype I] :
 private lemma pairKernel_eq_adjointIsometry (σ : FullOrCut) (γ y : ι → 𝔰.G₁) :
     pairKernel X σ γ y = adjointIsometry ((v : ι) → (X v).Index) (piKernel X σ γ⁻¹ y) := by
   ext
-  simp [adjointIsometry, pairKernel, piKernel]
-  exact Finset.prod_congr rfl fun _ _ ↦ mul_comm _ _
+  simp [adjointIsometry, pairKernel, piKernel, mul_comm]
 
 /-- Inverting a group element `g : 𝔰.G₁` preserves `gramDiscReal (realFrameGram g)`. -/
 private lemma gramDiscReal_realFrameGram_inv (g : 𝔰.G₁) :

@@ -388,7 +388,6 @@ lemma exists_tightFrame : ∃ η : ColumnFilling n κ → WeylIndexFamily n κ �
         (hookNumber κ (rankAt n) : ℂ) ^ 2 • ξ) ∧
     ∀ T : ColumnFilling n κ,
       weylNormSq (Int.cast ∘ η T) ≤ (hookNumber κ (rankAt n) : ℝ) ^ 2 := by
-  -- Apply the integral tight frame construction to `G = Fᵀ F` and `G H = hk • 1`.
   have h : (fillingMatrix n κ)ᵀ * fillingMatrix n κ * fockPairingMatrix n κ =
       hookNumber κ (rankAt n) • 1 := by
     rw [fillingMatrix_transpose_mul_self, weylGram_mul_fockPairing]
@@ -512,7 +511,7 @@ lemma comulMatrix_isometry :
   simp [comulMatrix_mulVec_weylEval, vecMul_comulMatrix_eq_iff,
     nablaCombination_weylGramOver_mulVec,
     pow_add, kronecker_mulVec_vec, mul_vecMulVec, vecMulVec_mul, vecMul_transpose,
-    weylKernel, highestPoly, tableauPoly, Finset.prod_mul_distrib]
+    mulVec_transpose, weylKernel, highestPoly, tableauPoly, Finset.prod_mul_distrib]
 
 /-- Over an infinite domain, the multiplication matrix `C` is equivariant: for the Schur matrices
 `S` of a family `g` of square matrices, `(S κ g ⊗ S κ' g) C = C * S (κ + κ') g`. -/
