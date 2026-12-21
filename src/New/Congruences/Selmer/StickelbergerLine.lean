@@ -276,11 +276,11 @@ The polynomials `P(X, 0)` and `R₀(X)` are the values of `(1 + X) ^ h₀` (`lin
 Gauss valuation of radius `ρ` is at most `2 j₀ ρ`. -/
 lemma exists_congruence_lineChar_element (hN : N ≠ 0) (ρ : ℚ≥0) :
     ∃ R : (intQpBar ℓ)[X],
-      gaussVal ρ R ≤ ((2 * Y.exponents.length * #(J.erase P₀) : ℕ) : ℝ≥0∞) * (ρ : ℝ≥0) ∧
+      gaussVal ρ R ≤
+        ((2 * Y.exponents.length * #(J.erase P₀) : ℕ) : ℝ≥0∞) * (ρ : ℝ≥0) ∧
       (1 + X) ^ ℓ ^ N - 1 ∣
         (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) * Y.lineEval x P₀ J -
           Y.lineEval x P₀ {P₀} * R := by
-  -- Index the cleared Euler factors by `(v, m)` with `v ∈ J \ {P₀}` and `m < r`.
   let ι := {v // v ∈ J.erase P₀} × Fin Y.exponents.length
   have hu (i : ι) (s : ℤˣ) : ‖(Y.twistChar (x i.1.1).1.frob : PadicAlgCl ℓ) ^ (s : ℤ) *
       (i.1.1.q : PadicAlgCl ℓ) ^ (-Y.exponents[i.2])‖ = 1 := by
@@ -290,21 +290,21 @@ lemma exists_congruence_lineChar_element (hN : N ≠ 0) (ρ : ℚ≥0) :
   let b (i : ι) : intQpBar ℓ := ⟨_, NNReal.coe_le_coe.1 (hu i (-1)).le⟩
   let f : intQpBar ℓ →+* PadicAlgCl ℓ := algebraMap (intQpBar ℓ) (PadicAlgCl ℓ)
   have h_card : #(univ : Finset ι) = Y.exponents.length * #(J.erase P₀) := by simp [ι, mul_comm]
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : PadicAlgCl ℓ, IsPrimitiveRoot ζ (ℓ ^ N) := HasEnoughRootsOfUnity.prim
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : PadicAlgCl ℓ, IsPrimitiveRoot ζ (ℓ ^ N) :=
+    HasEnoughRootsOfUnity.prim
   refine ⟨TauCeti.Stickelberger.clearedEulerProduct (univ : Finset ι) a b, ?_, ?_⟩
-  · -- The degree-`2 * #univ` coefficient is `∏ -a i`, a unit, bounding `gaussVal ρ`.
-    refine (gaussVal_le_of_isUnit_coeff (d := 2 * #(univ : Finset ι)) ?_).trans_eq
+  · refine (gaussVal_le_of_isUnit_coeff (d := 2 * #(univ : Finset ι)) ?_).trans_eq
       (by rw [mul_comm, h_card, ← mul_assoc])
     rw [TauCeti.Stickelberger.coeff_two_mul_card_clearedEulerProduct, ← ellVal_eq_zero_iff_isUnit,
       SubmonoidClass.coe_finsetProd, ellVal_eq_zero_iff, norm_prod]
     exact (prod_eq_one fun i _ ↦ (norm_neg _).trans (hu i 1)).ge
-  · -- Check the congruence at the `ℓ ^ N`-th roots of unity via the norm relation.
-    rw [one_add_X_pow_sub_one_dvd_iff_forall_eval₂_sub_one_eq_zero _ f Subtype.val_injective
+  · rw [one_add_X_pow_sub_one_dvd_iff_forall_eval₂_sub_one_eq_zero _ f Subtype.val_injective
       (Nat.pos_of_ne_zero (NeZero.ne _)) hζ]
     intro z hz
     have hz₀ : z ≠ 0 := fun h ↦ by simp [h, NeZero.ne] at hz
     let z' : intQpBar ℓ := ⟨z, NNReal.coe_le_coe.1
-      (isOfFinOrder_iff_pow_eq_one.2 ⟨ℓ ^ N, Nat.pos_of_ne_zero (NeZero.ne _), hz⟩).norm_eq_one.le⟩
+      (isOfFinOrder_iff_pow_eq_one.2
+        ⟨ℓ ^ N, Nat.pos_of_ne_zero (NeZero.ne _), hz⟩).norm_eq_one.le⟩
     have h_ev Q : (Y.lineEval x P₀ Q).eval₂ f (z - 1) =
         groupRingEval ((AddChar.zmodChar (ℓ ^ N) hz).toMonoidHom.comp (x P₀).1.character)
           (Y.element Q) :=
@@ -339,11 +339,10 @@ lemma ellVal_one_element_singleton_le {M : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
   have h_data := h_tied.isAuxPrimeDataAt P₀ h_tied.first_mem
   rw [← insert_empty_eq P₀, evalOne, Y.element_insert ∅ P₀ (notMem_empty P₀)
     (h_tied.auxiliary.mono (singleton_subset_iff.2 h_tied.first_mem)) 1 IsFromU1.one _
-    h_data.isPlaceOver _ h_data.isFrob, MonoidHom.one_apply, mul_one, β]
+    h_data.isPlaceOver _ h_data.isFrob, one_apply, mul_one, β]
   exact ellVal_mul_le.trans (add_le_add le_rfl (ellVal_eulerFactor_le Y.exponents
-    (Y.norm_twistChar _) (Y.norm_twistChar _)
-    (norm_natCast_eq_one_of_modEq ((Nat.cast_pos.1 hM.pos).trans_le hMN).ne' h_data.norm_modEq)
-    h_frob ((Nat.cast_le.2 hMN).trans (le_ellVal_natCast_sub_one h_data.norm_modEq))
+    (Y.norm_twistChar _) h_frob
+    ((Nat.cast_le.2 hMN).trans (le_ellVal_natCast_sub_one h_data.norm_modEq))
     (le_add_self.trans_lt hM)))
 
 /-- Let `J` be tied auxiliary primes with first prime `P₀`, let `β = Y.β < M ≤ N`, let
