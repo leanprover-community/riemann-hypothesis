@@ -222,7 +222,7 @@ variable (D : Data P) (n : Type) [Fintype n] [DecidableEq n]
 /-- Given lift data `X` and automorphisms `σ, σ' ∈ Gal(ℂ/K)` with `σ' = star ∘ σ ∘ star`, there is
 an automorphic character `ν` of the `placePerm σ`-permuted weight that agrees with both
 `σ ∘ X.u1Char` and `σ' ∘ X.u1Char` on the finite ideles. -/
-private lemma exists_conj_u1Char {D : Data P} {n : Type} [Fintype n] [DecidableEq n]
+private lemma exists_conj_u1Char {D : Data P} {n : Type} [Fintype n]
     (X : LValueData D.E n) {σ σ' : Gal(ℂ/K P)} (hσ' : ∀ x : ℂ, σ' x = star (σ (star x))) :
     ∃ ν : AutChar D.E,
       ν.HasWeight (fun τ ↦ -(X.rowLength ((placePerm D.towerExp σ).symm τ) + card n / 2 : ℕ))
