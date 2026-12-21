@@ -6,6 +6,7 @@ import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import Mathlib.Tactic.Monotonicity.Lemmas
+import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.AutomorphicForms.Basic
@@ -268,7 +269,7 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
   -- Near 1 the finite part a of z lies in K and drops out, and the real part u moves α by less
   -- than ε in L¹.
   have h_L1 : ∀ᶠ u : GInf E s in nhds 1, ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < ε :=
-    hα.tendsto_integral_norm_mul_left_sub.eventually_lt_const hε
+    hα.tendsto_integral_norm_comp_inv_mul_sub.eventually_lt_const hε
   filter_upwards [continuousAt_snd K.mem_nhds_one, continuousAt_fst h_L1]
     with ⟨u, a⟩ ha hu F C hF h_level g hC
   have h_split : g * (u, a) = g * (u, 1) * (1, a) := by simp [mul_assoc]

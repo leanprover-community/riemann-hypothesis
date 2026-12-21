@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
-import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
+import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -20,8 +20,6 @@ General lemmas of measure and integration, and the notion of an idempotent kerne
 * `New.integral_smul_integral_swap`, `New.integral_smul_integral_eq_integral_conv_smul`: the
   integral `∫ x, k x • ∫ g, α g • F (j x * g)`, for `g` in a group, in the opposite order and as a
   pairing with a convolution; `New.integral_conv` is the conjunction of the two.
-* `MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub`: left translations converge to the
-  original integrable function in `L¹` as the translation tends to the identity.
 * `New.IsIdempotentKernel`: a continuous integrable function `e` on a group with
   `e g⁻¹ = conj (e g)`, `e 1 ≠ 0` and `∫ e z * e ((z * x)⁻¹ * y) dz = e x⁻¹ / e 1 * e y`; in
   particular `e * e = e` (`New.IsIdempotentKernel.convolution_self`).
@@ -188,17 +186,6 @@ lemma integral_conv {𝕜 : Type*} [RCLike 𝕜] [Group Z] [MeasurableMul₂ Z] 
       ∫ g : Z, (∫ x : W, k x * α ((j x)⁻¹ * g) ∂ν) • F g ∂μ :=
   ⟨integral_smul_integral_swap j hk hα hF hj,
     integral_smul_integral_eq_integral_conv_smul j hk hα hF hj⟩
-
-open scoped Topology in
-/-- Left translates of an integrable function converge in L¹ as the translating element tends to
-the identity. -/
-lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
-    {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
-    [BorelSpace G] [NormedAddCommGroup V] {μ : Measure G}
-    [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
-    {f : G → V} (hf : Integrable f μ) :
-    Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by
-  exact hf.tendsto_integral_norm_comp_inv_mul_sub
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G] {e : G → ℂ}
 

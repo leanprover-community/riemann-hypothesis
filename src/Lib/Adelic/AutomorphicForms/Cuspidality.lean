@@ -6,6 +6,7 @@ import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.AutomorphicForms.UnipotentRadical
@@ -760,7 +761,7 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
   obtain ⟨r, _, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
     Metric.nhds_basis_closedBall.eventually_iff.1
-      (α.integrable.tendsto_integral_norm_mul_left_sub.eventually_lt_const (by positivity))
+      (α.integrable.tendsto_integral_norm_comp_inv_mul_sub.eventually_lt_const (by positivity))
   refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix _ h_growth h_near ↦ ?_⟩
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)
