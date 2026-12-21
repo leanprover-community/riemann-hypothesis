@@ -2,14 +2,13 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.QuadraticAlgebra.NormDeterminant
-import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.RingTheory.PicardGroup
+import TauCeti.NumberTheory.NumberField.CMField.Landherr
 import TauCeti.NumberTheory.NumberField.CMField.SumTwoSquares
 import TauCeti.RingTheory.Valuation.Pair.Star
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.ClassField.Places.Ideles
 public import Lib.GaloisRep.BaseChange.Defs
-import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.GramMatrix
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.CMSplittingCharacters
@@ -130,6 +129,7 @@ Vectors are one-column matrices `Matrix n Unit _`.
 
 namespace New
 
+attribute [local instance 2000] New.instStarRing𝔸f
 open Matrix Cohomology Complex Set Function
 open NumberField hiding IsTotallyPositive
 
@@ -163,69 +163,21 @@ lemma Core.exists_norm_eq_norm_one_add_mul (σ : Matrix Unit Unit (𝔸 E)) :
   · simp [← ext_iff, Matrix.mul_apply, Prod.ext_iff, hab, h_shear, funext_iff]
   · simpa [← ext_iff, Matrix.mul_apply, Prod.ext_iff, h_norm, funext_iff] using fun w ↦ (hab _).2
 
-omit [DecidableEq n] in
-/-- Let `K` be a matrix over `E` that represents `1` over the adeles, into which `toAdele` embeds
-`E`, and let `S` be finite. Then the value of `K` at some rational vector has positive real part
-under each embedding `Φ w` of the CM type and is a unit at `S.conjClosure`, the places of `S` and
-their conjugates. -/
-lemma Core.exists_form_pos_and_unit {K : Matrix n n E} (z : Matrix n Unit (𝔸 E))
-    (hz : zᴴ * K.map toAdele * z = 1) {S : Set (FinPlace E)} (hS : S.Finite) :
-    ∃ u : Matrix n Unit E,
-      (∀ w : InfinitePlace E, 0 < (Φ w ((uᴴ * (K * u)) () ())).re) ∧
-      ∀ w ∈ S.conjClosure, w.valuation E ((uᴴ * (K * u)) () ()) = 1 := by
-  classical
-  -- Both conditions define an open set `U` of adeles that contains `1`.
-  let U : Set (𝔸 E) := (univ.pi fun _ : InfinitePlace E ↦ {c : ℂ | 0 < c.re}) ×ˢ
-    ⋂ w ∈ S.conjClosure, evalAt w ⁻¹' {x : LocField w | Valued.v.restrict x = 1}
-  have hU_open : IsOpen U :=
-    (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_re_gt 0).prod <|
-      hS.conjClosure.isOpen_biInter fun w _ ↦
-      (Valued.isOpen_sphere _ one_ne_zero).preimage (continuous_evalAt w)
-  -- Strong approximation: approximate `z` by a rational `u` plus a term supported off `S` and
-  -- its conjugate.
-  obtain ⟨⟨u, y⟩, h_mem⟩ :=
-    (Exchange.denseRange_rat_matrix_add hS.conjClosure.infinite_compl.nonempty 1).exists_mem_open
-      (hU_open.preimage (f := fun x : Matrix n Unit (𝔸 E) ↦ (xᴴ * K.map toAdele * x) () ())
-        (by fun_prop)) ⟨z, by simp [U, hz]⟩
-  refine ⟨u, fun w ↦ ?_, fun w hw ↦ ?_⟩
-  · -- At the infinite places the second term is `0`.
-    simpa [U, ← Matrix.map_mul, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using
-      h_mem.1 w (mem_univ w)
-  · -- It is `0` at `w` and at its conjugate as well.
-    have hw_conj : star w ∈ S.conjClosure := by simpa [conjClosure, or_comm] using hw
-    simpa [U, hw, hw_conj, idem_apply, -compl_sup, -mem_union, ← Matrix.map_mul,
-      Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using mem_iInter₂.1 h_mem.2 w hw
-
-omit [DecidableEq n] in
-/-- The scalar `(xᴴ * (K * y)) () ()` of a matrix `K` evaluated on column vectors `x` and `y`. -/
-private abbrev Core.hermEntry {R : Type*} [CommRing R] [StarRing R] (K : Matrix n n R)
-    (x y : Matrix n Unit R) : R :=
-  (xᴴ * (K * y)) () ()
-
-omit [DecidableEq n] in
-/-- Expanding `Core.hermEntry K` on a linear combination `a • u + b • v`. -/
-private lemma Core.hermEntry_smul_add_smul {R : Type*} [CommRing R] [StarRing R]
-    (K : Matrix n n R)
-    (u v : Matrix n Unit R) (a b : R) :
-    Core.hermEntry K (a • u + b • v) (a • u + b • v) =
-      star a * a * Core.hermEntry K u u + star a * b * Core.hermEntry K u v +
-        star b * a * Core.hermEntry K v u + star b * b * Core.hermEntry K v v := by
-  simp [Core.hermEntry, Matrix.add_mul, Matrix.mul_add]
-  ring
-
-/-- Given elements `p, q, r, s` fixed by `star` with `p * r + q * s = 0` and an element `i` with
-`i * i = -1` and `star i = -i`, the elements `α = p + q * i` and `β = r * i - s` satisfy
-`star α * α = p * p + q * q`, `star β * β = r * r + s * s`, and `star β * α = star α * β`. -/
-private lemma Core.exists_pair_norm_eq_sum_sq {R : Type*} [CommRing R] [StarRing R]
-    {i p q r s : R} (hi_sq : i * i = -1) (hi_star : star i = -i)
-    (hp : star p = p) (hq : star q = q) (hr : star r = r) (hs : star s = s)
-    (h_im : p * r + q * s = 0) :
-    ∃ α β : R, star α * α = p * p + q * q ∧ star β * β = r * r + s * s ∧
-      star β * α = star α * β := by
-  refine ⟨p + q * i, r * i - s, ?_⟩
-  simp only [star_add, star_sub, star_mul', hp, hq, hr, hs, hi_star]
-  exact ⟨by linear_combination -(q * q) * hi_sq, by linear_combination -(r * r) * hi_sq,
-    by linear_combination -(2 * i) * h_im⟩
+/-- Use the chosen complex embeddings to identify the archimedean coordinates with completions. -/
+private lemma exists_completion_coords (w : InfinitePlace E) :
+    ∃ e : w.Completion ≃+* ℂ, (∀ x, e (algebraMap E _ x) = Φ w x) ∧
+      ∀ a : InfiniteAdeleRing E, e (star a w) = star (e (a w)) := by
+  let e := InfinitePlace.Completion.ringEquivComplexOfIsComplex (IsTotallyComplex.isComplex w)
+  have he (x : E) : e (algebraMap E _ x) = w.embedding x := by
+    rw [AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply,
+      Algebra.algebraMap_self_apply]
+    exact InfinitePlace.Completion.extensionEmbedding_coe w (WithAbs.toAbs w.val x)
+  have hs (a : InfiniteAdeleRing E) : e (star a w) = star (e (a w)) :=
+    InfiniteAdeleRing.extensionEmbedding_star_apply a w
+  rcases InfinitePlace.mk_eq_iff.mp (w.mk_embedding.trans (mk_Φ w).symm) with h | h
+  · exact ⟨e, fun x ↦ (he x).trans (DFunLike.congr_fun h x), hs⟩
+  · refine ⟨e.trans starRingAut, fun x ↦ ?_, fun a ↦ congrArg star (hs a)⟩
+    exact (congrArg star (he x)).trans (DFunLike.congr_fun h x)
 
 omit [DecidableEq n] in
 /-- Hasse principle for representing `1`: let `E` satisfy `HasEnoughRootsOfUnity E 5040` and let `K`
@@ -234,63 +186,36 @@ be a hermitian matrix over `E`, possibly degenerate. If `zᴴ K z = 1` for an ad
 lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
     (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (𝔸 E))
     (hz : zᴴ * K.map toAdele * z = 1) : ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
-  let N (u : Matrix n Unit E) : maximalRealSubfield E :=
-    ⟨Core.hermEntry K u u, mem_maximalRealSubfield_iff_star_eq.2
-      (IsHermitian.star_dotProduct_mulVec_comm hK _ _)⟩
-  -- First `u` with `N u` positive at infinity, then `v` with `N v` a unit at the finitely many
-  -- places where `N u` is not, and at their conjugates.
-  obtain ⟨u, hu_pos, -⟩ := exists_form_pos_and_unit z hz finite_empty
-  have hu : (N u : E) ≠ 0 := fun h_zero ↦ by
-    simpa [show (uᴴ * (K * u)) () () = 0 from h_zero] using hu_pos Classical.ofNonempty
-  let S : Set (FinPlace E) := {w | w.valuation E (N u : E) ≠ 1}
-  have hS : S.Finite := by simpa [S] using finite_setOf_valued_val_ne_one
-                             (principalIdele (.mk0 _ hu))
-  obtain ⟨v, -, hv_unit⟩ := exists_form_pos_and_unit z hz hS
-  -- Each real embedding of `E⁺` is the restriction of some `Φ w`.
-  have h_tot : IsTotallyPositive (N u) := fun φ ↦ by
-    obtain ⟨w, hw⟩ := bijective_cmType_restrict.surjective (ofRealHom.comp φ)
-    exact (hu_pos w).trans_eq (congrArg re (RingHom.congr_fun hw (N u)))
-  -- With `2 B = uᴴ K v + vᴴ K u` and `μ = N v * N u - B²`, write `N u` as a sum of the two squares
-  -- `(p + r √μ)²` and `(q + s √μ)²`.
-  let B : maximalRealSubfield E := (N (u + v) - N u - N v) / (1 + 1)
-  let μ : maximalRealSubfield E := N v * N u - B ^ 2
-  obtain ⟨p, q, r, s, h_re, h_im⟩ : ∃ p q r s : maximalRealSubfield E,
-      p * p + q * q + μ * (r * r + s * s) = N u ∧ p * r + q * s = 0 := by
-    obtain ⟨⟨x, y⟩, hxy⟩ :=
-      exists_sq_add_sq_quadraticAlgebra (N u) (N v) B h_tot (fun _ ↦ not_not.1) hv_unit
-    obtain ⟨h_re, h_im⟩ : x.re * x.re + μ * x.im * x.im + (y.re * y.re + μ * y.im * y.im) = N u ∧
-        x.re * x.im + x.im * x.re + (y.re * y.im + y.im * y.re) = 0 := by
-      simpa [QuadraticAlgebra.norm_def, QuadraticAlgebra.ext_iff] using hxy
-    exact ⟨x.re, y.re, x.im, y.im, by linear_combination h_re, by linear_combination h_im / 2⟩
-  obtain ⟨i, hi_sq, hi_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
-  -- Let `α = p + i q` and `β = i (r + i s)`. The vector `(α / N u) u + β (v - (B / N u) u)` has
-  -- norm `(ᾱ α + μ β̄ β) / N u = 1`. The cross terms cancel because `ᾱ β` is real (as
-  -- `p r + q s = 0`) and `uᴴ K (v - (B / N u) u)` is skew.
-  let form (x y : Matrix n Unit E) : E := Core.hermEntry K x y
-  have h_expand (a b : E) : form (a • u + b • v) (a • u + b • v) =
-      star a * a * N u + star a * b * form u v + star b * a * form v u + star b * b * N v :=
-    Core.hermEntry_smul_add_smul K u v a b
-  have hB : form u v + form v u = 2 * B := by
-    simp [form, Core.hermEntry, B, N, Matrix.add_mul, Matrix.mul_add]
-    ring
-  have hI_sq : (i : E) * i = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hi_sq
-  have hI_star : star (i : E) = -i := congrArg (algebraMap (𝓞 E) E) hi_star
-  have h_real (x : maximalRealSubfield E) : star (x : E) = x :=
-    mem_maximalRealSubfield_iff_star_eq.1 x.property
-  have h_re_coe : (p * p + q * q + (N v * N u - B ^ 2) * (r * r + s * s) : E) = N u :=
-    congrArg Subtype.val h_re
-  have h_im_coe : (p * r + q * s : E) = 0 := congrArg Subtype.val h_im
-  obtain ⟨α, β, hα, hβ, h_cross⟩ : ∃ α β : E, star α * α = p * p + q * q ∧
-      star β * β = r * r + s * s ∧ star β * α = star α * β :=
-    Core.exists_pair_norm_eq_sum_sq hI_sq hI_star (h_real p) (h_real q) (h_real r) (h_real s)
-      h_im_coe
-  let w : Matrix n Unit E := ((α - β * B) / N u) • u + β • v
-  have h_norm : form w w = 1 := by
-    simp only [w, h_expand, star_div₀, star_sub, star_mul', h_real]
-    field_simp
-    linear_combination h_re_coe + hα + (N v * N u - B ^ 2 : E) * hβ
-      + (star α * β - star β * β * B) * hB + (form v u - B) * h_cross
-  exact ⟨w, ext fun _ _ ↦ by simpa only [form, Matrix.mul_assoc, Matrix.one_apply_eq] using h_norm⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
+  have h₄ : IsPrimitiveRoot (ζ ^ 1260) 4 := hζ.pow_of_dvd (p := 1260) (by decide) (by decide)
+  have h₇ : IsPrimitiveRoot (ζ ^ 720) 7 := hζ.pow_of_dvd (p := 720) (by decide) (by decide)
+  choose e he hs using exists_completion_coords (E := E)
+  let f : 𝔸 E →+* InfiniteAdeleRing E × 𝔸f E :=
+    (RingHom.pi fun w ↦ (e w).symm.toRingHom.comp (Pi.evalRingHom _ w)).prodMap (RingHom.id _)
+  have hf (x : E) : f (toAdele x) = algebraMap E _ x :=
+    Prod.ext (funext fun w ↦ (e w).symm_apply_eq.mpr (he w x).symm) rfl
+  have hc : ⇑(adeleMap (starRingEnd E)) = ⇑(IsCMField.finiteAdeleConj E) := by
+    refine adeleMap_eq_of_continuous _ _ ?_ IsCMField.finiteAdeleConj_algebraMap
+    rw [IsCMField.finiteAdeleConj_def]
+    fun_prop
+  have hstar (x : 𝔸 E) :
+      f (star x) = (star (f x).1, IsCMField.finiteAdeleConj E x.2) := by
+    refine Prod.ext (funext fun w ↦ (e w).injective ?_) (congrFun hc x.2)
+    change e w ((e w).symm (star (x.1 w))) = e w (star (f x).1 w)
+    rw [hs, RingEquiv.apply_symm_apply]
+    exact congrArg star ((e w).apply_symm_apply (x.1 w)).symm
+  obtain ⟨u, hu⟩ := IsCMField.exists_star_dotProduct_mulVec_eq_one h₄ h₇
+    (show K.IsHermitian from hK) (z := fun i ↦ f (z i ())) (by
+      rw [Matrix.mul_assoc] at hz
+      have h' := congrArg f (congrArg (fun M : Matrix Unit Unit (𝔸 E) ↦ M () ()) hz)
+      simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.map_apply, Matrix.one_apply_eq,
+        map_sum, map_mul, map_one, hf, hstar] at h'
+      exact h')
+  refine ⟨Matrix.of fun i _ ↦ u i, ?_⟩
+  rw [Matrix.mul_assoc]
+  ext ⟨⟩ ⟨⟩
+  rw [Matrix.one_apply_eq]
+  exact hu
 
 /-- If `uᴴ u = 1`, and `u` and `uᴴ` are eigenvectors of `D` with eigenvalue `c`, then shearing by
 `1 + u ρ` adds `c (u ρ + (u ρ)ᴴ + ρᴴ ρ)` to `D`. -/
