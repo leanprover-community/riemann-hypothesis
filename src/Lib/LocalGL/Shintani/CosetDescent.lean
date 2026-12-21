@@ -166,13 +166,6 @@ private lemma lift_iff_tauCeti {F : Hall k} {F' : Hall k'} :
   rw [Lift, TauCeti.HallAlgebra.liftsTo_iff_forall]
   exact forall_congr' fun _ ↦ hasCommonLift_iff_tauCeti
 
-/-- `hallEquiv` intertwines `New.Hall.rankPart` with `TauCeti.HallAlgebra.rankPart`. -/
-private lemma hallEquiv_rankPart (m : ℕ) (F : Hall k) :
-    hallEquiv (rankPart m F) = TauCeti.HallAlgebra.rankPart m (hallEquiv F) := by
-  funext c
-  obtain ⟨c, rfl⟩ := simClassEquiv.surjective c
-  simp [TauCeti.HallAlgebra.rankPart_apply]
-
 /-- `hallEquiv` intertwines `New.Hall.mulMoebius` with pointwise multiplication by `moebius`. -/
 private lemma hallEquiv_mulMoebius [Finite k] (F : Hall k) :
     hallEquiv F.mulMoebius = fun c ↦ hallEquiv F c * TauCeti.HallAlgebra.moebius c := by

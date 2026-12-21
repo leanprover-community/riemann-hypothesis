@@ -136,9 +136,7 @@ identities for Tau Ceti's cuspidal function apply to ours. -/
 lemma hallEquiv_rankPart_greenCuspidal (n : ℕ) :
     hallEquiv ((greenCuspidal k η).rankPart n) =
       TauCeti.HallAlgebra.rankPart n (TauCeti.HallAlgebra.greenCuspidal K η) := by
-  funext c
-  obtain ⟨c, rfl⟩ := simClassEquiv.surjective c
-  simp [TauCeti.HallAlgebra.rankPart_apply, ← hallEquiv_greenCuspidal]
+  rw [hallEquiv_rankPart, hallEquiv_greenCuspidal]
 
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
 `New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`.

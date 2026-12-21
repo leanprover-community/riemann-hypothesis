@@ -71,13 +71,6 @@ section LabelCharacters
 
 open Polynomial Hall
 
-/-- The Hall equivalence commutes with rank projection. -/
-private lemma hallEquiv_rankPart {k : Type*} [Field k] (m : ℕ) (F : Hall k) :
-    hallEquiv (F.rankPart m) = TauCeti.HallAlgebra.rankPart m (hallEquiv F) :=
-  funext fun x ↦ by
-    obtain ⟨x, rfl⟩ := simClassEquiv.surjective x
-    simp [TauCeti.HallAlgebra.rankPart_apply]
-
 variable {k K n : Type*} {r : ℕ} [Field k] [Finite k] [Field K] [Algebra k K] (T : MulChar K ℂ)
   [IsFaithfulMulChar K T] [Fintype n] [DecidableEq n] {c P : k[X]}
 
