@@ -140,7 +140,7 @@ def complexBasis : HyperbolicBasis {i // i ≠ 𝔰.k₀} (𝔰.middleGram (1 : 
         Matrix.one_apply]
       grind [I_sq]
     card_eq := by
-      simp
+      simp only [card_subtype_compl, card_unique]
       grind [card_pos_iff.2 ⟨𝔰.k₀⟩]
     modulus_det := by simp [middleGram] }
 
