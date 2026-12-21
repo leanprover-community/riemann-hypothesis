@@ -247,6 +247,52 @@ namespace New.Selmer
 variable {X n G : Type} [Finite X] [Fintype n] [DecidableEq n] [Group G]
   {η : Γ →* G} {u : X → G →* Matrix n n R} {ρ : G →* Matrix d d R}
 
+/-- If a subrepresentation `Y` of `(actionRep (pi u)).prod (actionRep ρ)` projects injectively to
+its first component, then the columns of the first component embed the restricted `Γ`-lattice of `Y`
+into a finite sum of the lattices of `u x ∘ η`, so it belongs to `InClass F K U` whenever every
+`matrixLattice ((u x).comp η)` does. -/
+private lemma inClass_of_fst_injective {m : ℕ}
+    (hu : ∀ x : X, InClass F K U (matrixLattice ((u x).comp η)))
+    {Y : Subrepresentation
+      ((actionRep R (X → Matrix n n R) (MonoidHom.pi u)).prod
+        (actionRep R (d → QuotSpan (ℓ ^ m : R)) ρ))}
+    (Y_inj : Injective (fun y : Y.toSubmodule ↦ y.val.fst))
+    [IsTorsionFree R Y.toSubmodule] :
+    InClass F K U (⟨Y.toSubmodule, Y.toRepresentation.comp η⟩ : GalLattice R Γ) := by
+  let Y' : GalLattice R Γ := ⟨Y.toSubmodule, Y.toRepresentation.comp η⟩
+  let col (c : X × n) : Y' →ₗ[R] matrixLattice ((u c.1).comp η) :=
+    { toFun y i := y.val.fst c.1 i c.2, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  refine .of_jointly_injective (fun c : X × n ↦ hu c.1) col (fun _ _ _ ↦ rfl) fun y hy ↦ Y_inj ?_
+  exact funext fun x ↦ Matrix.ext fun i j ↦ congrFun (hy (x, j)) i
+
+/-- In a graph subrepresentation `Y` whose first projection is injective and that contains every
+`((fun x ↦ u x g - 1) + (ℓ ^ m) ^ k • v, w g)`, the map `g ↦ ((u x (η g) - 1, w (η g)))` is a
+crystalline cocycle of the restricted `Γ`-lattice of `Y`, because `((ℓ ^ m) ^ k)` times it is the
+coboundary of `((fun x ↦ u x 1 - 1) + (ℓ ^ m) ^ k • 1, w 1)` and `crysCocycles` is saturated. -/
+private lemma mem_crysCocycles_of_graph_subrep {k m : ℕ} {w : G → d → QuotSpan (ℓ ^ m : R)}
+    {Y : Subrepresentation
+      ((actionRep R (X → Matrix n n R) (MonoidHom.pi u)).prod
+        (actionRep R (d → QuotSpan (ℓ ^ m : R)) ρ))}
+    (Y_inj : Injective (fun y : Y.toSubmodule ↦ y.val.fst))
+    (hY : ∀ (g : G) (v : X → Matrix n n R),
+      ((fun x : X ↦ u x g - 1) + (ℓ ^ m : R) ^ k • v, w g) ∈ Y)
+    [IsTorsionFree R Y.toSubmodule] :
+    let Y' : GalLattice R Γ := ⟨Y.toSubmodule, Y.toRepresentation.comp η⟩
+    (fun g : Γ ↦ (⟨((fun x ↦ u x (η g) - 1) + (ℓ ^ m : R) ^ k • 0, w (η g)),
+        hY (η g) 0⟩ : Y')) ∈ crysCocycles Y'.ρ := by
+  intro Y'
+  let a : Γ → Y' := fun g ↦ ⟨((fun x ↦ u x (η g) - 1) + (ℓ ^ m : R) ^ k • 0, w (η g)), hY (η g) 0⟩
+  let y₀ : Y' := ⟨((fun x ↦ u x 1 - 1) + (ℓ ^ m : R) ^ k • 1, w 1), hY 1 1⟩
+  have cob_eq : (fun g : Γ ↦ Y'.ρ g y₀ - y₀) = ((ℓ : ℤ_[ℓ]) ^ m) ^ k • a := by
+    refine funext fun g ↦ Y_inj (funext fun x ↦ ?_)
+    change u x (η g) * (u x 1 - 1 + (ℓ ^ m : R) ^ k • 1) - (u x 1 - 1 + (ℓ ^ m : R) ^ k • 1) =
+      ((ℓ : ℤ_[ℓ]) ^ m) ^ k • (u x (η g) - 1 + (ℓ ^ m : R) ^ k • 0)
+    rw [← algebraMap_smul R (((ℓ : ℤ_[ℓ]) ^ m) ^ k)]
+    simp [smul_sub]
+  refine crysCocycles.mem_of_smul_mem (a := ((ℓ : ℤ_[ℓ]) ^ m) ^ k) NeZero.out ?_
+  rw [← cob_eq]
+  exact coboundary_mem y₀
+
 /-- Let `Γ` be a group with a map to the absolute Galois group of `ℚ_ℓ` with open image
 (`OverGp Γ ℓ`), and let `R` be the integer ring of a finite extension of `ℚ_ℓ`. Let `InClass F K U`
 be the class of potentially crystalline `Γ`-lattices `Y` over `R` such that `Bmax ⊗ Y` is spanned by
@@ -275,24 +321,8 @@ lemma comesFromClass_of_mem_ribetCocycles
   let t : Y' →ₗ[R] d → QuotSpan (ℓ ^ m : R) :=
     LinearMap.snd R (X → Matrix n n R) (d → QuotSpan (ℓ ^ m : R)) ∘ₗ Y.toSubmodule.subtype
   let a : Γ → Y' := fun g ↦ ⟨((fun x ↦ u x (η g) - 1) + (ℓ ^ m : R) ^ k • 0, w (η g)), hY (η g) 0⟩
-  refine ⟨Y', ?_, t, fun _ _ ↦ rfl, a, ?_, rfl⟩
-  · -- The columns of the first component embed `Y'` in a sum of the lattices of the `u x ∘ η`.
-    let col (c : X × n) : Y' →ₗ[R] matrixLattice ((u c.1).comp η) :=
-      { toFun y i := y.val.fst c.1 i c.2, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-    refine .of_jointly_injective (fun c : X × n ↦ hu c.1) col (fun _ _ _ ↦ rfl) fun y hy ↦ Y_inj ?_
-    exact funext fun x ↦ Matrix.ext fun i j ↦ congrFun (hy (x, j)) i
-  · -- `(ℓ ^ m) ^ k • a` is the coboundary of `y₀`, whose first component equals
-    -- `(ℓ ^ m) ^ k • 1` as `u x 1 = 1`, and `crysCocycles` is saturated.
-    let y₀ : Y' := ⟨((fun x ↦ u x 1 - 1) + (ℓ ^ m : R) ^ k • 1, w 1), hY 1 1⟩
-    have cob_eq : (fun g : Γ ↦ Y'.ρ g y₀ - y₀) = ((ℓ : ℤ_[ℓ]) ^ m) ^ k • a := by
-      refine funext fun g ↦ Y_inj (funext fun x ↦ ?_)
-      change u x (η g) * (u x 1 - 1 + (ℓ ^ m : R) ^ k • 1) - (u x 1 - 1 + (ℓ ^ m : R) ^ k • 1) =
-        ((ℓ : ℤ_[ℓ]) ^ m) ^ k • (u x (η g) - 1 + (ℓ ^ m : R) ^ k • 0)
-      rw [← algebraMap_smul R (((ℓ : ℤ_[ℓ]) ^ m) ^ k)]
-      simp [smul_sub]
-    refine crysCocycles.mem_of_smul_mem (a := ((ℓ : ℤ_[ℓ]) ^ m) ^ k) NeZero.out ?_
-    rw [← cob_eq]
-    exact coboundary_mem y₀
+  exact ⟨Y', inClass_of_fst_injective hu Y_inj, t, fun _ _ ↦ rfl, a,
+    mem_crysCocycles_of_graph_subrep Y_inj hY, rfl⟩
 
 /-- Let the map `𝒥.toGp` from `Γ` to the absolute Galois group of `ℚ_ℓ` be an open embedding, let
 `R` be the integer ring of a finite extension of `ℚ_ℓ`, and let `η : Γ →* G`. Let `u x` (`x : X`)
