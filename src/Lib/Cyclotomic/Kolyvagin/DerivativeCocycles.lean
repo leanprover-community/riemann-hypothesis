@@ -233,9 +233,9 @@ lemma cyclotomicPowDirichlet_smul_derivativeSum (hM : N * l ^ n ∣ M) (hS : ∀
     have base_zero : (M : ZMod (N * l ^ n)) = 0 := (natCast_eq_zero_iff M (N * l ^ n)).mpr hM
     rw [derivativeSum_empty, derivativeSum_empty, smul_sum]
     refine Fintype.sum_equiv (.mulLeft (cyclotomicCharMod Ω (N * l ^ n) g)) _ _ fun u ↦ ?_
-    -- Both terms become products in `O/lⁿ`, equal by `ring`.
-    simp [cyclotomicPowDirichlet_smul hg killed, base_zero, Algebra.smul_def, ← map_nsmul, hG, hg]
-    ring
+    -- Both terms become equal products in `O/lⁿ`.
+    simp [cyclotomicPowDirichlet_smul hg killed, base_zero, Algebra.smul_def, ← map_nsmul, hG, hg,
+      mul_pow, mul_assoc, mul_left_comm]
   | insert q S hq ih =>
     obtain ⟨hqM, hS⟩ := (forall_mem_insert q S _).mp hS
     obtain ⟨⟨v, hv_shift, hv⟩, hf⟩ := (forall_mem_insert q S _).mp hf
