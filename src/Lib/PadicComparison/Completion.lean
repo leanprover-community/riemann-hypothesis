@@ -51,7 +51,7 @@ Known result: Derived completeness for a principal ideal, covering Nakayama, fin
 completed base change. Only modules and Ext groups are treated, and completeness is defined as
 bijectivity of x_n - a x_(n+1) on sequences. Base change is proved for modules of finite rank over a
 discrete valuation ring, with bounded torsion shown by hand. Source: Stacks Project 091N, 091P,
-0G1U, 09BA, 0CQY; B. Bhatt, Torsion completions are bounded, JPAA (2019); L. Positselski,
+0G1U, 09B9, 09BA, 0CQY; B. Bhatt, Torsion completions are bounded, JPAA (2019); L. Positselski,
 Contraadjusted modules, contramodules, and reduced cotorsion modules, arXiv 1605.03934.
 -/
 
@@ -193,15 +193,6 @@ lemma ModShortExact.exists_smul_eq_of_push_eq_zero (h_exact : ModShortExact a q)
 /-- `M` is `c`-divisible: multiplication by `c` on `M` is surjective. -/
 def IsSMulDivisible {R : Type*} (M : Type*) [SMul R M] (c : R) : Prop :=
   Surjective (c • · : M → M)
-
-/-- A submodule `K` of a derived π-complete module on which multiplication by `π` is onto is
-zero. -/
-@[stacks 09B9 "for a principal ideal, and for any divisible submodule"]
-lemma IsDerivedComplete.eq_zero_of_mem_of_isSMulDivisible (hX : IsDerivedComplete π X)
-    {K : Submodule W X} (hK : IsSMulDivisible K π) {x : X} (hx : x ∈ K) : x = 0 := by
-  exact (Submodule.eq_bot_iff K).1 ((tauCeti_iff.1 hX).eq_bot_of_le_pointwise_smul
-    (mem_span_singleton_self π) fun y hy ↦ let ⟨z, hz⟩ := hK ⟨y, hy⟩
-      (Submodule.mem_smul_pointwise_iff_exists y π K).2 ⟨z, z.2, congrArg Subtype.val hz⟩) x hx
 
 private lemma isBijective_iff_extComparison {F : AbFunctor C} {F' : AbFunctor C'}
     (c : Comparison F F') (a : N' ⟶ c.functor ⋙ N) :

@@ -1,7 +1,6 @@
 module
 
 import TauCeti.RingTheory.AdicCompletion.Bijective
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 import TauCeti.RingTheory.DividedPowers.Padic.KoszulExact
 import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basis
@@ -227,15 +226,6 @@ lemma exists_preEnvelope_basis (z : T) (b : Basis (I × ℕ) B T) (u : I → T) 
     TauCeti.rationalPDPreEnvelope.basisOfShift b u z hb hz,
     TauCeti.rationalPDPreEnvelope.basisOfShift_apply b u z hb hz,
     fun n ↦ (TauCeti.rationalPDPreEnvelope.factorial_mul_dpowGen (Set.mem_singleton z) n).symm⟩
-
-/-- If the B-algebra E is p-torsion-free and p-adically complete, then 1 − p • W is bijective for
-every B-linear endomorphism W of E. -/
-lemma IsCompleteTorsionFree.bijective_one_sub_smul {E : Type} [CommRing E] [Algebra B E]
-    (hE : IsCompleteTorsionFree E) (W : End B E) :
-    Bijective (1 - (p : B) • W : End B E) := by
-  have : IsAdicComplete (Ideal.span {(p : B)}) E := isAdicComplete_over_base hE.complete
-  exact TauCeti.IsDerivedComplete.of_isAdicComplete.bijective_one_sub_smul
-    (Ideal.mem_span_singleton_self _) W
 
 /-- A criterion for Koszul exactness (`New.Variety.KoszulExact`) of a linear map `i` and an
 endomorphism `g` with `g ∘ i = i`: it suffices that `i` has a left inverse, that `g ∘ S - S` is
