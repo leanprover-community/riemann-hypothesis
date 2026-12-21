@@ -151,6 +151,25 @@ private lemma mem_baseLattice_and_norm_le_of_move_arch (V : Space E n' t) (g : G
     (V.move g).mem_and_norm_le_of_vecAtPoint ξ (V.move (g * (y⁻¹, 1))) ξ
       (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
 
+/-- If every vector of `W'.baseLattice` lies in `W.baseLattice` with at least half its norm at
+`W`, and every short vector of `W.baseLattice` (norm `< 1`) doubles its norm at `W'`, then the
+first minimum of `W'` is at least `min (2 * W.firstMinimum) 2⁻¹`. -/
+private lemma min_le_firstMinimum_of_double_short (W W' : Space E n' t)
+    (h_half : ∀ ξ : n' → E, (ξ ∈ W'.baseLattice → ξ ∈ W.baseLattice) ∧
+      ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖)
+    (h_double : ∀ ξ ∈ W.baseLattice, ‖W.archCoords ξ‖ < 1 →
+      W'.archCoords ξ = (2 : ℂ) • W.archCoords ξ) :
+    min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum := by
+  refine le_firstMinimum_iff.mpr ⟨min_le_of_right_le (by norm_num), fun ξ hξ hξ_ne ↦ ?_⟩
+  obtain ⟨h_lattice, _⟩ := h_half ξ
+  by_cases hξ_short : ‖W.archCoords ξ‖ < 1
+  · -- A short vector has twice its length at `W'`.
+    have h_norm_eq : ‖W'.archCoords ξ‖ = 2 * ‖W.archCoords ξ‖ := by
+      simpa [norm_smul] using congrArg norm (h_double ξ (h_lattice hξ) hξ_short)
+    exact min_le_of_left_le (by linarith [firstMinimum_le (h_lattice hξ) hξ_ne])
+  · -- A long vector keeps at least half its length.
+    exact min_le_of_right_le (by linarith)
+
 /-- One step of reduction: for `g` an adelic point of the unitary group of `V`, there is an
 archimedean point `y` with operator norm at most `2` at every infinite place such that the height of
 `g (y,1)⁻¹` is at most half the height of `g`, or at most `2`. Height is 1/λ, where λ is the first
@@ -165,16 +184,8 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
   have h_half (ξ : n' → E) : (ξ ∈ W'.baseLattice → ξ ∈ W.baseLattice) ∧
       ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ :=
     mem_baseLattice_and_norm_le_of_move_arch V g y_norm ξ
-  have h_min : min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum := by
-    refine le_firstMinimum_iff.mpr ⟨min_le_of_right_le (by norm_num), fun ξ hξ hξ_ne ↦ ?_⟩
-    obtain ⟨h_lattice, _⟩ := h_half ξ
-    by_cases hξ_short : ‖W.archCoords ξ‖ < 1
-    · -- A short vector has twice its length at `g y⁻¹`.
-      have h_norm_eq : ‖W'.archCoords ξ‖ = 2 * ‖W.archCoords ξ‖ := by
-        simpa [norm_smul] using congrArg norm (h_double ξ (h_lattice hξ) hξ_short)
-      exact min_le_of_left_le (by linarith [firstMinimum_le (h_lattice hξ) hξ_ne])
-    · -- A long vector keeps at least half its length.
-      exact min_le_of_right_le (by linarith)
+  have h_min : min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum :=
+    min_le_firstMinimum_of_double_short W W' h_half h_double
   refine ⟨y, y_norm, ?_⟩
   calc V.height (g * (y, 1)⁻¹) = W'.firstMinimum⁻¹ := by simp [height, W']
     _ ≤ (min (2 * W.firstMinimum) 2⁻¹)⁻¹ :=
