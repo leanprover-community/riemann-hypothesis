@@ -838,13 +838,13 @@ lemma averagePart_monomial_eq_zero_of_lt [IsDomain O] [ValuationRing O]
 coefficient in `ψ` of `α = ∏ l, X (j l, i l)` if `τ (i l) = τ (j l)` for all `l`, and `0` otherwise.
 Let `U₊ ⊆ U` be generated under the Schur algebra by the basis tensors `j` with `∑ l, ρ (j l) > t`.
 Let the residue field of `W` be finite with at least `d + k` elements; then `ψ♯` keeps `U₊`, and
-`largeWeightTrace` sends `ψ` to its trace there. Let `O` be a valuation domain, and let the
+`largeWeightTrace` sends `ψ` to its trace there. Let the
 substitutions by a matrix and by its transpose be adjoint for the diagonal form
 `⟨x ^ α, x ^ α⟩ = η α` (`IsAdjointWeight`). Suppose that in all conjugates
 `conjSubst ι a ψ = ψ(ι(a⁻¹) * X * ι(a))`, for `a ∈ GL_k(W)` with `a i j = 0` whenever `τ i ≠ τ j`,
 the monomials `α` of row weight `∑ α (r, s) • ρ r > t` have their coefficients in the ideal `J`.
 Then this trace lies in `J`. -/
-lemma largeWeightTrace_mem [IsDomain O] [ValuationRing O] (h_adj : IsAdjointWeight η)
+lemma largeWeightTrace_mem (h_adj : IsAdjointWeight η)
     {J : Ideal O} {ψ : MvPolynomial (Fin k × Fin k) O}
     (hψ : ∀ a ∈ levi W τ, ∀ α : Fin k × Fin k →₀ ℕ,
       t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α → (conjSubst ι a ψ).coeff α ∈ J) :

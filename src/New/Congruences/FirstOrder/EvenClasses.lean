@@ -150,7 +150,7 @@ lemma four_dvd_cyclotomicChar_sub_one {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Fie
 /-- The Tate twist `cyc^(-e)` with values in a `ℤ_[ℓ]`-algebra `Λ` is trivial on the kernel of the
 `ℓ`-adic cyclotomic character `cyc`. -/
 lemma tateTwist_eq_one_of_cyclotomicChar_eq_one {ℓ : ℕ} [Fact ℓ.Prime] {E Λ : Type} [Field E]
-    [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing Λ] {e : ℕ} [Algebra ℤ_[ℓ] Λ]
+    [EmbeddedNumberField E] [CommRing Λ] {e : ℕ} [Algebra ℤ_[ℓ] Λ]
     {g : Gal(Ω/E)} (hg : cyclotomicChar Ω ℓ g = 1) : tateTwist ℓ E Λ e g = 1 := by
   simp [tateTwist, cyclotomicInv, hg]
 
