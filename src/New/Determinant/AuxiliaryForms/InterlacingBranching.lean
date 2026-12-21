@@ -188,6 +188,78 @@ structure IsBranchingPairing [DecidableEq n'] [DecidableEq n]
         classIntegral stdRatPoints K fun h : Gf E n ↦
           η.val h ⬝ᵥ B.map (↑) *ᵥ φ.val (U.block σ (h, u))
 
+/-- Block-matrix equivariance and exponent bound for `A * b`: `b` turns `diag (g, u)` into `g` and
+a power of `det u`, `A` is invariant under `g`, and the first row of `γ` is bounded by the boxes of
+`κ`. -/
+private lemma isBranchingPairing_mul_equivariant [DecidableEq n'] [DecidableEq n]
+    {κ₀ γ κ₁ : InfinitePlace E → ℕ → ℕ} {e₀ : InfinitePlace E → ℤ}
+    {l : InfinitePlace E → n → ℤ} {σ : n ⊕ Unit ≃ n'}
+    {A : Matrix (WeylIndex n κ') (WeylIndex n κ₀) ℤ}
+    {b : Matrix (WeylIndex n κ₀) (WeylIndex n' κ) ℤ}
+    (hn : card n' = card n + 1) (h_split : γ + κ₁ = κ) (hA : IsDualPairing κ₀ κ' e₀ e' l A)
+    (hb_inv : ∀ (R : Type) [Field R] [CharZero R]
+      (g : InfinitePlace E → GL n R) (s : InfinitePlace E → Rˣ) (x : InfinitePlace E → GL n' R),
+      (∀ τ : InfinitePlace E,
+        (x τ).val = GL.blockScalar (fun _ ↦ σ) (fun τ ↦ (g τ).val) (fun τ ↦ (s τ).val) τ) →
+      b.map (Int.cast : ℤ → R) * weylRep κ e x =
+        (∏ τ : InfinitePlace E, s τ ^ (diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) + e τ)) •
+          (weylRep κ₀ e₀ g * b.map (Int.cast : ℤ → R))) :
+    ∃ N : InfinitePlace E → ℤ,
+      (∀ (S R : Type) [CommRing S] [StarRing S] [Field R] [CharZero R]
+          (f : InfinitePlace E → S →+* R) (g : U (1 : Matrix n n S))
+          (u : U (1 : Matrix Unit Unit S))
+          (v' : WeylIndex n κ' → R) (v : WeylIndex n' κ → R),
+        weylRep κ' e' (fun τ : InfinitePlace E ↦ g.val.map (f τ)) *ᵥ v' ⬝ᵥ
+            (A * b).map (↑) *ᵥ
+              weylRep κ e (fun τ : InfinitePlace E ↦ (U.block σ (g, u)).val.map (f τ)) *ᵥ v =
+          (∏ τ : InfinitePlace E, (u.val.map (f τ)).det ^ N τ : Rˣ) *
+            v' ⬝ᵥ (A * b).map (↑) *ᵥ v) ∧
+      ∀ τ : InfinitePlace E, (N τ).natAbs ≤ boxes κ (Fintype.card n') + (e τ).natAbs := by
+  let N (τ : InfinitePlace E) : ℤ := diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) + e τ
+  refine ⟨N, ?_, fun τ ↦ ?_⟩
+  · -- `b` turns `diag (g, u)` into `g` and a power of `u`; then `A` is invariant under `g`.
+    intro S R _ _ _ _ f g u v' v
+    have h_block : b.map (↑) *ᵥ weylRep κ e (fun τ ↦ (U.block σ (g, u)).val.map (f τ)) *ᵥ v =
+        (∏ τ, (u.val.map (f τ)).det ^ N τ : Rˣ) •
+          weylRep κ₀ e₀ (fun τ ↦ g.val.map (f τ)) *ᵥ b.map (↑) *ᵥ v := by
+      rw [mulVec_mulVec v, hb_inv R (fun τ ↦ g.val.map (f τ)) (fun τ ↦ (u.val.map (f τ)).det) _
+        (by simp [← ext_iff, GL.blockScalar, reindex_equiv σ]), smul_mulVec, ← mulVec_mulVec]
+    rw [map_intCast_mul_mulVec, map_intCast_mul_mulVec, h_block, mulVec_smul, dotProduct_smul,
+      hA.invariant, Units.smul_def, smul_eq_mul]
+  · -- The first row of `γ` is at most the first row of `κ`, which is one term of `boxes`.
+    have h_row : diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) ≤
+        diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) := by
+      simp [← h_split, diagramWeight_add]
+    have h_term : diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) ≤ boxes κ (card n') := by
+      grw [← FitsRanks.refl.sum_diagramWeight_eq_boxes,
+        ← single_le_sum (by simp) (mem_univ (τ, ⟨0, by omega⟩))]
+    grw [Int.natAbs_add_le, Int.natAbs_natCast, h_row, h_term]
+
+/-- Gram-norm bound for the composite pairing `A * b`, combining Cauchy–Schwarz for the duality
+pairing `A` with the operator-norm bound `hb_norm` for the branching matrix `b`. -/
+private lemma isBranchingPairing_mul_norm_le [DecidableEq n]
+    {κ₀ : InfinitePlace E → ℕ → ℕ} {e₀ : InfinitePlace E → ℤ} {l : InfinitePlace E → n → ℤ}
+    {A : Matrix (WeylIndex n κ') (WeylIndex n κ₀) ℤ}
+    {b : Matrix (WeylIndex n κ₀) (WeylIndex n' κ) ℤ}
+    (h_boxes : boxes κ₀ (card n) ≤ boxes κ (card n')) (hA : IsDualPairing κ₀ κ' e₀ e' l A)
+    (hb_norm : ∀ L : ℕ, ∑ τ : InfinitePlace E, ∑ h ∈ Ico 0 (rankAt (fun _ ↦ n) τ), h * κ₀ τ h ≤ L →
+      ∀ ξ : WeylIndex n' κ → ℂ,
+        weylNormSq (b.map (Int.cast : ℤ → ℂ) *ᵥ ξ) ≤ ((L ^ L) ^ 3) ^ 2 * weylNormSq ξ)
+    {M : ℕ} (hM : boxes κ (Fintype.card n') ≤ M)
+    (v' : WeylIndex n κ' → ℂ) (v : WeylIndex n' κ → ℂ) :
+    ‖v' ⬝ᵥ (A * b).map (↑) *ᵥ v‖ ≤ ((M ^ M) ^ 3 : ℕ) * √(New.weylNormSq v') * √(New.weylNormSq v) :=
+  calc ‖v' ⬝ᵥ (A * b).map (↑) *ᵥ v‖
+      ≤ √(weylNormSq v' * weylNormSq (b.map (↑) *ᵥ v)) := by
+        simpa only [map_intCast_mul_mulVec] using
+          norm_dotProduct_mulVec_le_of_isDualPairing hA v' (b.map (↑) *ᵥ v)
+    _ ≤ √(weylNormSq v' * (((M ^ M) ^ 3) ^ 2 * weylNormSq v)) := by
+        grw [hb_norm M (by simpa using h_boxes.trans hM) v]
+        simp
+    _ = _ := by
+        rw [sqrt_mul (weylNormSq_nonneg _), sqrt_mul (sq_nonneg _), sqrt_sq (by positivity)]
+        push_cast
+        ring
+
 /-- A duality pairing `A` between `(κ₀, e₀)` and `(κ', e')`, composed with an integer branching
 matrix `b` from `(κ, e)` to `(κ₀, e₀)`, is a branching pairing `A * b` for the definite groups. Each
 property comes from one property of `b` together with `A`: `b` turns `diag (g, u)` into `g` and a
@@ -215,42 +287,14 @@ private lemma isBranchingPairing_mul [DecidableEq n'] [DecidableEq n]
         weylNormSq (b.map (Int.cast : ℤ → ℂ) *ᵥ ξ) ≤ ((L ^ L) ^ 3) ^ 2 * weylNormSq ξ)
     (hb_uniq : SpansBranchingMaps (fun _ ↦ σ) e₀ e (b.map (Int.cast : ℤ → ℂ))) :
     IsBranchingPairing hσ e e' l l' (A * b) := by
-  let N (τ : InfinitePlace E) : ℤ := diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) + e τ
-  refine ⟨⟨N, ?_, fun τ ↦ ?_⟩, fun M hM v' v ↦ ?_, fun g ↦ ?_⟩
-  · -- `b` turns `diag (g, u)` into `g` and a power of `u`; then `A` is invariant under `g`.
-    intro S R _ _ _ _ f g u v' v
-    have h_block : b.map (↑) *ᵥ weylRep κ e (fun τ ↦ (U.block σ (g, u)).val.map (f τ)) *ᵥ v =
-        (∏ τ, (u.val.map (f τ)).det ^ N τ : Rˣ) •
-          weylRep κ₀ e₀ (fun τ ↦ g.val.map (f τ)) *ᵥ b.map (↑) *ᵥ v := by
-      rw [mulVec_mulVec v, hb_inv R (fun τ ↦ g.val.map (f τ)) (fun τ ↦ (u.val.map (f τ)).det) _
-        (by simp [← ext_iff, GL.blockScalar, reindex_equiv σ]), smul_mulVec, ← mulVec_mulVec]
-    rw [map_intCast_mul_mulVec, map_intCast_mul_mulVec, h_block, mulVec_smul, dotProduct_smul,
-      hA.invariant, Units.smul_def, smul_eq_mul]
-  · -- The first row of `γ` is at most the first row of `κ`, which is one term of `boxes`.
-    have h_row : diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) ≤
-        diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) := by
-      simp [← h_split, diagramWeight_add]
-    have h_term : diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) ≤ boxes κ (card n') := by
-      grw [← FitsRanks.refl.sum_diagramWeight_eq_boxes,
-        ← single_le_sum (by simp) (mem_univ (τ, ⟨0, by omega⟩))]
-    grw [Int.natAbs_add_le, Int.natAbs_natCast, h_row, h_term]
-  · calc ‖v' ⬝ᵥ (A * b).map (↑) *ᵥ v‖
-        ≤ √(weylNormSq v' * weylNormSq (b.map (↑) *ᵥ v)) := by
-          simpa only [map_intCast_mul_mulVec] using
-            norm_dotProduct_mulVec_le_of_isDualPairing hA v' (b.map (↑) *ᵥ v)
-      _ ≤ √(weylNormSq v' * (((M ^ M) ^ 3) ^ 2 * weylNormSq v)) := by
-          grw [hb_norm M (by simpa using h_boxes.trans hM) v]
-          simp
-      _ = _ := by simp [field, sqrt_sq_eq_abs]
-  · -- Right translation by `(g, 1)` only changes the linear form that is integrated. By
-    -- multiplicity one, the integral over the real points is a multiple of the pairing.
-    obtain ⟨c, hc⟩ := integral_algFormCoeff_blockEmb (stdSpace E n) (by simp) hb_uniq
-      (gramForm (highestVector κ l') ∘ₗ conjWeylRep κ e g⁻¹) (highestVector κ₀ l)
-    refine ⟨c, fun V _ η φ u K _ ↦ ?_⟩
-    obtain rfl : V = stdSpace E n := IsStd.eq_stdSpace V
-    -- By definition `G.blockEmb` is `G.sum` followed by `G.reindex`; its finite part is `U.block`.
-    simpa [algFormCoeff, map_intCast_mul_mulVec] using!
-      hc φ (ofAlgForm (-l) 1 η) u _ K (isAutomorphic_algFormCoeff η) (hA.ofAlgForm_eq_bilin 1 η)
+  refine ⟨isBranchingPairing_mul_equivariant hn h_split hA hb_inv,
+    fun _ hM ↦ isBranchingPairing_mul_norm_le h_boxes hA hb_norm hM, fun g ↦ ?_⟩
+  obtain ⟨c, hc⟩ := integral_algFormCoeff_blockEmb (stdSpace E n) (by simp) hb_uniq
+    (gramForm (highestVector κ l') ∘ₗ conjWeylRep κ e g⁻¹) (highestVector κ₀ l)
+  refine ⟨c, fun V _ η φ u K _ ↦ ?_⟩
+  obtain rfl : V = stdSpace E n := IsStd.eq_stdSpace V
+  simpa [algFormCoeff, map_intCast_mul_mulVec] using!
+    hc φ (ofAlgForm (-l) 1 η) u _ K (isAutomorphic_algFormCoeff η) (hA.ofAlgForm_eq_bilin 1 η)
 
 /-- Let `(κ, e)` be a weight of `GL n'`, `#n' = #n + 1` by the bijection `σ`, with doubled
 Harish-Chandra parameter `l'`. Let `(κ', e')` be a weight of the smaller group `GL n` with doubled
