@@ -181,12 +181,9 @@ lemma norm_piPrime_mul_coeff_negLogTheta_le_one {n : ℕ}
       exact C.sqrt_mul_coeff_two_negLogTheta_mem_valRingCp
     exact (mul_le_mul_of_nonneg_right norm_piPrime_le_norm_sqrt_neg (norm_nonneg _)).trans h_sqrt
   | k + 3 =>
-    calc ‖ιₚ (piPrime d p)‖ * ‖coeff (k + 3) C.negLogTheta‖
-        ≤ ‖((k + 1 + 2 : ℕ) : ℂ_[p]) * (k + 1 + 1 : ℕ)‖ * ‖coeff (k + 3) C.negLogTheta‖ :=
-          mul_le_mul_of_nonneg_right (norm_piPrime_le_norm_mul_succ hn) (norm_nonneg _)
-      _ = ‖coeff (k + 1) (taylorVia ιₚ C.translatedX)‖ := by
-        rw [← norm_mul, C.coeff_succ_taylorVia_translatedX]
-      _ ≤ 1 := C.norm_coeff_le_one_of_lt C.taylorVia_translatedX_mem_integralSeriesRing (by omega)
+    refine (mul_le_mul_of_nonneg_right (norm_piPrime_le_norm_mul_succ hn) (norm_nonneg _)).trans ?_
+    rw [← norm_mul, ← C.coeff_succ_taylorVia_translatedX k]
+    exact C.norm_coeff_le_one_of_lt C.taylorVia_translatedX_mem_integralSeriesRing (by omega)
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split in `ℚ(√-d)`. For `n < q_p`
 the `n`-th coefficient `(q_p - π_p ^ n) g_n` of `q_p g(z) - g(π_p z)` has norm at most `|π_p|`. -/
