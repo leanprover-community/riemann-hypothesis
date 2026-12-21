@@ -15,7 +15,7 @@ public import Lib.Speed
 # Characters of finite groups: averages, virtual characters and central projections
 
 This file sets up the character theory of a finite group `G` that is used for the characters of
-`GL n` over a finite field. From Wedderburn's theorem it derives criteria for irreducibility.
+`GL n` over a finite field.
 
 ## Main definitions and results
 
@@ -25,11 +25,9 @@ This file sets up the character theory of a finite group `G` that is used for th
 * `New.IsCentralProj`: central idempotents e of the group algebra ℂ[H] of any group H. Their
   coefficients are class functions; 1 − e, the image of e under a ring endomorphism of ℂ and tensor
   products are again central idempotents.
-* `New.IsClassFunction.isIrreducibleChar_of_classInner_eq_intCast`,
-  `New.IsClassFunction.mem_virtualChars`, `New.IsClassFunction.exists_eq_mul_groupAlgElem_mul`:
-  criteria for a class function `f` to be an irreducible character, for `f` to be a combination of
-  characters with coefficients in a given semiring, and for an element of `ℂ[G]` to be recovered
-  from its product with `New.groupAlgElem f`.
+* `New.IsClassFunction.mem_virtualChars`, `New.IsClassFunction.exists_eq_mul_groupAlgElem_mul`:
+  criteria for a class function `f` to be a combination of characters with coefficients in a given
+  semiring and for an element of `ℂ[G]` to be recovered from its product with `New.groupAlgElem f`.
 * `New.IsCentralProj.isChar_card_mul_coeff`, `New.IsCentralProj.norm_coeff_le_one`: for a central
   idempotent `e` of `ℂ[G]`, the function `g ↦ |G| · e(g)` is a character, and the coefficients of
   `e` have norm at most `1`.
@@ -78,8 +76,7 @@ def IsChar : Prop := ∃ V : FDRep ℂ G, V.character = f
 abbrev IsClassFunction : Prop := ∀ g x : G, f (x * g * x⁻¹) = f g
 
 /-- The function `f` is an irreducible character: the character of a simple finite-dimensional
-complex representation of `G`. `New.IsClassFunction.isIrreducibleChar_of_classInner_eq_intCast`
-gives a criterion. -/
+complex representation of `G`. -/
 def IsIrreducibleChar : Prop := ∃ V : FDRep ℂ G, CategoryTheory.Simple V ∧ V.character = f
 
 end New
@@ -228,12 +225,6 @@ lemma IsChar.isClassFunction (hχ : IsChar χ) : IsClassFunction χ := by
 
 lemma IsIrreducibleChar.isChar (hχ : IsIrreducibleChar χ) : IsChar χ :=
   hχ.imp fun _ h ↦ h.2
-
-/-- The value of an irreducible character at the identity has positive real part. -/
-lemma IsIrreducibleChar.re_apply_one_pos (hχ : IsIrreducibleChar χ) : 0 < (χ 1).re := by
-  obtain ⟨V, hV, rfl⟩ := hχ
-  have : Nontrivial V := (FDRep.isIrreducible_of_simple V).nontrivial
-  simpa [FDRep.char_one] using (Module.finrank_pos (R := ℂ) (M := V))
 
 variable [Finite G]
 
@@ -390,7 +381,7 @@ namespace IsCentralProj
 open scoped Classical in
 lemma one_sub (h : IsCentralProj e) : IsCentralProj (1 - e) :=
   ⟨h.isIdempotentElem.one_sub, fun g x ↦ by
-    simp [h.isClassFunction g x, eq_comm, one_def, single_apply]⟩
+    simp [h.isClassFunction g x, one_def, single_apply]⟩
 
 /-- Applying a ring endomorphism `σ` of `ℂ` to the coefficients of a central idempotent `e` of
 `ℂ[H]` (`H` any group) gives a central idempotent. -/
@@ -406,9 +397,8 @@ end IsCentralProj
 end CentralProjections
 
 /-!
-## Irreducibility criteria and expansion of class functions
+## Expansion of class functions and orthogonality
 
-* `New.classInner_eq_sum_of_eq_sum`: Parseval's identity for the expansion of a class function.
 * `New.IsChar.asAlgebraHom_groupAlgElem_eq_zero_iff`: `∑ g, conj (χ g) • g` acts as zero in `ρ` iff
   `χ` is orthogonal to the character of `ρ`. `New.IsChar.asAlgebraHom_groupAlgElem_eq_zero` is a
   sufficient condition for `∑ g, χ (i g * s) • g` to act as zero, `i` a group homomorphism.
@@ -423,80 +413,6 @@ attribute [local instance low] Fintype.ofFinite
 variable {G H V : Type*} [Group G] [Finite G] [Group H] {χ f : G → ℂ}
   [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ G V}
   (Z : Type*) [CommSemiring Z] [Algebra Z ℂ]
-
-omit [Group G] in
-/-- Parseval's identity: if `φ = ∑ i, ⟨χ i, φ⟩ • χ i` for the inner product `New.classInner`, then
-`⟨φ, f⟩ = ∑ i, conj ⟨χ i, φ⟩ * ⟨χ i, f⟩`. -/
-lemma classInner_eq_sum_of_eq_sum {ι : Type*} [Fintype ι] {χ : ι → G → ℂ} {φ : G → ℂ}
-    (hφ : φ = ∑ i : ι, classInner (χ i) φ • χ i) (f : G → ℂ) :
-    classInner φ f = ∑ i : ι, conj (classInner (χ i) φ) * classInner (χ i) f := by
-  conv_lhs => rw [hφ, classInner]
-  simp [sum_mul, finMean_sum, mul_assoc, finMean_const_mul, ← classInner.eq_1]
-
-/-- Suppose `f = ∑ j, ⟨χ j, f⟩ • χ j` has norm `⟨f, f⟩ = 1` and `0 ≤ re (f 1)`. If the coefficient
-`⟨χ i, f⟩` is a nonzero integer and `0 < re (χ i 1)`, then `f = χ i`. -/
-lemma eq_of_eq_sum_of_classInner_eq_intCast {ι : Type*} [Fintype ι] {χ : ι → G → ℂ} {i : ι}
-    {m : ℤ} (hf : f = ∑ j : ι, classInner (χ j) f • χ j) (h_norm : classInner f f = 1)
-    (hf_one : 0 ≤ (f 1).re) (hχ_one : 0 < (χ i 1).re) (hm : classInner (χ i) f = m)
-    (hm_ne : m ≠ 0) : f = χ i := by
-  -- The squared norms of the coefficients add up to `1`, so all others vanish and `m = ±1`.
-  have hm_sq : (1 : ℝ) ≤ ‖classInner (χ i) f‖ ^ 2 := by
-    simpa [hm] using mod_cast Int.one_le_abs hm_ne
-  have h_sum : ∑ j : ι, ‖classInner (χ j) f‖ ^ 2 = 1 := by
-    apply Complex.ofReal_injective
-    simpa [classInner_eq_sum_of_eq_sum hf f, Complex.conj_mul'] using h_norm
-  have h_other (j : ι) (hj : j ≠ i) : classInner (χ j) f = 0 := by
-    by_contra h_ne
-    have h_lt : ‖classInner (χ i) f‖ ^ 2 < ∑ k : ι, ‖classInner (χ k) f‖ ^ 2 :=
-      single_lt_sum (f := fun k ↦ ‖classInner (χ k) f‖ ^ 2) hj (mem_univ i) (mem_univ j)
-        (by positivity) (by simp)
-    linarith
-  have hf_eq : f = (m : ℂ) • χ i := by
-    simpa +contextual [sum_eq_single i, h_other, hm] using hf
-  obtain rfl | hm_neg : m = 1 ∨ (m : ℝ) = -1 := by
-    simpa +contextual [sum_eq_single i, h_other, hm] using h_sum
-  · simpa using hf_eq
-  · have h_re : (f 1).re = -(χ i 1).re := by simp [hf_eq, hm_neg]
-    linarith
-
-/-- For a finite group `G`, a simple finite-dimensional complex representation `W` of `G`, and
-a class function `φ : G → ℂ` (`IsClassFunction φ`), there is a scalar `c : ℂ` such that
-`∑ x : G, conj (W.character x) * φ (x * y) = c * W.character y` for every `y : G`. -/
-private lemma exists_sum_conj_character_mul_eq_mul (W : FDRep ℂ G)
-    [CategoryTheory.Simple W] {φ : G → ℂ} (hφ : IsClassFunction φ) :
-    ∃ c : ℂ, ∀ y : G, ∑ x : G, conj (W.character x) * φ (x * y) = c * W.character y := by
-  classical
-  have := FDRep.isIrreducible_of_simple W
-  have hφ_inv : IsClassFunction (fun t : G ↦ φ t⁻¹) := fun g x ↦ by
-    simpa [mul_assoc] using hφ g⁻¹ x
-  let z : Subalgebra.center ℂ ℂ[G] :=
-    ⟨groupAlgElem fun t ↦ φ t⁻¹, Subalgebra.mem_center_iff.2 hφ_inv.commute⟩
-  refine ⟨TauCeti.Representation.centralCharacter W.ρ z, fun y ↦ ?_⟩
-  calc ∑ x : G, conj (W.character x) * φ (x * y)
-      = LinearMap.trace ℂ _ (asAlgebraHom W.ρ (z.val * single y 1)) := by
-        rw [asAlgebraHom_eq_sum, map_sum]
-        refine Fintype.sum_equiv (Equiv.inv G) _ _ fun x ↦ ?_
-        have h_swap : φ (y * x) = φ (x * y) := hφ.apply_mul_comm y x
-        rw [W.conj_char]
-        simp [z, h_swap, FDRep.character, mul_comm]
-    _ = TauCeti.Representation.centralCharacter W.ρ z * W.character y := by
-        rw [map_mul, TauCeti.Representation.asAlgebraHom_center]
-        simp [FDRep.character, Module.End.mul_eq_comp]
-
-/-- A class function `φ` acts by a scalar in an irreducible representation; on characters this
-reads `χ 1 * mean (conj χ · φ (· * y)) = ⟨χ, φ⟩ * χ y`. -/
-lemma IsIrreducibleChar.mul_classInner_translate (hχ : IsIrreducibleChar χ) {φ : G → ℂ}
-    (hφ : IsClassFunction φ) (y : G) :
-    χ 1 * finMean (fun t ↦ conj (χ t) * φ (t * y)) = classInner χ φ * χ y := by
-  classical
-  obtain ⟨V, hV, rfl⟩ := hχ
-  obtain ⟨c, h_translate⟩ : ∃ c : ℂ, ∀ y : G,
-      ∑ x : G, conj (V.character x) * φ (x * y) = c * V.character y :=
-    exists_sum_conj_character_mul_eq_mul V hφ
-  have h_one := h_translate 1
-  simp only [mul_one] at h_one
-  rw [classInner, finMean_eq, finMean_eq, h_translate y, h_one]
-  ring
 
 /-- A finite family `χ i` of irreducible characters of a finite group `G` in which every class
 function expands. The brackets `⟨ , ⟩` denote the inner product `New.classInner`. -/
@@ -533,29 +449,6 @@ lemma exists_isExpansionFamily : ∃ (n : ℕ) (χ : Fin n → G → ℂ), IsExp
         (ρ C).character g :=
     Fintype.sum_equiv e.symm _ _ fun i ↦ by simp [h_pair i, χ]
   simpa [Φ, Finset.sum_apply] using hexp.trans hsum.symm
-
-/-- Let `f` and `I` be class functions on a finite group `G` with `⟨I, f⟩ ≠ 0`, `⟨f, f⟩ = 1` and
-`0 ≤ re (f 1)`, where `⟨ , ⟩` is the inner product `New.classInner`. Suppose `⟨χ, f⟩` is an integer
-for every character `χ` with `⟨χ, I⟩ ≠ 0` and `χ 1 * ⟨χ, I (· * y)⟩ = ⟨χ, I⟩ * χ y` for all `y`.
-Then `f` is an irreducible character. -/
-lemma IsClassFunction.isIrreducibleChar_of_classInner_eq_intCast {I : G → ℂ}
-    (hf : IsClassFunction f) (hI : IsClassFunction I) (h_inner_ne : classInner I f ≠ 0)
-    (h_norm : classInner f f = 1) (h_re : 0 ≤ (f 1).re)
-    (h_int : ∀ χ : G → ℂ, IsChar χ → classInner χ I ≠ 0 →
-      (∀ y : G, χ 1 * classInner χ (fun x : G ↦ I (x * y)) = classInner χ I * χ y) →
-      ∃ m : ℤ, classInner χ f = m) :
-    IsIrreducibleChar f := by
-  -- Expand in irreducible characters `χ i`. Some `χ i` is orthogonal to neither `I` nor `f`; its
-  -- coefficient in `f` is a nonzero integer `m`, which forces `f = χ i`.
-  obtain ⟨n, χ, hχ⟩ := exists_isExpansionFamily G
-  rw [classInner_eq_sum_of_eq_sum (hχ.eq_sum hI)] at h_inner_ne
-  obtain ⟨i, -, hi⟩ := exists_ne_zero_of_sum_ne_zero h_inner_ne
-  obtain ⟨hI_ne, hf_ne⟩ : classInner (χ i) I ≠ 0 ∧ classInner (χ i) f ≠ 0 := by simpa using hi
-  have hχ_irr := hχ.isIrreducibleChar i
-  obtain ⟨m, hm⟩ := h_int (χ i) hχ_irr.isChar hI_ne (hχ_irr.mul_classInner_translate hI)
-  obtain rfl : f = χ i := eq_of_eq_sum_of_classInner_eq_intCast (hχ.eq_sum hf) h_norm h_re
-    hχ_irr.re_apply_one_pos hm (by simpa [hm] using hf_ne)
-  exact hχ_irr
 
 variable {Z} in
 /-- Let `f` be a class function on a finite group `G`. If the inner product of every character with
