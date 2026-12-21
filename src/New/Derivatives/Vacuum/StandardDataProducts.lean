@@ -253,7 +253,7 @@ variable {P : Parameters} {s : ℕ} {n : Type} {p : ℕ} [Fact p.Prime] [Fintype
 /-- A vector of `𝒮 V` is evaluated as its theta function, here at `finVec (x i)`. If
 `∑ c i * V.vacElem (finVec (x i)) = M ≠ 0`, then `intVacuum V` is the sum of the `(M⁻¹ * intVacuum V
 (finVec (x i))) • c i • V.vacElem`. -/
-lemma intVacuum_eq_sum_smul_vacElem {V : Space (E P s) n ε} {Y : Type} [Fintype Y]
+lemma intVacuum_eq_sum_smul_vacElem {V : Space (E P s) n ε} {Y : Type*} [Fintype Y]
     {c : Y → ℂ} {x : Y → n → 𝔸f (P.E s)} {M : ℂ} (hM : M ≠ 0)
     (h_sum : ∑ i : Y, c i * V.vacElem (finVec (x i)) = M) :
     intVacuum V = ∑ i : Y, (M⁻¹ * intVacuum V (finVec (x i))) • c i • V.vacElem := by
