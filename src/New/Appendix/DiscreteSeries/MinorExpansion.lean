@@ -42,12 +42,6 @@ variable {n : Type} [Fintype n] [DecidableEq n] {P k : Matrix n n ℂ} {p : n �
 
 /-! ### The size of one minor -/
 
-/-- The entry `(i, j)` of the commutator of `X` with the diagonal projection to the indices
-satisfying `p` has the norm of `X i j` if exactly one of `p i`, `p j` holds, else it is `0`. -/
-lemma norm_lie_coordProj_apply (X : Matrix n n ℂ) (i j : n) :
-    ‖⁅coordProj p, X⁆ i j‖ = if p i ↔ p j then 0 else ‖X i j‖ := by
-  by_cases hi : p i <;> by_cases hj : p j <;> simp [coordProj, Ring.lie_def, hi, hj]
-
 variable (p)
 
 /-- Size of one minor: let `k` be a unitary matrix, `S` the set of indices satisfying `p`, and
