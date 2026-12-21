@@ -3,7 +3,6 @@ module
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 public import Mathlib.Analysis.Meromorphic.Basic
-public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
@@ -104,22 +103,6 @@ lemma isPolar_of_tendsto {r Φ : ℂ → ℂ} (hΦ : MeromorphicOn Φ {s | 0 < s
     have h_one : meromorphicOrderAt Φ ρ = (-1 : ℤ) := (h_cover.le_of_lt h_neg).antisymm h_order
     exact TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one h_one
   · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hΦ ρ hρ) (not_lt.1 h_neg)
-
-/-- If the summands indexed by the characters modulo `q` have norm at most `C`, then subtracting
-`1` from their sum and dividing by `q.totient` gives norm at most `C + 1`. -/
-lemma norm_sum_dirichletCharacter_sub_one_div_totient_le {q : ℕ} [NeZero q]
-    {f : DirichletCharacter ℂ q → ℂ} {C : ℝ} (hf : ∀ χ, ‖f χ‖ ≤ C) :
-    ‖((∑ χ, f χ) - 1) / (q.totient : ℂ)‖ ≤ C + 1 := by
-  have h_card : Fintype.card (DirichletCharacter ℂ q) = q.totient := by
-    rw [← Nat.card_eq_fintype_card, DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity]
-  have h_mean : ‖(∑ χ, f χ) / (q.totient : ℂ)‖ ≤ C := by
-    rw [← h_card, ← Fintype.expect_eq_sum_div_card]
-    exact (RCLike.norm_expect_le (K := ℂ)).trans
-      (Finset.expect_le ⟨1, Finset.mem_univ _⟩ fun χ _ ↦ hf χ)
-  have hφ : (1 : ℝ) ≤ q.totient := mod_cast Nat.totient_pos.2 (NeZero.pos q)
-  rw [sub_div]
-  refine norm_sub_le_of_le h_mean ?_
-  simpa only [norm_div, norm_one, Complex.norm_natCast] using div_le_self zero_le_one hφ
 
 /-! ### The logarithmic derivative of a Dirichlet L-function -/
 
