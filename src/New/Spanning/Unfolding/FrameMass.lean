@@ -187,6 +187,28 @@ lemma prod_frameMass_mul_le :
   rw [D.prod_frameMass_eq_mul_prod]
   linear_combination ((D.N : ℝ) ^ D.k) ^ D.f * D.prod_unitSphereMass_mul_mass_le
 
+/-- Tau Ceti's unitary group volume `TauCeti.unitaryGroupVolume n` agrees with `volU n` for every
+rank `n`. -/
+private lemma unitaryGroupVolume_eq_volU (n : ℕ) : TauCeti.unitaryGroupVolume n = volU n := by
+  induction n with
+  | zero => simp [volU]
+  | succ n ih =>
+    rw [TauCeti.unitaryGroupVolume_succ, ih, volU, volU, prod_range_succ, sphereDensity]
+    simp
+
+/-- Reindexes `D.frameMass v` from `Ico D.k D.r` to `range (2 * D.ϱ + 1)` in the form expected by
+`TauCeti.prod_frameMass_mul_openCellConstant`. -/
+private lemma frameMass_eq_prod_range (v : D.Φ) :
+    D.frameMass v = (D.N : ℝ) ^ D.k * ∏ j ∈ range (2 * D.ϱ + 1),
+      (2 * π) ^ (D.k + j + 1) / (D.k + j).factorial /
+        v (P.deltaE D.towerExp).val ^ ((↑(D.k + j) : ℝ) + 1 / 2) := by
+  rw [frameMass, D.r_eq_k_add_two_mul_varrho_add_one, prod_Ico_eq_prod_range, add_tsub_cancel_left]
+  refine congrArg _ (prod_congr rfl fun j _ ↦ ?_)
+  rw [unitSphereMass, Nat.add_sub_cancel, ← div_div, div_right_comm]
+  congr 2
+  push_cast
+  ring
+
 /-- The product of the `fr_v = N ^ k sph_{k+1} ⋯ sph_r` over the `f` infinite places `v` of `E`
 satisfies `(∏ fr_v) c_G ^ f |disc E| ^ (ϱ / 2) = c_S N ^ (2 k f) vol(Ô) ^ (ϱ + 1 + 2 ϱ (ϱ + k))`. -/
 lemma prod_frameMass_mul_openCellConst_eq :
@@ -196,27 +218,12 @@ lemma prod_frameMass_mul_openCellConst_eq :
         volÔ D.E ^ (D.ϱ + 1 + 2 * (D.ϱ * (D.ϱ + D.k))) := by
   have htc := TauCeti.prod_frameMass_mul_openCellConstant
     (P.differentIdeal_eq_span_deltaE (s := D.towerExp)) D.k D.ϱ (D.N : ℝ)
-  have hvolU (n : ℕ) : TauCeti.unitaryGroupVolume n = volU n := by
-    induction n with
-    | zero => simp [volU]
-    | succ n ih =>
-      rw [TauCeti.unitaryGroupVolume_succ, ih, volU, volU, prod_range_succ, sphereDensity]
-      simp
-  have hframe (v : D.Φ) : D.frameMass v = (D.N : ℝ) ^ D.k * ∏ j ∈ range (2 * D.ϱ + 1),
-      (2 * π) ^ (D.k + j + 1) / (D.k + j).factorial /
-        v (P.deltaE D.towerExp).val ^ ((↑(D.k + j) : ℝ) + 1 / 2) := by
-    rw [frameMass, D.r_eq_k_add_two_mul_varrho_add_one, prod_Ico_eq_prod_range,
-      add_tsub_cancel_left]
-    refine congrArg _ (prod_congr rfl fun j _ ↦ ?_)
-    rw [unitSphereMass, Nat.add_sub_cancel, ← div_div, div_right_comm]
-    congr 2
-    push_cast
-    ring
   have hcell : D.shape.openCellConst =
       TauCeti.unitaryGroupVolume D.k / TauCeti.unitaryGroupVolume (D.k + (2 * D.ϱ + 1)) *
         (2 * (π ^ D.k / (D.k - 1).factorial)) := by
-    rw [hvolU, hvolU, ← D.r_eq_k_add_two_mul_varrho_add_one, openCellConst, Shape.k, Shape.r,
-      card_X₀, card_rowIndex, sphereDensity, one_pow, mul_one, mul_div_assoc]
+    rw [unitaryGroupVolume_eq_volU, unitaryGroupVolume_eq_volU,
+      ← D.r_eq_k_add_two_mul_varrho_add_one, openCellConst, Shape.k, Shape.r, card_X₀,
+      card_rowIndex, sphereDensity, one_pow, mul_one, mul_div_assoc]
   have hdisc_nonneg : (0 : ℝ) ≤ |(NumberField.discr D.E : ℝ)| := abs_nonneg _
   have hdisc_ϱ : (√√|(NumberField.discr D.E : ℝ)| ^ D.ϱ) ^ 2 =
       |(NumberField.discr D.E : ℝ)| ^ ((D.ϱ : ℝ) / 2) := by
@@ -238,7 +245,7 @@ lemma prod_frameMass_mul_openCellConst_eq :
         (D.shape.openCellConst ^ D.f * (√√|NumberField.discr D.E| ^ D.ϱ) ^ 2) =
       (∏ v : D.Φ, D.frameMass v) * D.shape.openCellConst ^ D.f *
         (√√|NumberField.discr D.E| ^ D.ϱ) ^ 2 by ring]
-  simp_rw [hframe, hcell, hdisc_ϱ]
+  simp_rw [D.frameMass_eq_prod_range, hcell, hdisc_ϱ]
   rw [htc, siegelConst, Shape.k, card_X₀, show D.filling.N = D.N from rfl, hdisc_quarter,
     show Fintype.card (InfinitePlace (P.E D.towerExp)) = D.f from rfl,
     show Core.numInfPlaces D.E = D.f from rfl, ← hvolÔ, ← hpow, pow_add, pow_mul, div_pow, div_pow,
