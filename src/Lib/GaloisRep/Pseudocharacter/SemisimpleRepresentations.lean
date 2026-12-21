@@ -1,8 +1,6 @@
 module
 
 import Mathlib.Algebra.Algebra.Subalgebra.Matrix
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RepresentationTheory.Semisimple
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -13,6 +11,9 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Algebra.Matrix.Pi
+import TauCeti.LinearAlgebra.Matrix.PiRetract
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Character.OfGL
 public import TauCeti.RepresentationTheory.Character.Twist
@@ -120,25 +121,8 @@ lemma sum_piMatrixUnit : ∑ i : Fin m, ∑ a : Fin (d i), (piMatrixUnit i a a :
 omit [DecidableEq n] [DecidableEq N] in
 /-- If `A'` has rank at most that of `A`, then `A' = U' * A * U` for some matrices `U`, `U'`. -/
 lemma exists_mul_mul_eq_of_rank_le {A : Matrix N N k} {A' : Matrix n n k} (h : A'.rank ≤ A.rank) :
-    ∃ (U : Matrix N n k) (U' : Matrix n N k), U' * A * U = A' := by
-  classical
-  -- The range of `A'` embeds by some `J` in the range of `A`. A lift of `J` through `A` gives `U`,
-  -- and a left inverse of `J` gives `U'`.
-  let R : Submodule k (N → k) := range A.mulVecLin
-  let R' : Submodule k (n → k) := range A'.mulVecLin
-  obtain ⟨J, J_inj⟩ : ∃ J : R' →ₗ[k] R, Function.Injective J :=
-    finrank_le_iff_exists_linearMap.1 (by simpa only [R, R', finrank_range_mulVecLin] using h)
-  obtain ⟨lift, h_lift⟩ : ∃ lift : R' →ₗ[k] N → k, A.mulVecLin.rangeRestrict ∘ₗ lift = J :=
-    Module.projective_lifting_property _ J A.mulVecLin.surjective_rangeRestrict
-  obtain ⟨L, hL⟩ : ∃ L : (N → k) →ₗ[k] R', L ∘ₗ R.subtype ∘ₗ J = .id :=
-    (R.subtype ∘ₗ J).exists_leftInverse_of_injective
-      (ker_eq_bot.2 (R.injective_subtype.comp J_inj))
-  have left_inv (y : R') : L (A *ᵥ lift y) = y := by
-    rw [show A *ᵥ lift y = J y from congrArg Subtype.val (LinearMap.congr_fun h_lift y)]
-    exact LinearMap.congr_fun hL y
-  refine ⟨(lift ∘ₗ A'.mulVecLin.rangeRestrict).toMatrix', (R'.subtype ∘ₗ L).toMatrix',
-    ext_iff_mulVec.2 fun x ↦ ?_⟩
-  simp [← mulVec_mulVec, left_inv]
+    ∃ (U : Matrix N n k) (U' : Matrix n N k), U' * A * U = A' :=
+  exists_comm.mp (Matrix.rank_le_iff_exists_mul_mul_eq.mp h)
 
 variable {p : Matrix n n k} (f : PiMatrix k d →ₐ[k] Matrix N N k)
   (f' : PiMatrix k d →ₐ[k] Matrix n n k) [Ring B] [Group H] [Algebra k B] [Module.Finite k B]
@@ -175,26 +159,14 @@ E^i_{ab} gives f(E^i_{a0}) U_i f'(E^i_{0b}). -/
 lemma intertwiner_mul_map_piMatrixUnit (i : Fin m) (a b : Fin (d i)) :
     intertwiner f f' U * f' (piMatrixUnit i a b) =
       f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) := by
-  -- Products of matrix units vanish unless block and index match, so one term of the sum is left.
-  simp +contextual [intertwiner, ← map_mul, eq_comm, sum_eq_single i,
-    sum_eq_single a, Matrix.mul_assoc, Matrix.sum_mul, ← single_mul_left]
-
-/-- Multiplying `intertwiner f f' U` on the left by the image under `f` of the matrix unit
-E^i_{ab} gives the same matrix f(E^i_{a0}) U_i f'(E^i_{0b}). -/
-lemma map_piMatrixUnit_mul_intertwiner (i : Fin m) (a b : Fin (d i)) :
-    f (piMatrixUnit i a b) * intertwiner f f' U =
-      f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) := by
-  -- Products of matrix units vanish unless block and index match, so one term of the sum is left.
-  simp +contextual [intertwiner, ← map_mul, ← (f _).mul_assoc (f _), eq_comm, sum_eq_single i,
-    sum_eq_single b, Matrix.mul_assoc, ← single_mul_left, Matrix.mul_sum]
+  rw [intertwiner, ← piMatrixIntertwiner_def]
+  exact piMatrixIntertwiner_mul_map_single f f' (fun _ ↦ 0) U i a b
 
 /-- `intertwiner f f' U` intertwines the two actions of the product of matrix algebras. -/
 lemma mul_intertwiner (z : PiMatrix k d) :
     f z * intertwiner f f' U = intertwiner f f' U * f' z := by
-  -- Both sides are linear in `z`: expand `z` in the matrix units.
-  rw [← (Pi.basis fun i ↦ stdBasis k (Fin (d i)) (Fin (d i))).sum_repr z]
-  simp [sum_prod_type, stdBasis_eq_single, intertwiner_mul_map_piMatrixUnit,
-    map_piMatrixUnit_mul_intertwiner, sum_sigma, Matrix.sum_mul, Matrix.mul_sum]
+  rw [intertwiner, ← piMatrixIntertwiner_def]
+  exact mul_piMatrixIntertwiner f f' (fun _ ↦ 0) U z
 
 end Intertwiner
 
@@ -205,21 +177,13 @@ lemma exists_piMatrix_retract
     (h_rank : ∀ i : Fin m, (f' (piMatrixUnit i)).rank ≤ (f (piMatrixUnit i)).rank) :
     ∃ (P : Matrix N n k) (Q : Matrix n N k), Q * P = 1 ∧ ∀ z : PiMatrix k d,
       f z * P = P * f' z := by
-  -- The inequality of ranks gives matrices `U i`, `U' i` that cut `f' (piMatrixUnit i)` out of
-  -- `f (piMatrixUnit i)`. The sums `intertwiner` made of them are `P` and `Q`.
-  have exists_retract (i : Fin m) : ∃ (U : Matrix N n k) (U' : Matrix n N k),
-      U' * f (piMatrixUnit i) * U = f' (piMatrixUnit i) := exists_mul_mul_eq_of_rank_le (h_rank i)
-  choose U U' retract using exists_retract
-  have unit_mul (i : Fin m) (a : Fin (d i)) : (piMatrixUnit i a * piMatrixUnit i *
-      piMatrixUnit i 0 a : PiMatrix k d) = piMatrixUnit i a a := by simp [← single_mul_left]
-  refine ⟨intertwiner f f' U, intertwiner f' f U', ?_, mul_intertwiner f f' U⟩
-  calc intertwiner f' f U' * intertwiner f f' U
-    _ = ∑ i : Fin m, ∑ a : Fin (d i),
-        f' (piMatrixUnit i a) * (U' i * f (piMatrixUnit i) * U i) * f' (piMatrixUnit i 0 a) := by
-      simp [intertwiner.eq_1 f', map_piMatrixUnit_mul_intertwiner, Matrix.mul_assoc, Matrix.sum_mul]
-    _ = ∑ i : Fin m, ∑ a : Fin (d i), f' (piMatrixUnit i a a) := by
-      simp only [retract, ← map_mul, unit_mul]
-    _ = 1 := by simp only [← map_sum, sum_piMatrixUnit, map_one]
+  -- Every diagonal matrix unit `E^i_{bb}` factors through `E^i_{00}` and vice versa.
+  obtain ⟨P, Q, hQP, hfP, -⟩ := Matrix.exists_piMatrix_retract f f' fun i b ↦
+    (rank_le_iff_exists_mul_mul_eq.2 ⟨f' (piMatrixUnit i b), f' (piMatrixUnit i 0 b), by
+      simp [← map_mul, ← Pi.single_mul]⟩).trans <| (h_rank i).trans <|
+    rank_le_iff_exists_mul_mul_eq.2 ⟨f (piMatrixUnit i 0 b), f (piMatrixUnit i b), by
+      simp [← map_mul, ← Pi.single_mul]⟩
+  exact ⟨P, Q, hQP, hfP⟩
 
 variable (k) in
 /-- The span of ρ(G) in B is semiprime: any x in it with x ρ(g) x = 0 for all g is zero. -/
@@ -278,14 +242,8 @@ lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
 is semiprime: any `x` in it with `x * r g * x = 0` for all `g` is zero. This is the hypothesis of
 `New.exists_wedderburn`. -/
 lemma IsTraceNondeg.hasSemiprimeSpan (h : IsTraceNondeg r) :
-    HasSemiprimeSpan k ((coeHom (Matrix n n k)).comp r) := by
-  -- If `x * r g * x = 0`, then `x * r g` has square zero, so its trace is zero.
-  refine fun x hx h_zero ↦ h x hx fun g ↦ ?_
-  have h_sandwich : x * (r g).val * x = 0 := h_zero g
-  have h_square_zero : (x * (r g).val) ^ 2 = 0 := by
-    rw [sq, ← mul_assoc, h_sandwich, zero_mul]
-  have h_nilpotent : IsNilpotent (x * (r g).val) := ⟨2, h_square_zero⟩
-  exact (Matrix.isNilpotent_trace_of_isNilpotent h_nilpotent).eq_zero
+    HasSemiprimeSpan k ((coeHom (Matrix n n k)).comp r) :=
+  fun _ hx h_zero ↦ Matrix.eq_zero_of_mem_span_of_forall_mul_mul_eq_zero h hx h_zero
 
 end
 
@@ -295,30 +253,19 @@ lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
     IsTraceNondeg r ↔
       ∀ f ∈ span k (range (Representation.ofGL r)),
         (∀ g : G, LinearMap.trace k (n → k) (f * Representation.ofGL r g) = 0) → f = 0 := by
-  let e := Matrix.toLinAlgEquiv' (R := k) (n := n)
-  have hrg (g : G) : e (r g).val = Representation.ofGL r g := by rw [Representation.ofGL_apply]; rfl
-  have hrange : range (Representation.ofGL r) = e.toLinearMap '' range fun g : G ↦ (r g).val := by
-    rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
-  -- Pull the endomorphism criterion back along the matrix algebra equivalence.
-  have htrace (x : Matrix n n k) : LinearMap.trace k (n → k) (e x) = x.trace :=
-    Matrix.trace_mulVecLin_eq x
-  rw [hrange, ← Submodule.map_span, e.surjective.forall]
-  simp only [IsTraceNondeg, Submodule.mem_map, AlgEquiv.toLinearMap_apply, e.injective.eq_iff,
-    exists_eq_right, ← hrg, ← map_mul, htrace, map_eq_zero_iff e e.injective]
+  have h : Representation.ofGL r =
+      Matrix.toLinAlgEquiv'.toMonoidHom.comp ((coeHom (Matrix n n k)).comp r) :=
+    MonoidHom.ext fun g ↦ by rw [Representation.ofGL_apply]; rfl
+  exact h ▸ (Matrix.forall_eq_zero_of_forall_trace_mul_eq_zero_toLinAlgEquiv'_comp_iff
+    ((coeHom (Matrix n n k)).comp r)).symm
 
 /-- Over a field of characteristic zero, the trace pairing on the span of a matrix
 representation is nondegenerate exactly when the associated linear representation is semisimple. -/
 lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k) :
-    IsTraceNondeg r ↔ (Representation.ofGL r).IsSemisimpleRepresentation := by
-  let a := (coeHom (Matrix n n k)).comp r
-  let e := Matrix.toLinAlgEquiv' (R := k) (n := n)
-  have ofGL_eq : Representation.ofGL r = e.toMonoidHom.comp a :=
-    MonoidHom.ext fun g ↦ by rw [Representation.ofGL_apply]; rfl
-  refine ⟨fun hr ↦ ?_, fun _ ↦ (isTraceNondeg_iff_ofGL r).2 fun _ hf htr ↦
-    (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hf htr⟩
-  rw [ofGL_eq]
-  exact a.isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_zero
-    hr.hasSemiprimeSpan e.toAlgHom
+    IsTraceNondeg r ↔ (Representation.ofGL r).IsSemisimpleRepresentation :=
+  (isTraceNondeg_iff_ofGL r).trans
+    (Representation.isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zero
+      (Representation.ofGL r)).symm
 
 variable {r : G →* GL n k} [Ring B] [Group H] [Algebra k B] [Module.Finite k B] (ρ : G →* B)
 
@@ -353,13 +300,9 @@ lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [ContinuousAdd k]
     [ContinuousConstSMul k k] [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] [ContinuousInv G]
     (h : IsTraceNondeg r)
     (h_trace : Continuous fun g : G ↦ (r g).val.trace) :
-    Continuous r := by
-  have hofGL : ((coeHom ((n → k) →ₗ[k] n → k)).comp
-      (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp r) : Representation k G (n → k)) =
-      Representation.ofGL r :=
-    MonoidHom.ext fun g ↦ by simp [Representation.ofGL_apply, Matrix.toLin'_apply']
-  exact r.continuous_of_continuous_trace_of_nondegenerate
-    (hofGL ▸ (isTraceNondeg_iff_ofGL r).1 h) h_trace
+    Continuous r :=
+  r.continuous_of_continuous_trace_of_nondegenerate
+    (Representation.coeHom_comp_toLin_eq_ofGL r ▸ (isTraceNondeg_iff_ofGL r).1 h) h_trace
 
 end New
 
