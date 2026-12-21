@@ -302,18 +302,6 @@ lemma gaussSum_dvd_natCast_of_isPrimitive {ψ : AddChar (ZMod p) (𝓞 Ω)} (hψ
   · simp [hχ₀, gaussSum_one_left (show ψ ≠ 1 by simpa using hψ one_ne_zero)]
   · simpa using Dvd.intro _ (gaussSum_mul_gaussSum_eq_card hχ₀ hψ)
 
-/-- Let `A` be a place of `Ω` not above `p`. A Gauss sum over `𝔽_p` of a multiplicative character
-`χ₀` and a primitive additive character `ψ` has valuation one at `A`: it is integral and divides
-`p`, which is a unit at `A`. -/
-lemma valuation_gaussSum_eq_one_of_valuation_eq_one {A : ClosurePlace} (hA : A.valuation p = 1)
-    {ψ : AddChar (ZMod p) (𝓞 Ω)} (hψ : ψ.IsPrimitive) (χ₀ : MulChar (ZMod p) (𝓞 Ω)) :
-    A.valuation ((gaussSum χ₀ ψ : 𝓞 Ω) : Ω) = 1 := by
-  have h_le : A.valuation ((gaussSum χ₀ ψ : 𝓞 Ω) : Ω) ≤ 1 :=
-    A.valuation_le_one ⟨_, algebraMap_ringOfIntegers_mem A (gaussSum χ₀ ψ)⟩
-  refine h_le.eq_of_not_lt fun h_lt ↦ hA.not_lt ?_
-  exact mem_centerPrime.mp (mem_of_dvd _ (gaussSum_dvd_natCast_of_isPrimitive hψ χ₀)
-    (mem_centerPrime.mpr h_lt))
-
 /-- An injective homomorphism `S : ℤ/r → ℚ/ℤ` maps the `m`-torsion onto the `m`-torsion, for
 `m ∣ r`. -/
 lemma exists_apply_eq_and_nsmul_eq_zero_of_injective {S : ZMod r →+ QZ} (hS : (⇑S).Injective)
