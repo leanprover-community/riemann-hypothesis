@@ -341,7 +341,7 @@ lemma exists_mul_sigma_sq_eq_translatedX_mul_theta_sq :
 
 /-- The complement of t + Λ, the set on which x and y are holomorphic, is open. -/
 lemma isOpen_setOf_add_t_notMem : IsOpen {w : ℂ | w + C.t ∉ C.Λ} :=
-  C.isClosed_lattice.isOpen_compl.preimage_of_continuous
+  C.isClosed_lattice.isOpen_compl.preimage (by fun_prop)
 
 /-- If `Kσ² = xθ²` holds off `t + Λ` for a constant `K` and `z + t ∉ Λ`, then differentiating it
 at `z` gives `2Kσσ′ = (2y + a₁x)θ² + 2xθθ′`, since `x′ = 2y + a₁x`. -/
