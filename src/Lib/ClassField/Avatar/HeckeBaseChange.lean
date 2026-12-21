@@ -382,7 +382,7 @@ lemma polyKillsAt_scalarRep_cyclotomicCharIn_pow_mul
 
 /-- Mapping the Hecke polynomial of `t` by a ring homomorphism `f` gives the Hecke polynomial of
 `f ∘ t`. -/
-lemma map_heckePoly {R S : Type} [CommRing R] [CommRing S] (f : R →+* S) (q N : ℕ) (t : ℕ → R) :
+lemma map_heckePoly {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (q N : ℕ) (t : ℕ → R) :
     (heckePoly q N t).map f = heckePoly q N (f ∘ t) := by
   simp [heckePoly, Polynomial.map_sum]
 
