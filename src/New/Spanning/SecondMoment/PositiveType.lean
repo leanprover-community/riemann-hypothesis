@@ -1,7 +1,5 @@
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
-public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Lib.General.LinearAlgebra.IntegralLattices
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.RepresentationTheory.SingularMinor
