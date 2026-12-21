@@ -146,9 +146,8 @@ lemma mk_centrePrime_eq_one_of_pow_eq_one (hB : B.valuation p < 1) {x : 𝓞 Ω}
     ↑x = (1 : 𝓞 Ω ⧸ centerPrime Ω B) := by
   have : CharP (𝓞 Ω ⧸ centerPrime Ω B) p := (CharP.charP_iff_prime_eq_zero hp.out).2
     (Ideal.Quotient.eq_zero_iff_mem.2 (mem_centerPrime.mpr hB))
-  -- In characteristic `p`, the difference from `1` has zero `p`-th power.
-  refine sub_eq_zero.mp (eq_zero_of_pow_eq_zero (n := p) ?_)
-  rw [sub_pow_char, ← map_pow, hx, map_one, one_pow, sub_self]
+  -- Frobenius on the residue ring is injective.
+  exact frobenius_inj _ p (by rw [frobenius_def, map_one, ← map_pow, hx, map_one])
 
 /-- The Gauss sum of a nontrivial multiplicative character `χ'` of `𝔽_p` and an additive character
 `ψ'` has positive order at a place `B` of `Ω` above `p`: `ψ' ≡ 1` at `B`, so the sum is
