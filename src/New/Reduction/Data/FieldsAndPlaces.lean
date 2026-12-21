@@ -338,6 +338,7 @@ lemma card_placeClass_eq_one_eq_towerDeg (h_dvd : P.q₀ ∣ P.q₁ s) :
   simpa [h_index, numInfPlaces_E, ne, Fintype.card_subtype] using
     (P.placeClass h_dvd).ker.card_mul_index
 
+/-- The chosen root of unity `P.ζ s` is a primitive `P.q₁ s`-th root of unity in `P.E s`. -/
 lemma isPrimitiveRoot_zeta : IsPrimitiveRoot (P.ζ s) (P.q₁ s) := zeta_spec ..
 
 /-! ### The action on the root of unity, and places named by integers -/
