@@ -423,6 +423,27 @@ lemma QuadField.exists_mk_eq_and_prod_eq_one :
   refine ⟨fun 𝒞 ↦ 𝔟 (𝒞 ^ 2) / 𝔟 𝒞, fun 𝒞 ↦ by simp [h𝔟, sq], ?_⟩
   rw [prod_div_distrib, classGroup_sq_bijective.prod_comp 𝔟, div_self']
 
+omit [PrimeSevenModEight d] in
+/-- Taking logarithms of norms in `v ^ (12 h) = ∏ 𝒞, (μ 𝒞)¹² ((E 𝒞).a₁ ^ 4 - 64)` gives
+`12 h * log ‖v‖ = ∑ 𝒞, (12 * log ‖μ 𝒞‖ + log ‖(E 𝒞).a₁ ^ 4 - 64‖)`, since each Weierstrass
+discriminant factor `(E 𝒞).a₁ ^ 4 - 64` is nonzero. -/
+private lemma CMLattice.twelve_mul_classNumber_mul_log_norm_eq
+    {E : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
+    {μ : ClassGroup (𝓞 (QuadField d)) → ℂˣ} {v : ℂ}
+    (hv : v ^ (12 * classNumber (QuadField d)) =
+      ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), (μ 𝒞 : ℂ) ^ 12 * ((E 𝒞).a₁ ^ 4 - 64)) :
+    12 * (classNumber (QuadField d) : ℝ) * Real.log ‖v‖ =
+      ∑ 𝒞, (12 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
+  have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
+  have h_root : ‖v‖ ^ (12 * classNumber (QuadField d)) =
+      ∏ 𝒞, ‖(μ 𝒞 : ℂ)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
+    rw [← norm_pow, hv]
+    simp
+  have h_log_root := congrArg Real.log h_root
+  rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
+  simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
+
 /-- The mean of `log (area · |disc|^(1/6))` over the lattices `E 𝒞` is `log (C.area * ‖v‖ ^ 2)`:
 given `C.latticeModule = scaledIdeal d x`, fractional ideals `𝔠 𝒞` with `∏ 𝒞, 𝔠 𝒞 = 1`, lattices
 `E 𝒞` with `(E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x)`, and `v` satisfying
@@ -457,16 +478,8 @@ private lemma CMLattice.sum_log_area_add_log_disc_eq (C : CMLattice d)
     rw [h_area, Real.log_mul (mul_ne_zero (by simp) (h_norm_ne 𝒞)) (area_pos _).ne',
       Real.log_mul (by simp) (h_norm_ne 𝒞), Real.log_pow, Nat.cast_ofNat]
   have h_log_v : 12 * (classNumber (QuadField d) : ℝ) * Real.log ‖v‖ =
-      ∑ 𝒞, (12 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
-    have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
-      norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
-    have h_root : ‖v‖ ^ (12 * classNumber (QuadField d)) =
-        ∏ 𝒞, ‖(μ 𝒞 : ℂ)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
-      rw [← norm_pow, hv]
-      simp
-    have h_log_root := congrArg Real.log h_root
-    rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
-    simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
+      ∑ 𝒞, (12 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) :=
+    CMLattice.twelve_mul_classNumber_mul_log_norm_eq hv
   simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
     Finset.card_univ, classNumber, h_log_norm] at h_log_v ⊢
   linear_combination -h_log_v / 6
