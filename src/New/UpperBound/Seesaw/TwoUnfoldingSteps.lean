@@ -569,6 +569,49 @@ private lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_right_eq
     congr 2
     simpa only [one_mul] using theta_tripleWeil_rat_mul a b _ (γ := 1) (one_mem _) hγ x g _
 
+/-- For odd `s` (`D.odd_length`) and an equivariant function `W` on `Y.besselGroup`, the unipotent
+characters of `W` and of `Y.constTermAtStringMap` cancel, so integrating the integrand of
+`exists_integral_constTermAtStringMap_mul_eq` over `Y.besselMeasure` gives a fixed constant `κ`
+times the integral over the Levi factor `(stdSpace E X).quotMeasure` (whose integrand is
+left-invariant under `(stdSpace E X).Γ`). -/
+private lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_left_eq
+    (D : DoubleLiftData X'' q Y Y' Y'') :
+    ∃ κ : ℂ, ∀ (a b : AutChar E) (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V''))
+      (k : G E (1 : X₀ → ℤˣ)) (W : Y.besselGroup → ℂ), Y.IsEquivariant W →
+      let F (g : Y.besselGroup) (r : Y'.besselGroup) :=
+        W g * Y.constTermAtStringMap Y' (rankTwist a) f g r *
+          Y'.constTermAtStringMap Y'' (rankTwist b) f' r (Y''.inclX k)
+      let ι₀ := Y.inclX.codRestrict Y.besselGroup Y.inclX_mem_besselGroup
+      Continuous ↿F →
+      (∀ r : Y'.besselGroup, (stdSpace E X).Γ.FixesLeft fun x ↦ F (ι₀ x) r) ∧
+      ∀ r : Y'.besselGroup,
+        ∫ g : Y.besselGroup, F g r ∂Y.besselMeasure =
+          κ * ∫ x : G E (1 : X → ℤˣ), F (ι₀ x) r ∂(stdSpace E X).quotMeasure := by
+  have h_odd : Odd s := D.odd_length
+  obtain rfl : s' = s - 1 := D.length_middle
+  obtain rfl : s'' = s - 1 - 1 := D.length_last
+  -- `hκ`: if `φ (n * x) = f x (row n)` for unipotent `n` and `x` in `U(X)`, where the row is a
+  -- block of `n - 1`, and `f x` has mean `M x`, then `∫ φ = κ * ∫ M` (under continuity and
+  -- invariance hypotheses).
+  obtain ⟨κ, hκ⟩ := Y.integral_besselMeasure_eq_of_mean (.refl _)
+  refine ⟨κ, fun a b f f' k W hW ↦ ?_⟩
+  intro F ι₀ h_cont
+  have h_fix_left (r : Y'.besselGroup) :
+      (Y.ratBessel.subgroupOf Y.besselGroup).FixesLeft (fun g ↦ F g r) := fun γ hγ g ↦ by
+    simp [F, hW.rat_mul γ hγ.1, ← constTermAtStringMap_rat_mul ⟨γ.val, hγ⟩ 1 g.val]
+  have ι₀_cont : Continuous ι₀ := Y.continuous_inclX.subtype_mk _
+  have h_fix_levi (r : Y'.besselGroup) :
+      (stdSpace E X).Γ.FixesLeft fun x ↦ F (ι₀ x) r := fun γ hγ x ↦ by
+    have h := h_fix_left r (ι₀ γ) (Y.inclX_mem_ratBessel hγ) (ι₀ x)
+    rwa [← map_mul] at h
+  -- For odd `s` the characters of `W` and of the kernel cancel on unipotent elements.
+  have h_unip (r : Y'.besselGroup) (n : G E ε) (hn : n ∈ Y.unipotent) (x : G E 1) :
+      F (⟨n, Y.unipotent_le_besselGroup hn⟩ * ι₀ x) r = F (ι₀ x) r := by
+    simp [F, mul_constTermAtStringMap_unipotent_mul h_odd a f hW hn (ι₀ x) r.val]
+  exact ⟨h_fix_levi, fun r ↦
+    hκ (f := fun x _ ↦ F (ι₀ x) r) (h_fix_left r) h_cont.along_fst (h_unip r)
+      (by simp [IsContPeriodic, continuous_const]) (by fun_prop) (h_fix_levi r)⟩
+
 /-- Let `Y, Y', Y''` be gradings of the hermitian spaces `V, V', V''` over `E` with definite parts
 `X, X', X₀`, and let `D` be data for two consecutive lifts. There is a constant `z` with the
 following property. Let `a`, `b` be automorphic characters of U(1), which normalise the two Weil
@@ -597,17 +640,10 @@ lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_eq
               (D.splitting.zeroTerm (homHeisenbergOp (stackedStringMap Y Y' Y'')
                 (arrowProduct f f'))))
             ∂(stdSpace E X').quotMeasure) ∂(stdSpace E X).quotMeasure := by
-  -- Apply `integral_besselMeasure_eq_of_mean` on `Y`, then swap the integrals and evaluate the
-  -- `Y'` integral by `exists_integral_constTermAtStringMap_mul_right_eq`. Over the unipotent group
-  -- of `Y` the character of the kernel cancels that of `W`.
   obtain ⟨z, hz_ne, hθ⟩ := theta_arrowProduct V V' V''
-  have h_odd : Odd s := D.odd_length
   obtain rfl : s' = s - 1 := D.length_middle
   obtain rfl : s'' = s - 1 - 1 := D.length_last
-  -- `hκ`: if `φ (n * x) = f x (row n)` for unipotent `n` and `x` in `U(X)`, where the row is a
-  -- block of `n - 1`, and `f x` has mean `M x`, then `∫ φ = κ * ∫ M` (under continuity and
-  -- invariance hypotheses)
-  obtain ⟨κ, hκ⟩ := Y.integral_besselMeasure_eq_of_mean (.refl _)
+  obtain ⟨κ, hκ⟩ := D.exists_integral_constTermAtStringMap_mul_left_eq
   obtain ⟨κ', hκ'⟩ := D.exists_integral_constTermAtStringMap_mul_right_eq hz_ne hθ
   refine ⟨κ * κ' * z⁻¹, fun a b f f' k W hW ↦ ?_⟩
   intro F
@@ -615,27 +651,17 @@ lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_eq
     have := hW.continuous
     simp only [F, mul_assoc, D.constTerm_mul_constTerm_eq_inv_mul_zeroTerm hz_ne hθ]
     fun_prop
-  have h_fix_left (r : Y'.besselGroup) :
-      (Y.ratBessel.subgroupOf Y.besselGroup).FixesLeft (fun g ↦ F g r) := fun γ hγ g ↦ by
-    simp [F, hW.rat_mul γ hγ.1, ← constTermAtStringMap_rat_mul ⟨γ.val, hγ⟩ 1 g.val]
   have h_fix_right (g : Y.besselGroup) :
       (Y'.ratBessel.subgroupOf Y'.besselGroup).FixesLeft (F g) := fun δ hδ r ↦ by
     simp [F, ← constTermAtStringMap_rat_mul 1 ⟨δ.val, hδ⟩ g.val r.val,
       ← constTermAtStringMap_rat_mul ⟨δ.val, hδ⟩ 1 r.val]
   let ι₀ := Y.inclX.codRestrict Y.besselGroup Y.inclX_mem_besselGroup
   have ι₀_cont : Continuous ι₀ := Y.continuous_inclX.subtype_mk _
-  have h_fix_levi (r : Y'.besselGroup) :
-      (stdSpace E X).Γ.FixesLeft fun x ↦ F (ι₀ x) r := fun γ hγ x ↦ by
-    have h := h_fix_left r (ι₀ γ) (Y.inclX_mem_ratBessel hγ) (ι₀ x)
-    rwa [← map_mul] at h
-  -- for odd `s` the characters of `W` and of the kernel cancel on unipotent elements
-  have h_unip (r : Y'.besselGroup) (n : G E ε) (hn : n ∈ Y.unipotent) (x : G E 1) :
-      F (⟨n, Y.unipotent_le_besselGroup hn⟩ * ι₀ x) r = F (ι₀ x) r := by
-    simp [F, mul_constTermAtStringMap_unipotent_mul h_odd a f hW hn (ι₀ x) r.val]
-  have h_inner (r : Y'.besselGroup) :
-      ∫ g, F g r ∂Y.besselMeasure = κ * ∫ x, F (ι₀ x) r ∂(stdSpace E X).quotMeasure :=
-    hκ (f := fun x _ ↦ F (ι₀ x) r) (h_fix_left r) h_cont.along_fst (h_unip r)
-      (by simp [IsContPeriodic, continuous_const]) (by fun_prop) (h_fix_levi r)
+  obtain ⟨h_fix_levi, h_inner⟩ :
+      (∀ r : Y'.besselGroup, (stdSpace E X).Γ.FixesLeft fun x ↦ F (ι₀ x) r) ∧
+      ∀ r : Y'.besselGroup,
+        ∫ g, F g r ∂Y.besselMeasure = κ * ∫ x, F (ι₀ x) r ∂(stdSpace E X).quotMeasure :=
+    hκ a b f f' k W hW h_cont
   have h_int : Integrable (Function.uncurry fun r x ↦ F (ι₀ x) r)
       (Y'.besselMeasure.prod (stdSpace E X).quotMeasure) :=
     integrable_of_isCocompact
