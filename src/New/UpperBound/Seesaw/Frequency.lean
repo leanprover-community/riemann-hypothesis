@@ -108,18 +108,19 @@ does not change under composition with the projection `Y.stringProj` to the span
 of `V`. -/
 lemma stringMapFin_stringProj (y : ι → 𝔸f E) :
     Y.stringMapFin Y' (Y.stringProj y) = Y.stringMapFin Y' y := by
-  let : Fintype X := Y.gradeZeroFintype
-  funext p
-  have h_inl (a : X) : Y.stringMap Y' p (Y.indexEquiv (.inl a)) = 0 := by
-    obtain ⟨b | b, rfl⟩ := Y'.indexEquiv.surjective p <;> simp [stringMap]
-  simp [stringMapFin, mulVec, dotProduct, reindex_equiv Y.indexEquiv, stringProj_apply_inr, h_inl]
+  refine funext fun p ↦ Finset.sum_congr rfl fun q _ ↦ ?_
+  by_cases h : Y.stringMap Y' p q = 0
+  · simp [h]
+  obtain ⟨i, hi⟩ := Sum.isRight_iff.mp (Y.isRight_and_gradeOf_eq_of_stringMap_ne_zero h).2.1
+  rw [Y.indexEquiv.symm_apply_eq.mp hi, stringProj_apply_inr]
 
 /-- The finite part `Y.stringMapFin Y'` of the shift between the strings takes its values in the
 span `X'^⊥` of the string of `V'`. -/
 lemma stringMapFin_mem_stringSpace (y : ι → 𝔸f E) : Y.stringMapFin Y' y ∈ Y'.stringSpace := by
-  let : Fintype X := Y.gradeZeroFintype
-  simp [mem_stringSpace_iff_apply_inl_eq_zero, stringMapFin, stringMap, mulVec, dotProduct,
-    reindex_equiv Y.indexEquiv]
+  refine mem_stringSpace_iff_apply_inl_eq_zero.2 fun a ↦ Finset.sum_eq_zero fun q _ ↦ ?_
+  by_cases h : Y.stringMap Y' (Y'.indexEquiv (.inl a)) q = 0
+  · simp [h]
+  simpa using (Y.isRight_and_gradeOf_eq_of_stringMap_ne_zero h).1
 
 /-- Let `r` be a finite point of the Bessel group of the grading `Y` of `V`, that is, `r` fixes each
 string vector of grade `≥ 0` up to vectors of higher grade. Then the matrix of `r` in rational
