@@ -10,12 +10,10 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Adelic/Adeles/StrongApproximation.lean` | `New.one_le_prod_norm_Φ` | `NumberField.InfinitePlace.one_le_of_lt_one` | `Mathlib/NumberTheory/NumberField/InfinitePlace/Basic.lean` |
 | `src/Lib/Adelic/Hecke/Basic.lean` | `New.levelSpace` | `Representation.invariants` | `Mathlib/RepresentationTheory/Invariants.lean` |
 | `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` | `New.integrable_mul_comp_inv_mul` | `MeasureTheory.measurePreserving_prod_mul` | `Mathlib/MeasureTheory/Group/Prod.lean` |
-| `src/Lib/Adelic/TraceFormula/LineCount.lean` | `New.KeepsLine.rootMultiplicity_charpoly` | `Matrix.charmatrix_toSquareBlock` | `Mathlib/LinearAlgebra/Matrix/Charpoly/Basic.lean` |
 | `src/Lib/Adelic/TraceFormula/TestFunction.lean` | `TestFunction.translate` | `Representation.coind` | `Mathlib/RepresentationTheory/Coinduced.lean` |
 | `src/Lib/Analytic/EntireLFunction.lean` | `New.LSeriesHasSum_mul_vonMangoldt` | `ArithmeticFunction.vonMangoldt.eqOn_LFunctionResidueClassAux` | `Mathlib/NumberTheory/LSeries/PrimesInAP.lean` |
 | `src/Lib/Analytic/EntireLFunction.lean` | `New.entireL_ne_zero` | `DirichletCharacter.continuousOn_neg_logDeriv_LFunctionTrivChar₁` | `Mathlib/NumberTheory/LSeries/DirichletContinuation.lean` |
 | `src/Lib/Analytic/EntireLFunction.lean` | `New.tendsto_sub_mul_logDeriv_entireL_analyticOrderNatAt` | `AnalyticAt.tendsto_mul_logDeriv_simple_zero` | `Mathlib/Analysis/Calculus/LogDeriv.lean` |
-| `src/Lib/Analytic/PolyaVinogradov.lean` | `New.filter_dvd_Ioc_eq_image_mul` | `Int.Ioc_filter_dvd_eq` | `Mathlib/Data/Int/CardIntervalMod.lean` |
 | `src/Lib/Analytic/PrimeNumberTheorem/LFunctionGrowth.lean` | `norm_regularL_le_linear` | `LSeries_tendsto_sub_mul_nhds_one_of_tendsto_sum_div_aux₃` | `Mathlib/NumberTheory/LSeries/SumCoeff.lean` |
 | `src/Lib/Analytic/Primes.lean` | `New.hasSum_residueClass_one` | `ArithmeticFunction.vonMangoldt.residueClass_eq`, `ArithmeticFunction.vonMangoldt.LSeries_residueClass_eq` | `Mathlib/NumberTheory/LSeries/PrimesInAP.lean` |
 | `src/Lib/CM/Integrality/LogTheta.lean` | `New.CMLattice.subst_mem_multiSeriesRing` | `PowerSeries.subst_toMvPowerSeries` | `Mathlib/RingTheory/MvPowerSeries/Equiv.lean` |
@@ -30,13 +28,11 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Cohomology/Etale/Basic.lean` | `restrictAlg` | `Algebra.restrictScalars`, `Algebra.compHom` | `Mathlib/Algebra/Algebra/RestrictScalars.lean`, `Mathlib/Algebra/Algebra/Defs.lean` |
 | `src/Lib/Cohomology/Hodge/Site.lean` | `New.Variety.exteriorMap_iotaMulti` | `ExteriorAlgebra.map_apply_ιMulti` | `Mathlib/LinearAlgebra/ExteriorAlgebra/Basic.lean` |
 | `src/Lib/Cyclotomic/Stickelberger.lean` | `New.OddPart.isOfFinOrder_of_norm_eq_one` | `Polynomial.pow_eq_one_of_mahlerMeasure_eq_one` | `Mathlib/NumberTheory/MahlerMeasure.lean` |
-| `src/Lib/Cyclotomic/Voronoi.lean` | `New.OddPart.exists_isStickelbergerBound` | `Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors` | `Mathlib/LinearAlgebra/Matrix/Adjugate.lean` |
 | `src/Lib/DiscreteSeries/FlenstedJensen/CoefficientDecay.lean` | `New.sq_le_norm_det_blockDiagPart` | `Matrix.IsHermitian.det_abs` | `Mathlib/Analysis/Matrix/Order.lean` |
 | `src/Lib/DiscreteSeries/Haar/TotalMass.lean` | `IsProperMap.monoidHom_id` | `isProperMap_id` | `Mathlib/Topology/Maps/Proper/Basic.lean` |
 | `src/Lib/DiscreteSeries/Haar/TotalMass.lean` | `New.measurePreserving_normSq_sphereDensity` | `MeasureTheory.Measure.volumeIoiPow_apply_Iio` | `Mathlib/MeasureTheory/Constructions/HaarToSphere.lean` |
 | `src/Lib/GaloisRep/KillingPolynomials.lean` | `New.powMinor_diagonal_X_mul_eq_zero` | `Matrix.charpoly.optionEquivLeft_symm_univ_isHomogeneous` | `Mathlib/LinearAlgebra/Matrix/Charpoly/Univ.lean` |
 | `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` | `New.blockDiagonalAlgHom` | `Matrix.blockDiagonal'RingHom` | `Mathlib/Data/Matrix/Block.lean` |
-| `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` | `New.trace_of_idempotent` | `LinearMap.IsIdempotentElem.trace_eq_zero_iff` | `Mathlib/LinearAlgebra/Trace.lean` |
 | `src/Lib/General/Algebra/FittingIdealsAndLengths.lean` | `New.exists_matrix_addVal_det_le_length` | `Submodule.finiteQuotient_iff` | `Mathlib/LinearAlgebra/FreeModule/Finite/Quotient.lean` |
 | `src/Lib/General/Algebra/IntegralPowerSeries.lean` | `New.jet_subst_linearSeries` | `MvPowerSeries.constantCoeff_subst_eq_zero` | `Mathlib/RingTheory/MvPowerSeries/Substitution.lean` |
 | `src/Lib/General/Algebra/LongExactSequences.lean` | `New.Variety.H.sigma_bijective` | `CategoryTheory.Functor.mapExt_bijective_of_preservesInjectiveObjects`, `CategoryTheory.hasExt_of_enoughInjectives` | `Mathlib/Algebra/Homology/DerivedCategory/Ext/EnoughInjectives.lean`, `Mathlib/Algebra/Homology/DerivedCategory/Ext/MapBijective.lean` |
@@ -53,16 +49,12 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/General/Geometry/GaloisCovers.lean` | `New.Variety.IsGaloisCovering.etale_of_isPullback` | `Algebra.FormallyEtale.equivPiOfIsSepClosed` | `Mathlib/RingTheory/Etale/Field.lean` |
 | `src/Lib/General/Geometry/GeometricPoints.lean` | `New.dense_smoothLocus_of_isDenseFamily` | `AlgebraicGeometry.Scheme.Hom.genericPoint_mem_smoothLocus_of_perfectField` | `Mathlib/AlgebraicGeometry/Morphisms/Smooth.lean` |
 | `src/Lib/General/Geometry/GeometricPoints.lean` | `New.stalkMap_injective_of_flat` | `AlgebraicGeometry.Flat.epi_of_flat_of_surjective` | `Mathlib/AlgebraicGeometry/Morphisms/Flat.lean` |
-| `src/Lib/General/Geometry/GeometricPoints.lean` | instance `Flat (fromSpecStalk Z s)` | `AlgebraicGeometry.IsAffineOpen.fromSpecStalk_isPreimmersion` | `Mathlib/AlgebraicGeometry/Stalk.lean` |
 | `src/Lib/General/Geometry/PointsOfProperSchemes.lean` | `New.Variety.isProperOver_pointsToBase` | `AlgebraicGeometry.IsSeparated.hasAffineProperty` | `Mathlib/AlgebraicGeometry/Morphisms/Separated.lean` |
 | `src/Lib/General/Geometry/PointsOfProperSchemes.lean` | `le_ker_iff_factors` | `AlgebraicGeometry.eq_bot_of_comp_quotientMk_eq_sigmaSpec` | `Mathlib/AlgebraicGeometry/PointsPi.lean` |
-| `src/Lib/General/LinearAlgebra/PolarDecomposition.lean` | `New.exists_orthonormal_mul` | `LDL.lowerInv`, `IsWellFounded.wellOrderExtension` | `Mathlib/Analysis/Matrix/LDL.lean`, `Mathlib/Order/Extension/Well.lean` |
 | `src/Lib/General/Measure/IntegralOperators.lean` | `New.IsL2Contraction.pi_fin` | `MeasureTheory.Integrable.fin_nat_prod`, `MeasureTheory.integral_fin_nat_prod_eq_prod` | `Mathlib/MeasureTheory/Integral/Pi.lean` |
 | `src/Lib/General/Measure/IntegralOperators.lean` | `New.IsL2Contraction.pi` | `MeasureTheory.integral_fintype_prod_eq_prod` | `Mathlib/MeasureTheory/Integral/Pi.lean` |
-| `src/Lib/General/Measure/IntegralOperators.lean` | `New.measurePreserving_sigma` | `MeasureTheory.measurePreserving_piEquivPiSubtypeProd`, `MeasureTheory.Measure.infinitePi_map_piCurry` | `Mathlib/MeasureTheory/Constructions/Pi.lean`, `Mathlib/Probability/ProductMeasure.lean` |
 | `src/Lib/General/Measure/QuadricDisintegration.lean` | `New.Floors.continuous_lintegral_and_lt_top` | `continuousOn_integral_of_compact_support` | `Mathlib/MeasureTheory/Integral/Bochner/Set.lean` |
 | `src/Lib/General/Measure/QuadricDisintegration.lean` | `New.Floors.continuous_lintegral_of_compact_support` | `continuousOn_integral_of_compact_support` | `Mathlib/MeasureTheory/Integral/Bochner/Set.lean` |
-| `src/Lib/General/NumberTheory/CMFields.lean` | `New.isCMField_of_forall_exists_conj` | `NumberField.IsCMField.of_forall_isConj` | `Mathlib/NumberTheory/NumberField/CMField.lean` |
 | `src/Lib/General/NumberTheory/ImaginaryQuadraticField.lean` | `totient_mul_totient_le_finrank` | `IsPrimitiveRoot.lcm_totient_le_finrank` | `Mathlib/NumberTheory/Cyclotomic/PrimitiveRoots.lean` |
 | `src/Lib/General/NumberTheory/LatticeCovolumes.lean` | `New.exists_isAddFundamentalDomain_of_integral` | `IsZLattice.basis` | `Mathlib/Algebra/Module/ZLattice/Basic.lean` |
 | `src/Lib/General/NumberTheory/SUnitsAndClassNumber.lean` | `New.SUnit.dirichlet_unit_theorem` | `IsDedekindDomain.selmerGroup.valuation_ker_eq` | `Mathlib/RingTheory/DedekindDomain/SelmerGroup.lean` |
@@ -81,7 +73,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Shimura/HeckeTower/Model.lean` | `New.card_torsionBySet_adelicTorsion` | `NumberField.absNorm_differentIdeal` | `Mathlib/NumberTheory/NumberField/Discriminant/Different.lean` |
 | `src/Lib/Shimura/HeckeTower/Model.lean` | `entryConj` | `MonoidHom.restrict` | `Mathlib/Algebra/Group/Submonoid/Operations.lean` |
 | `src/Lib/Shimura/ThetaModuli/FamilyFromPoints.lean` | `New.smooth_of_allSpecializeTo_isReduced` | `AlgebraicGeometry.Smooth.of_smooth_fiberToSpecResidueField` | `Mathlib/AlgebraicGeometry/Morphisms/SmoothFiber.lean` |
-| `src/Lib/Shimura/ThetaNormality/NormalGeneration.lean` | `New.ThetaTori.map_homogeneousSubmodule_eq_formSpan` | `Ideal.span_pow_eq_map_homogeneousSubmodule` | `Mathlib/RingTheory/MvPolynomial/Homogeneous.lean` |
 | `src/Lib/Shimura/Uniformisation/HolomorphicFamilies.lean` | `New.relIndex_comap_eq_det_mul_conj_det` | `ZLattice.covolume_div_covolume_eq_relIndex` | `Mathlib/Algebra/Module/ZLattice/Covolume.lean` |
 | `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` | `New.Exchange.stdColDatum_one_mul_mul` | `Matrix.det_conj_of_mul_eq_one` | `Mathlib/LinearAlgebra/Determinant.lean` |
 | `src/Lib/Weil/Construction/FourierInversion.lean` | `New.relIndex_map_nsmul_toAddSubgroup` | `AddSubgroup.relIndex_map_nsmul` | `Mathlib/GroupTheory/IndexNSmul.lean` |

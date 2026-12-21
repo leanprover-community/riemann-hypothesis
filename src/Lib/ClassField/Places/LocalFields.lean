@@ -2,17 +2,9 @@ module
 
 import Mathlib.Algebra.CharP.Quotient
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Invariant.Profinite
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
-import Mathlib.Topology.Compactness.Paracompact
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
@@ -647,7 +639,7 @@ lemma existsUnique_unramified_char {φ : Γ} (hφ : IsFrob A (residueCard k A) �
   let N : ℕ+ := ⟨residueCard k A ^ addOrderOf r - 1, hN_pos⟩
   -- `N` is a unit of `A`, as `q` lies in the maximal ideal.
   have hN : A N = 1 := by
-    simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one', r.isAddTorsion,
+    simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one, r.isAddTorsion,
       valuation_residueCard_lt_one]
   -- Let `n` be the order of the image of `φ`. Then `φ ^ n`, a `q ^ n`-Frobenius, fixes the `N`-th
   -- roots of unity, so `q ^ m - 1 ∣ q ^ n - 1`, and `m ∣ n`.

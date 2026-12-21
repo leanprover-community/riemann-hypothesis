@@ -197,8 +197,6 @@ lemma pow_smul_mem_span_of_unit {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →�
   have : IsHausdorff (span {algebraMap c.S BPlus (c.z ^ N)}) BPlus :=
     c.isHausdorff_span_of_z_dvd (by rw [map_pow]; exact dvd_pow_self _ hN.ne')
   obtain ⟨y, hy⟩ := exists_z_pow_eq h_le
-  -- Each tail `z ^ (N * δ) * ev G` lies in `p ^ A * Amax` and is fixed by the projection, so
-  -- `exists_pow_mul_extendedCoord_eq_add` places it in `S + E ^ A * S_B`.
   have h_tail (G : c.S⟦X⟧) :
       ∃ a : c.S, algebraMap c.S BPlus a - algebraMap c.S BPlus (c.z ^ N) ^ δ * ev G ∈
         span {ainfToBPlus c.E ^ A} := by
