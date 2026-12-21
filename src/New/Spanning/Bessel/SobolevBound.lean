@@ -77,7 +77,9 @@ lemma New.volume_upperEntries_closedBall_le {j : ℕ} {R : ℝ} (hR : 1 ≤ R) :
       ENNReal.ofReal ((2 * R) ^ (2 * j ^ 2)) := by
   -- The box is a product of at most `j ^ 2` discs of area `π R ^ 2 ≤ (2 * R) ^ 2`.
   have hR_nonneg : 0 ≤ R := zero_le_one.trans hR
-  have h_disc : Real.pi * R ^ 2 ≤ (2 * R) ^ 2 := by nlinarith [Real.pi_le_four, sq_nonneg R]
+  have h_disc : Real.pi * R ^ 2 ≤ (2 * R) ^ 2 := by
+    grw [Real.pi_le_four, mul_pow]
+    norm_num
   have h_card : Fintype.card {p : Fin j × Fin j // p.1 < p.2} ≤ j ^ 2 :=
     (Fintype.card_subtype_le _).trans (by simp [sq])
   have h_volume := New.volume_closedBall_pi_complex
@@ -86,7 +88,7 @@ lemma New.volume_upperEntries_closedBall_le {j : ℕ} {R : ℝ} (hR : 1 ≤ R) :
   rw [Set.top_eq_univ, h_volume]
   apply ENNReal.ofReal_le_ofReal
   rw [pow_mul]
-  grw [h_disc, pow_le_pow_right₀ (by nlinarith) h_card]
+  grw [h_disc, pow_le_pow_right₀ (by bound) h_card]
 
 /-- For `1 ≤ R` and `φ` of integral at most `K` on each orbit of `𝖴⁰`, the integral of
 `φ (u * y)` over `u ∈ 𝖴` is at most `K (2 R) ^ (2 n ^ 2)`, provided that for every point `x` and
@@ -483,7 +485,10 @@ lemma New.RealPlace.exists_real_coordinates_mapsTo_ball {P : ℝ} (hP : 8 * 𝔰
   -- The size of the matrices is `r = ϱ + (k + 1) + ϱ`.
   replace hP : 8 * ((𝔰.ϱ : ℝ) + (𝔰.k + 1 + 𝔰.ϱ)) ≤ P := by simpa using hP
   have P_pos : 0 < P := hP.trans_lt' (by positivity)
-  have h_dim : (16 : ℝ) * (𝔰.ϱ + 1) ^ 2 ≤ P ^ 2 := by nlinarith only [hP]
+  have h_dim : (16 : ℝ) * (𝔰.ϱ + 1) ^ 2 ≤ P ^ 2 := by
+    rw [show (16 : ℝ) = 4 ^ 2 by norm_num, ← mul_pow]
+    gcongr
+    linarith
   obtain ⟨e, e_preserving, norm_e_le⟩ : ∃ e : (𝔰.FrameCoord → ℝ) ≃L[ℝ] 𝔰.FrameMatrix,
       MeasurePreserving (fun x ↦ Z + e x) ∧ ∀ x, ‖e x‖ ≤ 2 * (𝔰.ϱ + 1) ^ 2 * ‖x‖ :=
     exists_real_coordinates Z

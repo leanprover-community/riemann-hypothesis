@@ -350,7 +350,7 @@ lemma secondMoment_fixer_isOpenElement_le [S.IsAdmissible] [WeilData E]
     _ ≤ (1 + 4 / S.b ^ 4) * target := by
       gcongr
       rw [div_eq_mul_inv]
-      nlinarith
+      linarith only [hx₀, mul_le_of_le_one_right hx₀ hx]
 
 /-- For `l < n = ϱ + 1` we have `p₀ ^ (l + r / 2) ≤ b ^ (6 k)`. Here `p₀ = levelPrime 0`,
 `b = S.b`, `k = |κ|`, and `r` is the rank of the space, the number of indices in `𝔰.BesselIndex`. -/

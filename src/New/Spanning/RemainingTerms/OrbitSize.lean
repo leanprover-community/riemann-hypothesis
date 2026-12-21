@@ -337,17 +337,15 @@ lemma two_pow_mul_pairCountScale_mul_le :
   -- `2`, `k` and `rd`, and `unipotentOrder` is at least `M ^ (2 ϱ f k)`.
   set f : ℕ := numInfPlaces E with hf_eq
   set rd : ℝ := NumberField.rootDiscr E
-  set x : ℝ := 200 * (f * 𝔰.k) * rd
+  set x : ℝ := 200 * (f * 𝔰.k) * rd with hx
   have h_rd : 1 ≤ rd := TauCeti.NumberField.one_le_rootDiscr E
   have hf : (1 : ℝ) ≤ f := Nat.one_le_cast.2 NeZero.one_le
   have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 S.k_pos
   have hM : (1 : ℝ) ≤ S.M := Nat.one_le_cast.2 (one_le_two.trans two_le_M)
-  have h_two : 2 ≤ x := by
-    nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
-  have h_k_le : 𝔰.k ≤ x := by
-    nlinarith only [mul_le_mul hf h_rd zero_le_one (by positivity), hk]
-  have h_rd_le : rd ≤ x := by
-    nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
+  have h200 : (1 : ℝ) ≤ 200 := by norm_num
+  have h_two : 2 ≤ x := by grw [hx, ← hf, ← hk, ← h_rd]; norm_num
+  have h_k_le : 𝔰.k ≤ x := by grw [hx, ← h200, ← hf, ← h_rd]; simp
+  have h_rd_le : rd ≤ x := by grw [hx, ← h200, ← hf, ← hk]; simp
   have h_tail : x ^ (4 * (𝔰.k * f)) ≤ S.tailScale :=
     pow_four_mul_le_tailScale S.mul_rootDiscr_pow_le
   have hτ : 0 ≤ S.tailScale := S.tailScale_nonneg
