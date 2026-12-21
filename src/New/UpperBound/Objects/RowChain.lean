@@ -189,6 +189,13 @@ section BlockTriangular
 
 variable (j : ℕ) {R : Type*} [CommRing R]
 
+/-- The upper left corner of a block upper triangular matrix on `j + 2` blocks is block upper
+triangular on the first `j + 1` blocks. -/
+lemma blockTriangular_toBlocks₁₁
+    {M : Matrix (D.Y (j + 1)) (D.Y (j + 1)) R} (hM : M.BlockTriangular (blockNumber (j + 1))) :
+    M.toBlocks₁₁.BlockTriangular (blockNumber j) :=
+  fun _ _ hab ↦ hM (castSucc_lt_castSucc_iff.2 hab)
+
 /-- The determinants of the diagonal blocks of the upper left corner of a matrix on `j + 2` blocks
 are those of its first `j + 1` diagonal blocks. -/
 lemma det_toSquareBlock_toBlocks₁₁
@@ -205,8 +212,7 @@ corner times that of its last diagonal block. -/
 lemma det_eq_det_toBlocks₁₁_mul
     {M : Matrix (D.Y (j + 1)) (D.Y (j + 1)) R} (hM : M.BlockTriangular (blockNumber (j + 1))) :
     M.det = M.toBlocks₁₁.det * (M.toSquareBlock (blockNumber (j + 1)) (last (j + 1))).det := by
-  have h_corner : M.toBlocks₁₁.BlockTriangular (blockNumber j) :=
-    fun a b hab ↦ hM (castSucc_lt_castSucc_iff.2 hab)
+  have h_corner : M.toBlocks₁₁.BlockTriangular (blockNumber j) := blockTriangular_toBlocks₁₁ j hM
   simp [hM.det_fintype, prod_univ_castSucc, h_corner.det_fintype, det_toSquareBlock_toBlocks₁₁]
 
 /-- For parameters `P`, data `D : Data P`, `j : ℕ`, a ring `R`, and a block upper triangular matrix
@@ -332,7 +338,7 @@ lemma formRep_lowerChainUpTo_eq_lowerChainUpTo_smul {j : ℕ} (hj : j ≤ D.m)
     let ι : Type := (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex
     let g' : LevelReductionsY ϑ j := upperLeftReductions ϑ j g h_tri
     have hA_tri (x : ι) : (g' x).val.BlockTriangular (blockNumber j) :=
-      fun a b hab ↦ h_tri x (castSucc_lt_castSucc_iff.2 hab)
+      blockTriangular_toBlocks₁₁ j (h_tri x)
     -- The lower left block of `g x` vanishes.
     have h_incl (x : ι) : (g x).val.submatrix id (D.inclY j) =
         inclMatrix (ResField ((D.levelPlaces ϑ).placeAt x)) (D.inclY j) * (g' x).val :=
