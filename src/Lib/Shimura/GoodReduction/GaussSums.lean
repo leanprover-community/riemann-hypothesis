@@ -163,7 +163,6 @@ lemma riemannPhase_eq_one (h : IsHermitianAction L B F β) {a : R} (hx : x ∈ B
   have h_adj : B.riemannForm (F a x) y = n := by grind [riemannForm_def, h.adjoint, star_star]
   simp [h_adj, mul_comm _ (n : ℂ)]
 
-/-- View `New.ThetaTori.IsHermitianAction` as a `TauCeti.IsHermitianAction`. -/
 private lemma toTauCeti (h : IsHermitianAction L B F β) :
     TauCeti.IsHermitianAction L F B β where
   map_mem a _ hl := h.map_mem a _ hl
@@ -173,13 +172,11 @@ private lemma toTauCeti (h : IsHermitianAction L B F β) :
   apply_map := h.adjoint
   star_eq := h.star_eq_one_sub
 
-/-- The semicharacter of `h.toTauCeti` agrees with `h.multiplier` on `L`. -/
 private lemma coe_semichar_toTauCeti (h : IsHermitianAction L B F β) (l : L) :
     (h.toTauCeti.appellHumbertData.semichar l : ℂ) = h.multiplier l := by
   rw [h.toTauCeti.semichar_appellHumbertData_apply, Circle.coe_exp]
   simp [canonicalMultiplier, riemannForm_def, mul_right_comm]
 
-/-- Normalised translation for `h.toTauCeti` agrees with `h.normShift`. -/
 private lemma normalizedTranslate_toTauCeti (h : IsHermitianAction L B F β) (x : V) :
     h.toTauCeti.appellHumbertData.normalizedTranslate (F β) x = h.normShift x := by
   ext f z
@@ -257,9 +254,15 @@ variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
   {L : Submodule ℤ V} {B : LatticeForm L} {F : R →+* V →L[ℂ] V} {β : R}
   (h : IsHermitianAction L B F β) {x y : V}
 
+private lemma integral_eq_of_quotient_measurableSpace [IsFullRankLattice L]
+    {m₁ m₂ : MeasurableSpace (V ⧸ L.toAddSubgroup)} (hm : m₁ = m₂)
+      [h₁ : @BorelSpace _ _ m₁] [h₂ : @BorelSpace _ _ m₂] (Φ : V ⧸ L.toAddSubgroup → ℂ) :
+      @integral _ _ _ _ m₁ (@Measure.addHaarMeasure _ _ _ _ m₁ h₁ ⊤) Φ =
+        @integral _ _ _ _ m₂ (@Measure.addHaarMeasure _ _ _ _ m₂ h₂ ⊤) Φ := by
+    subst hm; rfl
+
 include h
 
-/-- The Poincaré kernel of `h.toTauCeti` agrees with `B.poincareSeries h.multiplier`. -/
 private lemma poincareKernel_toTauCeti (x y : V) :
     h.toTauCeti.poincareKernel x y = B.poincareSeries h.multiplier x y := by
   rw [h.toTauCeti.poincareKernel_eq_tsum, ThetaTori.LatticeForm.poincareSeries]
@@ -314,12 +317,7 @@ lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - st
   have h_ms : QuotientAddGroup.measurableSpace L.toAddSubgroup =
       IsDualFamily.quotMeasurableSpace L.toAddSubgroup :=
     (QuotientAddGroup.borelSpace (G := V) (N := L.toAddSubgroup)).measurable_eq
-  have h_int {m₁ m₂ : MeasurableSpace (V ⧸ L.toAddSubgroup)} (hm : m₁ = m₂)
-      [h₁ : @BorelSpace _ _ m₁] [h₂ : @BorelSpace _ _ m₂] (Φ : V ⧸ L.toAddSubgroup → ℂ) :
-      @integral _ _ _ _ m₁ (@Measure.addHaarMeasure _ _ _ _ m₁ h₁ ⊤) Φ =
-        @integral _ _ _ _ m₂ (@Measure.addHaarMeasure _ _ _ _ m₂ h₂ ⊤) Φ := by
-    subst hm; rfl
-  rw [quotMean, ← h_int h_ms]
+  rw [quotMean, ← integral_eq_of_quotient_measurableSpace h_ms]
   refine h.toTauCeti.isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four c
     (hκ ▸ action_injective κ) (Measure.addHaarMeasure ⊤) fun x ↦ ?_
   have hx := h_per.apply_out_mk x
