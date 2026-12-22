@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
@@ -799,13 +800,10 @@ variable {O : Type} [CommRing O] [ValuativeArc O]
 uniformisation `u.expMap`. -/
 lemma Uniformisation.linear_ext {F G : V' →L[ℂ] V} (h : ∀ z : V', u.expMap (F z) = u.expMap (G z)) :
     F = G := by
-  -- `F - G` is a continuous map from the connected space `V'` to the discrete lattice `u.lattice`,
-  -- so it is constant, with value `(F - G) 0 = 0`.
-  have h_mem (z : V') : (F - G) z ∈ u.lattice := by simp [h]
-  ext z
-  have h_const : (⟨(F - G) z, h_mem z⟩ : u.lattice) = ⟨(F - G) 0, h_mem 0⟩ :=
-    TotallyDisconnectedSpace.eq_of_continuous _ ((F - G).continuous.subtype_mk h_mem) z 0
-  simpa [sub_eq_zero] using h_const
+  have h_ker : u.expMap.ker = u.lattice.toAddSubgroup := (AddSubgroup.ext u.eq_zero_iff).symm
+  have : DiscreteTopology u.expMap.ker := h_ker ▸ u.isFullRankLattice.1
+  exact ContinuousLinearMap.coe_injective <|
+    u.expMap.linearMap_ext_of_discreteTopology_ker (F := F.toLinearMap) (G := G.toLinearMap) h
 
 /-- Let L be a lattice in a finite-dimensional complex space V and F an injective ℂ-linear
 endomorphism of V with F(L) ⊂ L. Then the index of L in F⁻¹(L) equals det F times its
