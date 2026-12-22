@@ -1,7 +1,7 @@
 module
 
-import Mathlib.Data.Finset.Slice
 import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Casimir
+import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule.Casimir
 public import Lib.DiscreteSeries.Theta.FockDualPair
 
 /-!
@@ -50,6 +50,8 @@ namespace New
 
 open Finset Fock
 open Fintype (card)
+open TauCeti.DiscreteSeries (doubledBlock mem_doubledBlock card_doubledBlock
+  three_mul_sum_sq_doubledBlock shiftedEntry shiftedEntry_def shiftedEntry_neg isMatchedPair_iff)
 
 section SumsOfSquares
 
@@ -58,21 +60,11 @@ section SumsOfSquares
 theorem three_mul_sum_sq_of_injOn {α : Type*} (s : Finset α) (f : α → ℤ) (h_inj : Set.InjOn f s)
     (h_parity : ∀ i ∈ s, Even (f i + #s - 1)) (h_bound : ∀ i ∈ s, |f i| < #s) :
     3 * ∑ i ∈ s, f i ^ 2 = #s * (#s ^ 2 - 1) := by
-  let g (k : Fin #s) : ℤ := (#s - 1) - 2 * k
-  have hg_inj : Function.Injective g := fun j k _ ↦ Fin.ext (by lia)
-  have h_subset : s.image f ⊆ univ.image g := by
-    intro z hz
-    obtain ⟨i, hi, rfl⟩ := mem_image.1 hz
-    obtain ⟨k, _⟩ := h_parity i hi
-    have hi_bound := abs_lt.1 (h_bound i hi)
-    exact mem_image.2 ⟨⟨(#s - 1 - k).toNat, by lia⟩, mem_univ _, by grind⟩
-  have h_image : s.image f = univ.image g := eq_of_subset_of_card_le h_subset <| by
-    simp [card_image_of_injective _ hg_inj, card_image_of_injOn h_inj]
-  have h_sq (k : Fin #s) : (g k : ℚ) ^ 2 = 4 * (((#s : ℚ) - 1) / 2 - k) ^ 2 := by
-    push_cast [g]; ring
-  calc 3 * ∑ i ∈ s, f i ^ 2 = 3 * ∑ z ∈ s.image f, z ^ 2 := by rw [sum_image h_inj]
-    _ = 3 * ∑ k : Fin #s, g k ^ 2 := by rw [h_image, sum_image hg_inj.injOn]
-    _ = #s * (#s ^ 2 - 1) := by qify; simp only [h_sq, ← mul_sum, TauCeti.sum_rho_sq]; ring
+  have h_image : s.image f = doubledBlock #s :=
+    eq_of_subset_of_card_le
+      (image_subset_iff.2 fun i hi ↦ mem_doubledBlock.2 ⟨h_bound i hi, h_parity i hi⟩)
+      (by rw [card_image_of_injOn h_inj, card_doubledBlock])
+  rw [← sum_image (f := (· ^ 2)) h_inj, h_image, three_mul_sum_sq_doubledBlock]
 
 variable {n : Type} [Fintype n]
 
@@ -145,99 +137,8 @@ end SumsOfSquares
 
 section Casimir
 
-variable {R C ι : Type} [Fintype C] {ε : R → ℤˣ} {ε' : C → ℤˣ}
-
-/-- The centred parameters `l r - 2γ + card C` of a vector `l` with distinct entries are
-distinct. -/
-theorem FockDualPair.centeredParam_injective (T : FockDualPair ε ε' ι) {l : HCParam ε}
-    (hl : Function.Injective l) : Function.Injective (T.centeredParam l) :=
-  fun a b hab ↦ hl (by simpa [FockDualPair.centeredParam] using hab)
-
-/-- For matching parameters `l`, `l'` of `T` with `card C ≤ card R`, every column `c` is matched
-injectively to a row `m c` with opposite centred parameter
-`T.centeredParam l (m c) = -T.swap.centeredParam l' c`. -/
-private lemma IsMatch.exists_injective_opposite [Fintype R] {T : FockDualPair ε ε' ι}
-    {l : HCParam ε} {l' : HCParam ε'} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
-    ∃ m : C → R, Function.Injective m ∧
-      ∀ c : C, T.centeredParam l (m c) = -T.swap.centeredParam l' c := by
-  have h_matched (c : C) : ∃ r : R, T.centeredParam l r = -T.swap.centeredParam l' c := by
-    obtain ⟨r, h_eq, -⟩ | _ := hm.right c
-    · exact ⟨r, h_eq⟩
-    · grind [abs_nonneg]
-  choose m h_opposite using h_matched
-  refine ⟨m, fun c c' hc ↦ ?_, h_opposite⟩
-  refine T.swap.centeredParam_injective hm.hasGap_column.injective (neg_injective ?_)
-  rw [← h_opposite c, ← h_opposite c', hc]
-
-variable [Fintype R] [DecidableEq R]
-
-/-- For matching parameters `l`, `l'` of `T` and an injective matching `m : C → R` with opposite
-centred parameters, the `card R - card C` unmatched rows in `(univ.image m)ᶜ` contribute
-`(card R - card C) * ((card R - card C)² - 1)` to three times the sum of squared centred
-parameters. -/
-private lemma IsMatch.three_mul_sum_sq_compl_image {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') {m : C → R} (hm_inj : Function.Injective m)
-    (h_opposite : ∀ c : C, T.centeredParam l (m c) = -T.swap.centeredParam l' c) :
-    3 * ∑ r ∈ (univ.image m)ᶜ, T.centeredParam l r ^ 2 =
-      (card R - card C) * ((card R - card C) ^ 2 - 1) := by
-  have h_row_inj : Function.Injective (T.centeredParam l) :=
-    T.centeredParam_injective hm.hasGap_row.injective
-  -- So the larger group has `n - n'` unmatched entries.
-  set free : Finset R := (univ.image m)ᶜ with h_free
-  have h_card : (#free : ℤ) = card R - card C := by
-    simp [h_free, card_compl, card_image_of_injective _ hm_inj,
-      Fintype.card_le_of_injective m hm_inj]
-  -- They are distinct, of the parity of `n - n' - 1` and of modulus below `n - n'`.
-  have h_small (r : R) (hr : r ∈ free) : |T.centeredParam l r| < #free := by
-    rw [h_card]
-    refine (hm.left r).resolve_left ?_
-    rintro ⟨c, hr_eq, -⟩
-    have h_eq : m c = r := h_row_inj ((h_opposite c).trans hr_eq.symm)
-    exact mem_compl.1 hr (mem_image.2 ⟨c, mem_univ c, h_eq⟩)
-  have h_parity (r : R) (_ : r ∈ free) : Even (T.centeredParam l r + #free - 1) := by
-    obtain ⟨k, _⟩ : Even (l r + card R - 1) := hm.hasGap_row.parity r
-    refine ⟨k - T.rowShift, ?_⟩
-    rw [h_card, FockDualPair.centeredParam]
-    lia
-  rw [← h_card]
-  exact three_mul_sum_sq_of_injOn free _ h_row_inj.injOn h_parity h_small
-
-omit [DecidableEq R] in
-/-- Let `l`, `l'` be matching parameters of the pair `T`: they have a large gap, and each row and
-column is matched, with opposite centred parameters, or has a small one. Let `n' ≤ n` for
-`n = card R` and `n' = card C`. The squares of the centred parameters `l r - 2 T.rowShift + n'` of
-the rows and `l' c - 2 T.columnShift + n` of the columns (the rows of `T.swap`) differ in sum by
-`d₀ (d₀² - 1) / 3` with `d₀ = n - n'`, the share of the unmatched rows. -/
-theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
-    3 * (∑ r : R, T.centeredParam l r ^ 2 - ∑ c : C, T.swap.centeredParam l' c ^ 2) =
-      (card R - card C) * ((card R - card C) ^ 2 - 1) := by
-  classical
-  -- Every index of the smaller group is matched, with one row `m c`.
-  obtain ⟨m, hm_inj, h_opposite⟩ := hm.exists_injective_opposite h_le
-  have h_split : ∑ r, T.centeredParam l r ^ 2 =
-      ∑ c, T.swap.centeredParam l' c ^ 2 + ∑ r ∈ (univ.image m)ᶜ, T.centeredParam l r ^ 2 := by
-    rw [← sum_add_sum_compl (univ.image m), sum_image hm_inj.injOn]
-    simp only [h_opposite, neg_sq]
-  rw [h_split, add_sub_cancel_left]
-  exact hm.three_mul_sum_sq_compl_image hm_inj h_opposite
-
-omit [DecidableEq R] in
-/-- For matching parameters `l`, `l'` of the pair `T`, the squares of the centred parameters
-`l r - 2γ + n'` of the rows and `l' c - 2γ' + n` of the columns differ in sum by `d₀ (d₀² - 1) / 3`,
-where `n = card R`, `n' = card C`, and `d₀ = n - n'` may have either sign. -/
-theorem IsMatch.three_mul_sum_sq_sub {T : FockDualPair ε ε' ι} {l : HCParam ε}
-    {l' : HCParam ε'} (hm : IsMatch T l l') :
-    3 * (∑ r : R, T.centeredParam l r ^ 2 - ∑ c : C, T.swap.centeredParam l' c ^ 2) =
-      (card R - card C) * ((card R - card C) ^ 2 - 1) := by
-  obtain h_le | h_le := le_total (card C) (card R)
-  · exact hm.three_mul_sum_sq_sub_of_le h_le
-  · have h_swap : 3 * (∑ c, T.swap.centeredParam l' c ^ 2 - ∑ r, T.centeredParam l r ^ 2) =
-        (card C - card R : ℤ) * ((card C - card R : ℤ) ^ 2 - 1) := by
-      simpa only [T.swap_swap] using hm.swap.three_mul_sum_sq_sub_of_le h_le
-    linear_combination -h_swap
-
-variable [DecidableEq C]
+variable {R C ι : Type} [Fintype C] {ε : R → ℤˣ} {ε' : C → ℤˣ} [Fintype R] [DecidableEq R]
+  [DecidableEq C]
 
 /-- The Casimir element with the centre `w` removed: it is formed with `E_ab - w δ_ab` in place of
 `E_ab`. -/
@@ -379,17 +280,6 @@ theorem centeredCasimir_swap_oscRows_eq_add : T.swap.oscRows.centeredCasimir T.s
     sign_mul_sign ε' T.globalSign, one_smul]
   rw [sum_comm, h_casimir]
 
-omit [DecidableEq R] [DecidableEq C] in
-/-- The squares of the centred parameters `T.centeredParam l r = l r - 2γ + n'` (with
-`γ = T.rowShift`, `n' = card C`) sum to four times the sum of the squares of `λ_r - T.center`, for
-`l = 2λ`. -/
-theorem sum_centeredParam_sq (l : HCParam ε) :
-    ∑ r : R, (T.centeredParam l r : ℂ) ^ 2 = 4 * ∑ r : R, (l r / 2 - T.center) ^ 2 := by
-  rw [mul_sum]
-  refine sum_congr rfl fun r _ ↦ ?_
-  push_cast [center]
-  ring
-
 end FockDualPair
 
 omit [DecidableEq R] [DecidableEq C] in
@@ -403,14 +293,31 @@ theorem IsMatch.centered_casimirValue_eq {T : FockDualPair ε ε' ι} {l : HCPar
     (∑ r : R, (l r / 2 - T.center) ^ 2 - card R * (card R ^ 2 - 1) / 12 +
         card R * card C * (card R - card C) / 4 : ℂ) =
       (∑ c : C, (l' c / 2 - T.swap.center) ^ 2 - card C * (card C ^ 2 - 1) / 12 : ℂ) := by
-  classical
-  have h_unmatched :
-      3 * (∑ r, (T.centeredParam l r : ℂ) ^ 2 - ∑ c, (T.swap.centeredParam l' c : ℂ) ^ 2) =
-        (card R - card C) * ((card R - card C) ^ 2 - 1) :=
-    mod_cast hm.three_mul_sum_sq_sub
-  -- What remains is `n³ - n'³ - d₀³ = 3 n n' d₀`.
-  rw [T.sum_centeredParam_sq, T.swap.sum_centeredParam_sq] at h_unmatched
-  linear_combination h_unmatched / 12
+  have h_row (r : R) : shiftedEntry T.rowShift (card C) l r = T.centeredParam l r :=
+    shiftedEntry_def ..
+  have h_col (c : C) :
+      shiftedEntry (card R - T.columnShift) (card R) (-l') c = -T.swap.centeredParam l' c := by
+    rw [shiftedEntry_neg, Function.comp_apply, shiftedEntry_def]
+  have h_pair {r : R} {c : C} (h : T.IsMatchedPair l l' r c) :
+      TauCeti.DiscreteSeries.IsMatchedPair ε' (fun r ↦ T.globalSign * ε r)
+        T.rowShift (card R - T.columnShift) (-l') l c r := by
+    rw [isMatchedPair_iff, h_row, h_col]
+    exact h
+  have h_match : TauCeti.DiscreteSeries.IsMatching 0 ε' (fun r ↦ T.globalSign * ε r)
+      T.rowShift (card R - T.columnShift) (-l') l :=
+    ⟨⟨⟨hm.hasGap_column.neg.injective, hm.hasGap_column.neg.parity, fun _ _ _ ↦ by simp⟩,
+      ⟨hm.hasGap_row.injective, hm.hasGap_row.parity, fun _ _ _ ↦ by simp⟩⟩,
+      fun r ↦ (hm.left r).imp (fun ⟨c, hc⟩ ↦ ⟨c, h_pair hc⟩) fun h ↦ by rwa [h_row],
+      fun c ↦ (hm.right c).imp (fun ⟨r, hr⟩ ↦ ⟨r, h_pair hr⟩) fun h ↦ by rwa [h_col, abs_neg]⟩
+  have h_eq := h_match.sum_sq_sub_eq (F := ℂ)
+  have h_term (c : C) :
+      (((-l') c : ℂ) / 2 - (((card R - T.columnShift : ℤ) : ℂ) - (card R : ℂ) / 2)) ^ 2 =
+        (l' c / 2 - T.swap.center) ^ 2 := by
+    push_cast [Pi.neg_apply, FockDualPair.center]
+    ring
+  simp only [h_term] at h_eq
+  rw [FockDualPair.center]
+  linear_combination -h_eq
 
 end Casimir
 
