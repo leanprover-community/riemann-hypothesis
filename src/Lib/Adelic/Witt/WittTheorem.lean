@@ -136,11 +136,6 @@ lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
 
 variable [StarRing R] {J : Matrix n n R}
 
-omit [DecidableEq n] in
-/-- A matrix `X` whose Gram matrix with respect to `J` is invertible has a left inverse. -/
-lemma HasLeftInv.of_isUnit_gram (h_gram : IsUnit (Xᴴ * J * X)) : HasLeftInv X :=
-  HasLeftInv.of_mul (Y := Xᴴ * J) ⟨_, h_gram.val_inv_mul⟩
-
 /-- Witt's theorem by quasi-reflections: over a field with involution having some z ≠ z̄, for
 invertible hermitian J and a subgroup H of the unitary group U(J) containing all quasi-reflections
 x ↦ x − v σ⁻¹ vᴴJx, left invertible X, Y with XᴴJX = YᴴJY satisfy gX = Y for some g in H.

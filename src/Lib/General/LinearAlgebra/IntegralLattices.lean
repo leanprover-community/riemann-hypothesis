@@ -528,6 +528,12 @@ lemma HasLeftInv.of_mul {l : Type*} [Fintype l] {Y : Matrix l n R} {X : Matrix n
   obtain ⟨L, hL⟩ := h
   exact ⟨L * Y, (Matrix.mul_assoc L Y X).trans hL⟩
 
+/-- If the Gram matrix `Xᴴ * J * X` is invertible, its inverse times `Xᴴ * J` is a left
+inverse of `X`. -/
+lemma HasLeftInv.of_isUnit_gram [Fintype k] [Star R] {X : Matrix n k R} {J : Matrix n n R}
+    (h_gram : IsUnit (Xᴴ * J * X)) : HasLeftInv X :=
+  HasLeftInv.of_mul (Y := Xᴴ * J) ⟨_, h_gram.val_inv_mul⟩
+
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
 
