@@ -124,7 +124,6 @@ private noncomputable def CMLattice.ofIsCMLattice [PrimeSevenModEight d]
       cmOmega_eq_quadGen d ▸ ⟨h.isCMPoint.cmOmega_mul_notMem, h.isCMPoint.conj_cmOmega_mul_notMem⟩
     mul_mem_of_quadInt := by
       rintro _ _ ⟨y, rfl⟩ x hx
-      -- `𝓞_K = ℤ[β_K]`, so stability under `ω = β_K` extends to all of `quadInt d`.
       have hy : y ∈ Algebra.adjoin ℤ {QuadField.betaK d} :=
         (QuadField.different_eq_span_and_adjoin_betaK d).2.symm ▸ trivial
       induction hy using Algebra.adjoin_induction generalizing x with
@@ -392,14 +391,17 @@ lemma exists_quadInt_of_twistedTranslate_theta_eq_zero {n : ℤ} {s w z : ℂ}
     (hz : C.twistedTranslate 1 (s * (2 * n ^ 2 * w)) C.θ (n * z) = 0) :
     ∃ b ∈ quadInt d, z = (b - (n * s + n * s)) * w := by
   have hn : n ≠ 0 := (C.scale_ne_zero_and_mem_lattice hΛ).1
-  replace hz : n * z + s * (2 * n ^ 2 * w) + C.t ∈ C.Λ := by simpa [thetaShift_apply] using hz
+  let p : ℂ := n * z + s * (2 * n ^ 2 * w)
+  have hp : p + C.t ∈ C.Λ := by simpa [p, thetaShift_apply] using hz
   -- Twice a point congruent to `C.t` modulo the lattice is a period.
-  obtain ⟨b, hb, hb_eq⟩ : ∃ b ∈ quadInt d, 2 * n ^ 2 * w * b =
-      n • (n * z + s * (2 * n ^ 2 * w) + C.t + (n * z + s * (2 * n ^ 2 * w) + C.t -
-        (C.t + C.t))) :=
-    hΛ.1 (zsmul_mem (add_mem hz (sub_mem hz C.two_t_mem)) n)
+  have h_period : p + p ∈ C.Λ := by
+    have h_cancel : (p + C.t) + ((p + C.t) - (C.t + C.t)) = p + p := by ring
+    rw [← h_cancel]
+    exact add_mem hp (sub_mem hp C.two_t_mem)
+  obtain ⟨b, hb, hb_eq⟩ := hΛ.1 (zsmul_mem h_period n)
   refine ⟨b, hb, mul_left_cancel₀ (a := (2 * n ^ 2 : ℂ)) (by simp [hn]) ?_⟩
   rw [zsmul_eq_mul] at hb_eq
+  dsimp [p] at hb_eq
   linear_combination -hb_eq
 
 variable {C D} in
@@ -510,10 +512,8 @@ lemma exists_taylorVia_twistedTranslate_theta (hD : D.a₁ = σ C.a₁) (Ω : �
   obtain ⟨w, rfl⟩ : (2 * n ^ 2 : ℂ) ∣ Ω := by simp [hn]
   have hC : C.a₁ = σ.symm D.a₁ := by simp [hD]
   have hΩ : 2 * n ^ 2 * w ∈ C.Λ := (C.scale_ne_zero_and_mem_lattice hΛ).2
-  -- Transport sections of `D` to `C` with conjugate Taylor series.
   obtain ⟨w', μ, hμ, transport⟩ := exists_conjugate_section_eq_taylorVia (C := D) (D := C)
     σ.symm hC w
-  -- The zeros of `C.σ ^ 2` and `D.σ ^ 2` are the periods, and their Taylor series are conjugate.
   have hσ_eq (E : CMLattice d) : E.monomialSection (0, 1, 0) =
       E.periodPair.monomialSection E.t E.a₁ 0 1 0 := by
     ext z; simp [monomialSection, PeriodPair.monomialSection_apply, sigma_eq_reducedSigma]
