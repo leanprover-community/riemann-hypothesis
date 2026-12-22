@@ -121,6 +121,54 @@ private def unitriangularOfClasses {t : Fin N → (LocField w)ˣ} {ht : t ∈ do
     (c : UnitriangularClasses t ht) : Matrix (Fin N) (Fin N) (LocField w) :=
   of fun i j ↦ (if h : i < j then (c ⟨(i, j), h⟩).out else diagonal 1 i j : 𝒪[LocField w]).val
 
+/-- For `u, g ∈ proIwahori`, every entry of `u⁻¹ * g` lies in `𝒪[LocField w]`. -/
+private lemma inv_mul_apply_mem_integer {u g : GL (Fin N) (LocField w)}
+    (hu : u ∈ proIwahori) (hg : g ∈ proIwahori) (i j : Fin N) :
+    (u⁻¹ * g).val i j ∈ 𝒪[LocField w] :=
+  (mem_proIwahori.mp (proIwahori.mul_mem (inv_mem hu) hg)).left i j
+
+/-- For `u ∈ proIwahori` and `r c ∈ proIwahori`, the family of classes in
+`UnitriangularClasses t ht` given by the strictly upper-triangular entries of `u⁻¹ * r c`. -/
+private abbrev unitriangularModMap {t : Fin N → (LocField w)ˣ} (ht : t ∈ dominantTorus)
+    {u : GL (Fin N) (LocField w)} (hu_mem : u ∈ proIwahori)
+    {r : UnitriangularClasses t ht → GL (Fin N) (LocField w)}
+    (hr_mem : ∀ c : UnitriangularClasses t ht, r c ∈ proIwahori)
+    (c : UnitriangularClasses t ht) : UnitriangularClasses t ht := fun p ↦
+  Ideal.Quotient.mk _
+    ⟨(u⁻¹ * r c).val p.val.fst p.val.snd,
+      inv_mul_apply_mem_integer hu_mem (hr_mem c) p.val.fst p.val.snd⟩
+
+/-- When `u ∈ unitriangular id (LocField w) ⊓ proIwahori` and each `r c ∈ proIwahori` has matrix
+`unitriangularOfClasses c`, the classes of the entries of `u⁻¹ * r c` above the diagonal modulo
+`(t i / t j)` determine `c`: since `u⁻¹` is upper unitriangular, the entries of `r c` and `r d`
+at `(i, j)` differ by the difference of the entries of `u⁻¹ * r c` and `u⁻¹ * r d` there once the
+entries below them in column `j` agree. -/
+private lemma unitriangularModMap_injective {t : Fin N → (LocField w)ˣ} (ht : t ∈ dominantTorus)
+    {u : GL (Fin N) (LocField w)} (hu_tri : u ∈ unitriangular id (LocField w))
+    (hu_mem : u ∈ proIwahori) {r : UnitriangularClasses t ht → GL (Fin N) (LocField w)}
+    (hr_mem : ∀ c : UnitriangularClasses t ht, r c ∈ proIwahori)
+    (hr : ∀ c : UnitriangularClasses t ht, (r c).val = unitriangularOfClasses c) :
+    (unitriangularModMap ht hu_mem hr_mem).Injective := by
+  -- In each column compare the entries from the bottom up.
+  refine fun c d hcd ↦ funext fun ⟨(i, j), hij⟩ ↦ ?_
+  induction i using WellFoundedGT.induction with | ind i ih =>
+  have h_below (a : Fin N) (ha : i < a) : (r c).val a j = (r d).val a j := by
+    by_cases haj : a < j
+    · simp [hr, unitriangularOfClasses, haj, ih a ha haj]
+    · simp [hr, unitriangularOfClasses, haj]
+  have h_sub : (r c).val i j - (r d).val i j = (u⁻¹ * r c).val i j - (u⁻¹ * r d).val i j :=
+    (mul_apply_sub_mul_apply_of_unitriangular (inv_mem hu_tri) h_below).symm
+  -- The representatives of `c` and `d` at `(i, j)` differ by the difference of the entries of
+  -- `u⁻¹ * r c` and `u⁻¹ * r d`, which lies in the ideal as `unitriangularModMap` agrees on `c, d`.
+  have h_out : (c ⟨(i, j), hij⟩).out - (d ⟨(i, j), hij⟩).out =
+      ⟨(u⁻¹ * r c).val i j, inv_mul_apply_mem_integer hu_mem (hr_mem c) i j⟩ -
+        ⟨(u⁻¹ * r d).val i j, inv_mul_apply_mem_integer hu_mem (hr_mem d) i j⟩ := by
+    apply Subtype.ext
+    simpa [hr, unitriangularOfClasses, show i < j from hij] using h_sub
+  refine Quotient.out_equiv_out.mp ((Submodule.quotientRel_def _).mpr ?_)
+  rw [h_out]
+  exact Ideal.Quotient.eq.mp (congrFun hcd ⟨(i, j), hij⟩)
+
 /-- Let `t` be dominant, and let `r c ∈ K = proIwahori` have the matrix `unitriangularOfClasses c`
 for each family `c` of classes. Then for each `k ∈ K` exactly one `c` has `(k t)⁻¹ (r c t) ∈ K`: the
 cosets `r c * t * K` are those of the double coset `K t K`, each once. -/
@@ -138,11 +186,8 @@ private lemma existsUnique_inv_mul_mem_proIwahori {t : Fin N → (LocField w)ˣ}
   obtain ⟨u, ⟨hu_tri, hu_mem⟩, huk⟩ : ∃ u ∈ unitriangular id (LocField w) ⊓ proIwahori,
       (diagGL t)⁻¹ * (u⁻¹ * k) * diagGL t ∈ proIwahori :=
     exists_unipotent_conj_mem_proIwahori ht hk
-  have h_entry_int (c : UnitriangularClasses t ht) (p : {p : Fin N × Fin N // p.fst < p.snd}) :
-      (u⁻¹ * r c).val p.val.fst p.val.snd ∈ 𝒪[LocField w] :=
-    (mem_proIwahori.mp (proIwahori.mul_mem (inv_mem hu_mem) (hr_mem c))).left _ _
-  let Ψ (c : UnitriangularClasses t ht) : UnitriangularClasses t ht := fun p ↦
-    Ideal.Quotient.mk _ ⟨(u⁻¹ * r c).val p.val.fst p.val.snd, h_entry_int c p⟩
+  let Ψ : UnitriangularClasses t ht → UnitriangularClasses t ht :=
+    unitriangularModMap ht hu_mem hr_mem
   have h_iff (c : UnitriangularClasses t ht) :
       (k * diagGL t)⁻¹ * (r c * diagGL t) ∈ proIwahori ↔ Ψ c = 0 := by
     have h_conj_tri : (diagGL t)⁻¹ * (u⁻¹ * r c * diagGL t) ∈ unitriangular id (LocField w) := by
@@ -166,27 +211,8 @@ private lemma existsUnique_inv_mul_mem_proIwahori {t : Fin N → (LocField w)ˣ}
       rfl
     exact ⟨fun h ↦ funext fun ⟨(i, j), hij⟩ ↦ (h_entry i j hij).mp (h i j hij),
       fun h i j hij ↦ (h_entry i j hij).mpr (congrFun h ⟨(i, j), hij⟩)⟩
-  -- `Ψ` is injective: in each column compare the entries from the bottom up.
-  have h_inj : Ψ.Injective := by
-    refine fun c d hcd ↦ funext fun ⟨(i, j), hij⟩ ↦ ?_
-    induction i using WellFoundedGT.induction with | ind i ih =>
-    have h_below (a : Fin N) (ha : i < a) : (r c).val a j = (r d).val a j := by
-      by_cases haj : a < j
-      · simp [hr, unitriangularOfClasses, haj, ih a ha haj]
-      · simp [hr, unitriangularOfClasses, haj]
-    have h_sub : (r c).val i j - (r d).val i j = (u⁻¹ * r c).val i j - (u⁻¹ * r d).val i j :=
-      (mul_apply_sub_mul_apply_of_unitriangular (inv_mem hu_tri) h_below).symm
-    -- The representatives of `c` and `d` at `(i, j)` differ by the difference of the entries of
-    -- `u⁻¹ * r c` and `u⁻¹ * r d`, which lies in the ideal as `Ψ c = Ψ d`.
-    have h_out : (c ⟨(i, j), hij⟩).out - (d ⟨(i, j), hij⟩).out =
-        ⟨(u⁻¹ * r c).val i j, h_entry_int c ⟨(i, j), hij⟩⟩ -
-          ⟨(u⁻¹ * r d).val i j, h_entry_int d ⟨(i, j), hij⟩⟩ := by
-      apply Subtype.ext
-      simpa [hr, unitriangularOfClasses, show i < j from hij] using h_sub
-    refine Quotient.out_equiv_out.mp ((Submodule.quotientRel_def _).mpr ?_)
-    rw [h_out]
-    exact Ideal.Quotient.eq.mp (congrFun hcd ⟨(i, j), hij⟩)
-  exact (existsUnique_congr h_iff).mpr (h_inj.bijective_of_finite.existsUnique 0)
+  exact (existsUnique_congr h_iff).mpr
+    ((unitriangularModMap_injective ht hu_tri hu_mem hr_mem hr).bijective_of_finite.existsUnique 0)
 
 /-- Let `K = proIwahori` be the pro-`p` Iwahori subgroup (upper unitriangular modulo the maximal
 ideal), `ρ` smooth, and `t` dominant (`v (t i) ≤ v (t j)` for `i ≤ j`). Then for `x` fixed by `K`,
