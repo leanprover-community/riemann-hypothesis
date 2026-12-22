@@ -569,12 +569,12 @@ lemma BPlus.dvd_of_thetaBPlus_frobEnd_eq_zero (y : BPlus) {ν : Ainf} {s : ℕ �
     (hθ : ∀ j : ℕ, thetaBPlus (frobEnd^[s j] y) = 0) :
     ↑ν ∣ y := by
   -- Write `pⁿ y = a + pⁿ μ z` and transfer simultaneous-kernel divisibility from `A_inf` to `B⁺`.
-  obtain ⟨n, a, z, -, hy⟩ := y.exists_Ainf_approx 0 1
+  obtain ⟨n, a, z, hy⟩ := BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_mul p epsTilt y
   refine (algebraMap Ainf BPlus).dvd_of_forall_iterate_map_eq_zero frobEnd frobEnd
     frobEnd_algebraMap ((valRingCp p).subtype.comp theta) thetaBPlus.toRingHom thetaBPlus_ainf
     (p := (p : Ainf)) (μ := mu) (map_natCast (algebraMap Ainf BPlus) p ▸ BPlus.isUnit_p)
     (fun j ↦ by rw [RingHom.comp_apply, theta_iterate_frobEnd_mu, map_zero])
-    ⟨n, a, p ^ n * z, by rw [map_natCast, hy, add_zero, pow_one]; ring⟩
+    ⟨n, a, z, by rw [map_natCast, mu_eq_tauCeti]; exact hy⟩
     (fun a ha ↦ hν fun j ↦ Subtype.ext (ha j)) hθ
 
 /-- For `y` in `B⁺`, `θ y = 0` if and only if `ξ` divides `y` in `B⁺`; that is, the kernel of
@@ -670,17 +670,13 @@ lemma BdRPlus.exists_Ainf_approx (x : BdRPlus) (n : ℕ) :
 `θ : B_dR⁺ → ℂ_p` is `ξ B_dR⁺`. -/
 @[local simp ←]
 lemma thetaBdR_eq_zero_iff : thetaBdR x = 0 ↔ ↑xi ∣ x := by
-  -- `x = y + ξ c` with `y ∈ B⁺`; both sides of the statement for `x` are those for `y`, and there
-  -- the statement is `thetaBPlus_eq_zero_iff`
-  -- `hc : x - y = ξ ^ 1 * c`
-  obtain ⟨y, c, hc⟩ := x.exists_xi_pow_dvd_sub 1
-  have hx : x = y + xi * c := by linear_combination hc
-  have h_theta : thetaBdR x = thetaBPlus y := by simp [hx, theta_xi]
-  have h_dvd_y : (xi : BdRPlus) ∣ y ↔ (xi : BPlus) ∣ y := by
-    simpa only [pow_one] using xi_pow_dvd_iff (y := y) (n := 1)
-  have h_dvd : (xi : BdRPlus) ∣ x ↔ (xi : BPlus) ∣ y := by
-    rw [hx, dvd_add_left (dvd_mul_right _ _), h_dvd_y]
-  rw [h_theta, h_dvd, thetaBPlus_eq_zero_iff]
+  -- Reduce to B⁺ modulo ξ via the first projection of the ξ-adic completion.
+  change thetaEquiv (AdicCompletion.evalOneₐ (span {(xi : BPlus)}) x) = 0 ↔ _
+  rw [map_eq_zero_iff thetaEquiv thetaEquiv.injective]
+  change x ∈ RingHom.ker (AdicCompletion.evalOneₐ (span {(xi : BPlus)})).toRingHom ↔ _
+  rw [AdicCompletion.ker_evalOneₐ_eq_map _ (Submodule.fg_span_singleton _),
+    Ideal.map_span, Set.image_singleton]
+  exact Ideal.mem_span_singleton (x := x) (y := (xi : BdRPlus))
 
 local instance : (span {(xi : BPlus)}).IsMaximal :=
   Ideal.Quotient.maximal_of_isField _
