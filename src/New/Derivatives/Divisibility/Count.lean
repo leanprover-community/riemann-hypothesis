@@ -5,8 +5,11 @@ public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+import TauCeti.NumberTheory.Padics.Coupling.LinearSubstitution
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
 # Divisibility of the jets of a series with the normal form along products of minors
@@ -266,26 +269,13 @@ lemma dvd_subst_coupling {α ι : Type} [Fintype α] [Fintype ι] (hπ : π ∣ 
     (hz : ∀ o q : ι, π ∣ ∑ x : Φ × α, z x o ^ p ^ e * z (pr e x.1, x.2) q) :
     MvPowerSeries.C π ∣ (coupling pr e : MvPowerSeries (Φ × α) (valRingCp p)).subst
       fun x : Φ × α ↦ linearSeries (z x) := by
-  classical
-  have hp : MvPowerSeries.C π ∣ (p : MvPowerSeries ι (valRingCp p)) := by
-    simpa using map_dvd MvPowerSeries.C hπ
-  have h_pow (x : Φ × α) : MvPowerSeries.C π ∣
-      linearSeries (z x) ^ p ^ e - ∑ o, (z x o • MvPowerSeries.X o) ^ p ^ e :=
-    dvd_sum_pow_sub_sum hp _ _ e
-  have h_expand :
-      ∑ x, (∑ o, (z x o • MvPowerSeries.X o) ^ p ^ e) * linearSeries (z (pr e x.1, x.2)) =
-        ∑ o, ∑ q, (∑ x, z x o ^ p ^ e * z (pr e x.1, x.2) q) •
-          (MvPowerSeries.X o ^ p ^ e * MvPowerSeries.X q) := by
-    simp only [linearSeries, Finset.sum_mul_sum, smul_pow, smul_mul_smul_comm, sum_smul]
-    exact sum_comm.trans (sum_congr rfl fun o _ ↦ sum_comm)
-  have h_comb : MvPowerSeries.C π ∣
-      ∑ x, (∑ o, (z x o • MvPowerSeries.X o) ^ p ^ e) * linearSeries (z (pr e x.1, x.2)) := by
-    rw [h_expand]
-    exact dvd_sum fun o _ ↦ dvd_sum fun q _ ↦ by
-      simpa only [MvPowerSeries.smul_eq_C_mul] using (map_dvd _ (hz o q)).mul_right _
-  rw [MvPowerSeries.subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
-    ← dvd_sub_left h_comb, ← sum_sub_distrib]
-  simpa only [← sub_mul] using dvd_sum fun x (_ : x ∈ univ) ↦ (h_pow x).mul_right _
+  have h_rows : (fun x ↦ linearSeries (z x)) =
+      fun x ↦ ((Matrix.of z).toMvPolynomial x : MvPowerSeries ι (valRingCp p)) := by
+    funext x
+    simp only [Matrix.toMvPolynomial_eq_sum_smul_X, MvPolynomial.coe_sum_smul_X,
+      Matrix.of_apply, linearSeries, MvPowerSeries.smul_eq_C_mul]
+  rw [h_rows]
+  exact MvPowerSeries.C_dvd_subst_coupling_of_dvd_pairings Fact.out hπ pr e (Matrix.of z) hz
 
 /-- Let `π` divide `p`. The source variables `s_(τ h k b)` are indexed by a height `h < N`, a
 direction `k < h`, a place `τ` and a row `b`. The matrix `directionSubst c β` defines the
