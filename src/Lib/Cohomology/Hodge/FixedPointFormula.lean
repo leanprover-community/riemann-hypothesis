@@ -645,6 +645,22 @@ private lemma apply_tangent_sub_sum_eq_zero {E : Type} [Field E] [Algebra k E]
   rw [map_mul, Matrix.map_apply, AlgHom.commutes, ← μ_snd, hf, Pi.sub_apply, map_sub, map_sub]
   exact congrArg (Q i l * ·) (snd_sub _ _).symm
 
+/-- Base-changing a local symbol relation `δ.map γ = 1 • symbolClass.map γ'` from `k` to `E`
+identifies the pullback of `δ.baseChange` along `γ` with the pullback of `symbolClass` along
+`γ'`. -/
+private lemma hodgeH_map_baseChange_eq_symbolClass {E : Type} [Field E] [Algebra k E]
+    {S : CommAlg k} {y : (X ⊗ X).obj S} {F : Fin d → S}
+    {δ : HodgeH (relFreeAb (offDiagonal X)) d}
+    (h_loc : IsLocalSymbol δ y (fun _ x ↦ x.1 = x.2) F 1) :
+    HodgeH.map ((restrictAlg k E).whiskerLeft
+        (relFreeAb.map (U := offDiagonal X) (pointMap y) h_loc.2.1)) δ.baseChange =
+      HodgeH.map ((restrictAlg k E).whiskerLeft
+        (relFreeAb.map (U := unimodular) (pointMap (A := S) ⟨F⟩)
+          h_loc.1.preimage_fieldLocus_not.le)) symbolClass := by
+  calc _ = HodgeH.baseChange (k := E) (δ.map _) := (HodgeH.baseChange_map ..).symm
+    _ = HodgeH.baseChange (symbolClass.map _) := congrArg _ (h_loc.2.2.trans (one_smul ..))
+    _ = _ := (HodgeH.baseChange_map ..).trans (congrArg _ symbolClass_baseChange)
+
 variable [CharZero k]
 
 /-- The multiplicity at one coincidence. On `O`, the class `δ` (relative to the complement of the
@@ -706,7 +722,7 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
   let F : Fin d → S := fun i ↦ φ' (A.coordinate i) - ψ' (A.coordinate i)
   have hy_O : y ∈ O.obj S :=
     preimage_lift_le_preimage_scaledGraph t u c hO.whisker_restrictAlg _ (Subfunctor.map _ ν ha_O)
-  obtain ⟨F_cut, h_refl, δ_eq⟩ : IsLocalSymbol δ y (fun _ x ↦ x.1 = x.2) F 1 :=
+  have h_loc : IsLocalSymbol δ y (fun _ x ↦ x.1 = x.2) F 1 :=
     h_near.isLocalSymbol hy_O
       (map_comp_map_point_eq_app_map_of_map_point_eq
         (map_comp_map_point_eq_app_map_of_map_point_eq hφ _) _)
@@ -719,13 +735,13 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
       ((V'.whisker r).whisker sqZeroExt).preimage (pointMap (A := P) ⟨𝟙 S⟩) := by
     intro C σ ⟨i, hi⟩
     rw [← F_fst i] at hi
-    exact F_cut.preimage_fieldLocus_not.ge _
+    exact h_loc.1.preimage_fieldLocus_not.ge _
       (projSpace.span_eq_top_of_isUnit i (isUnit_iff_isUnit_fst.2 hi))
   let β : relFreeAb (someUnitLocus (c := P) f) ⟶ sqZeroExt ⋙ r ⋙ relFreeAb V' :=
     (relFreeAb.map _ unit_le :)
-  let γ := relFreeAb.map (U := offDiagonal X) (pointMap y) h_refl
+  let γ := relFreeAb.map (U := offDiagonal X) (pointMap y) h_loc.2.1
   let γ' := relFreeAb.map (U := unimodular) (pointMap (A := S) ⟨F⟩)
-    F_cut.preimage_fieldLocus_not.le
+    h_loc.1.preimage_fieldLocus_not.le
   have h_square : (e ≫ sqZeroExt.whiskerLeft ρ) ≫ q =
       β ≫ sqZeroExt.whiskerLeft (r.whiskerLeft γ) := by
     refine relFreeAb.hom_ext fun C σ ↦ congrArg (relFreeAb.mk _) ?_
@@ -733,9 +749,7 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
       ((scaledGraph t u c).naturality_apply σ.down (W.map ν a.point))
   have δ_bc : HodgeH.map (r.whiskerLeft γ) δ.baseChange =
       HodgeH.map (r.whiskerLeft γ') symbolClass :=
-    calc _ = HodgeH.baseChange (k := E) (δ.map γ) := (HodgeH.baseChange_map ..).symm
-      _ = HodgeH.baseChange (symbolClass.map γ') := congrArg _ (δ_eq.trans (one_smul ..))
-      _ = _ := (HodgeH.baseChange_map ..).trans (congrArg _ symbolClass_baseChange)
+    hodgeH_map_baseChange_eq_symbolClass h_loc
   -- The transformation law: `F = (f, t du - dc)`, `ν ∘ f = (f, du - dc)`, and modulo `f` the
   -- second components are related by `Q`, whose determinant is `m`.
   have h_symbol : H.map _ (β ≫ sqZeroExt.whiskerLeft (r.whiskerLeft γ')) d symbolClass =
