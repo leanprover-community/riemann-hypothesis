@@ -877,6 +877,39 @@ variable {V : DescentPair D.E r n}
 
 include hc
 
+/-- At a place `v` above `ℓ` and coefficient ring `O`, the local lattice class
+`(crystallinityFilter v, KillsAboveM ..., jumpSetAt J' v)` is a summand class (`IsSummandClass`)
+for the block-diagonal summands `summandLocalLattice T v`. -/
+private lemma isSummandClass_summandLocalLattice
+    {O : CoeffRing ℓ} {J J' : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)}
+    {R : GalRep ℓ D.E r} {ρπ : GalRep ℓ D.E n} (h_summand : IsMainSummandLike D t J R)
+    (h_type : IsRepOfType V t J' (fun i : V.ChosenIndex ↦ scaledTypePoly V c i * (X - 1) ^ t) S ρπ)
+    {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
+    {T T₀ : AbsGal D →* Matrix r r O} {uπ : AbsGal D →* Matrix n n O}
+    (hπ : ∀ g : AbsGal D,
+      uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
+    (huπ : IsLatticeIn ρπ uπ) (hT₀ : IsLatticeIn R T₀) (v : placesDividing D.E ℓ)
+    (hTT₀ : ∀ g ∈ decompGroup (AbsGal D) (placeOver v.val), T g = T₀ g) :
+    IsSummandClass D (card r) (fun g : Gp ℓ ↦ J (complexEmbeddingAt v g))
+      (summandLocalLattice (t := t) T v) (crystallinityFilter v)
+      (KillsAboveM (O := O) (n := n)
+        (IsRepOfType V t J' (fun i : V.ChosenIndex ↦ scaledTypePoly V c i * (X - 1) ^ t) S) v)
+      (jumpSetAt (O := O) J' v) := by
+  have hu := hasJumps_and_inClass_localLattice v h_type.toIsConjSelfDualOfLevel h_type huπ
+  have hL (i : Option (Fin t)) := inClass_localLattice_summandRep hπ hu.2 i
+  have h_jump_from (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (a : ℤ) (ha : a ∈ jumpSetAt (O := O) J' v γ) :
+      ∃ i : Option (Fin t), Period.jump (summandLocalLattice T v i).ρ γ a ≠ 0 := by
+    have h_jump : Period.jump (localLattice uπ v).ρ γ a ≠ 0 := by
+      rwa [jumpSetAt, Multiset.mem_toFinset, ← Multiset.count_ne_zero, ← hu.1 _ a,
+        Function.surjInv_eq coefficientEmbedding_surjective γ] at ha
+    exact exists_jump_localLattice_summandRep hπ
+      (fun i ↦ (hL i).isPotentiallyCrystalline) h_jump
+  have h_jumps := hasJumps_localLattice_summandRep h_summand hT₀ hTT₀
+  refine ⟨?_, h_jump_from, h_jumps none, fun i ↦ h_jumps (some i), finrank_pi _⟩
+  by_cases hv : v.val ∈ placesAboveM D
+  · exact .inl (isTameType_of_mem_placesAboveM hc h_summand.t_le v hv)
+  · exact .inr (by simp [crystallinityFilter, KillsAboveM, hv, funext_iff])
+
 open Period Lift Function GaloisRep in
 /-- Let the descent pair `V`, with type polynomials `c i` at its chosen places, be a lift setting
 for the twist `ϑ` (`IsLiftSetting`). Let `R` be a main summand of rank `r' = card r`, and let the
@@ -937,29 +970,16 @@ lemma eventually_exists_inClass_sum_dualDefect_le
   -- a summand embeds equivariantly in `u π`, so it belongs to the class
   have hL (v : placesDividing D.E ℓ) (i : Option (Fin t)) : InClass (F v) (C v) (U v) (L v i) :=
     inClass_localLattice_summandRep hπ (hu v π).2 i
-  -- every jump of `u π` is a jump of some summand
-  have h_jump_from (v : placesDividing D.E ℓ) (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (a : ℤ) (ha : a ∈ U v γ) :
-      ∃ i : Option (Fin t), jump (L v i).ρ γ a ≠ 0 := by
-    have h_jump : jump (localLattice (u π) v).ρ γ a ≠ 0 := by
-      dsimp only [U] at ha
-      rwa [jumpSetAt, Multiset.mem_toFinset, ← Multiset.count_ne_zero, ← (hu v π).1 _ a,
-        surjInv_eq coefficientEmbedding_surjective γ] at ha
-    exact exists_jump_localLattice_summandRep hπ (fun i ↦ (hL v i).isPotentiallyCrystalline) h_jump
   have h_defect (i : Option (Fin t)) (v : placesDividing D.E ℓ) :
       O.normLength (dualDefect (InClass (F v) (C v) (U v)) (L v i).tateDual) ≤
       (localChart ℓ D.E v).toGp.range.index *
         (card (SummandCoordIndex r i) * (defectBound D ℓ / (if i = none then 1 else D.t : ℕ)) :
           NNReal) := by
-    have h_rank (j : Option (Fin t)) : finrank O (L v j) = card (SummandCoordIndex r j) :=
-      finrank_pi _
+    have h_rank : finrank O (L v i) = card (SummandCoordIndex r i) := finrank_pi _
     rw [← h_rank]
-    have h_jumps := hasJumps_localLattice_summandRep h_summand hT₀ (hTT₀ v v.property)
-    refine h_place v ⟨?_, h_jump_from v, h_jumps none, fun c ↦ h_jumps (some c), h_rank none⟩
-      i (hL v i)
-    -- the class is tame above `p₀ p₁` and crystalline elsewhere
-    by_cases hv : v.val ∈ placesAboveM D
-    · exact .inl (isTameType_of_mem_placesAboveM hc h_summand.t_le v hv)
-    · exact .inr (by simp [F, C, crystallinityFilter, KillsAboveM, hv, funext_iff])
+    exact h_place v
+      (isSummandClass_summandLocalLattice hc h_summand (h_type π) hπ (hu_lat π) hT₀ v
+        (hTT₀ v v.property)) i (hL v i)
   refine ⟨F, C, U, fun v x ↦ (hu v x).2, hL, ?_⟩
   exact (sum_le_sum fun i _ ↦ sum_le_sum fun v _ ↦ h_defect i v).trans
     (sum_index_mul_defectBound_le h_summand.rank_mem.1 h_summand.t_le)
