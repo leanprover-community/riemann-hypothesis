@@ -3,7 +3,6 @@ module
 import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Analysis.Normed.Module.Bases.Auerbach
 public import Lib.GLn.SchurModule.GramMatrix
-import Lib.GLn.SchurModule.WeylKernel
 
 /-!
 # Auerbach's lemma, ultrametric matrix bounds and Gram norms
