@@ -147,8 +147,6 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
     (hT : ∀ f : MvPolynomial J A, f ∈ T ↔ ∀ n : κ, MvPolynomial.map (ψ n) f ∈ I n) :
     I₀ = T.map (MvPolynomial.map φ) ∧
       Flat A (MvPolynomial J A ⧸ T) := by
-  -- Every upper set of exponents is an additive semigroup ideal, so `IsCutDegree` gives
-  -- `TauCeti.IsDegreeBound`.
   have h_deg : TauCeti.IsDegreeBound J r σ i :=
     TauCeti.isDegreeBound_iff_ncard.mpr fun D hD ↦
       h_degree ⟨D, fun _ _ hb ↦ hD le_add_self hb⟩
