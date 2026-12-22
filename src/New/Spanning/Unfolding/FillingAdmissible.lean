@@ -1,11 +1,10 @@
 module
 
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.GroupTheory.Index.Pi
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Filling.Degree
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Filling.MomentRatio
 import TauCeti.RepresentationTheory.Automorphic.Bessel.FrameMoment
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 public import New.Spanning.Unfolding.FrameMass
 public import New.Spanning.Unfolding.PoincareSeries
 public import New.UpperBound.Seesaw.EdgePairEvaluation
@@ -114,7 +113,7 @@ end New.Data
 
 section DegreeBounds
 
-open Nat Finset Real TauCeti TauCeti.OneSidedBound
+open Nat Finset Real
 
 namespace New.Data
 
@@ -188,6 +187,86 @@ lemma card_besselCoord_mul_factorial_le :
     _ = (((D.k + D.a : ℝ) * D.k) ^ D.k) ^ D.f := by simp [mul_pow]
     _ ≤ ((√√D.b ^ 5) ^ D.k) ^ D.f := by gcongr
 
+/-- For `i < l` and an infinite place `v`, the difference
+`D.targetParameter v i - D.targetParameter v l` of entries of the target parameter lies between `1`
+and the lift weight `D.liftWeight (l + 2 - D.k) v`. Here `k = D.k` is the rank of the source, and
+`l + 2 - D.k` is truncated subtraction of natural numbers. -/
+lemma targetParameter_sub_mem_Icc (v : D.Φ) {i l : ℕ} (hil : i < l) :
+    (D.targetParameter v i - D.targetParameter v l : ℝ) ∈ Set.Icc 1
+      ↑(D.liftWeight (l + 2 - D.k) v) := by
+  -- `1 ≤`: the integers `D.targetParameter v i` strictly decrease. `≤ w`: unfold `targetParameter`;
+  -- the entries numbered below `k - 1` are small, the others are `D.halfGap - w`.
+  have h_anti : D.targetParameter v l < D.targetParameter v i := D.targetParameter_strictAnti v hil
+  rw [Set.mem_Icc]
+  norm_cast
+  grind [targetParameter_eq]
+
+/-- The degree `D.filling.besselDegree` of the Bessel systems of `D` is the exponential of the sum,
+over the infinite places `v` and over `k - 1 ≤ l < r`, of `∑_{i<l} log (ς_i - ς_l) - log l!`. Here
+`ς = D.targetParameter v` is the sequence of `r = D.r` entries from which the Harish-Chandra
+parameters at `v` are read off, and `k = D.k`. -/
+lemma filling_besselDegree_eq_exp_sum :
+    D.filling.besselDegree = exp (∑ v : D.Φ, ∑ l ∈ Ico (D.k - 1) D.r,
+      (∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) - Real.log l !)) := by
+  push_cast [Filling.besselDegree, (D.filling_fits.isDiscreteSeriesBessel _).deg_eq, ↓card_rowIndex,
+    exp_sum, exp_sub, weylDimensionPoly, ↓paramW_lt_iff, paramW]
+  congr! with v
+  -- Index the pairs by their numbers under `basisNumber`.
+  simp [prod_comm, prod_filter, reindex_equiv D.basisNumber.symm, prod_fin_eq_prod_range,
+    ← mem_range, ← prod_div_distrib]
+  refine prod_congr_of_eq_on_inter (fun l hl hl' ↦ ?_)
+    (fun l hl hl' ↦ absurd (mem_range.2 (mem_Ico.1 hl).2) hl') (fun l hl _ ↦ ?_)
+  -- `l < k - 1`: the differences are `l - i`, with product `l!`.
+  · field_simp
+    norm_cast
+    rw [min_eq_right (mem_range.1 hl).le, prod_congr rfl (g := fun i ↦ ((l - 1 - i : ℕ) : ℤ) + 1)
+      fun i hi ↦ by grind [targetParameter_eq]]
+    simp [prod_range_reflect (fun i : ℕ ↦ (i : ℤ) + 1), ← prod_range_add_one_eq_factorial]
+  -- `k - 1 ≤ l < r`: the numbers under `log` are positive by `targetParameter_sub_mem_Icc`.
+  · rw [min_eq_right (mem_range.1 hl).le, exp_log (mod_cast l.factorial_pos)]
+    refine congrArg (· / (l ! : ℝ)) (prod_congr rfl fun i hi ↦ ?_)
+    rw [exp_log (one_pos.trans_le (D.targetParameter_sub_mem_Icc v (mem_range.1 hi)).1)]
+    ring
+
+section TargetParameterSum
+
+variable (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r)
+include hl
+
+/-- Lower bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
+`k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
+least `(k - 1) log W_v`, where `W_v` is `D.weight v`. -/
+private lemma le_sum_log_targetParameter_sub :
+    (D.k - 1) * Real.log (D.weight v) ≤
+      ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) := by
+  -- Keep only the terms `i < k - 1`; each of these differences is at least `weight v`.
+  have h_diff (i : ℕ) (hi : i ∈ range (D.k - 1)) :
+      (D.weight v : ℝ) ≤ D.targetParameter v i - D.targetParameter v l :=
+    (D.weight_le_liftWeight_sub 0 v).trans (by norm_cast; grind [targetParameter_eq])
+  calc
+    _ ≤ ∑ i ∈ range (D.k - 1), log (D.targetParameter v i - D.targetParameter v l) := by
+      simpa using sum_le_sum fun i hi ↦ log_le_log (HasLogBound.pos D) (h_diff i hi)
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg (range_mono (mem_Ico.1 hl).1) fun i hi _ ↦
+      log_nonneg (D.targetParameter_sub_mem_Icc v (mem_range.1 hi)).1
+
+/-- Upper bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
+`k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
+most `r (log W_v + 1/x)`, where `W_v` is `D.weight v` and `x` is `D.x`. -/
+private lemma sum_log_targetParameter_sub_le :
+    ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) ≤
+      D.r * (Real.log (D.weight v) + D.x⁻¹) := by
+  -- Each of the `l < r` differences is at most `liftWeight (l + 2 - k) v` by
+  -- `targetParameter_sub_mem_Icc`.
+  calc
+    _ ≤ ∑ i ∈ range l, Real.log (D.liftWeight (l + 2 - D.k) v) := sum_le_sum fun i hi ↦ by
+      obtain ⟨h_one_le, h_le_w⟩ := D.targetParameter_sub_mem_Icc v (mem_range.1 hi)
+      exact log_le_log (one_pos.trans_le h_one_le) h_le_w
+    _ = l * Real.log (D.liftWeight (l + 2 - D.k) v) := by simp
+    _ ≤ D.r * (Real.log (D.weight v) + D.x⁻¹) := by
+      grw [(mem_Ico.1 hl).2, D.log_liftWeight_le (by grind)]
+
+end TargetParameterSum
+
 /-- The logarithm of the degree of the Bessel systems of `D`, plus `f` times the sum of `log l!`
 over `k − 1 ≤ l < r`, lies between `∑_v m (k − 1) log W_v` and `∑_v m r (log W_v + 1/x)`. Here `v`
 runs over the `f` infinite places, `k` is the rank of `X₀`, `r` is the number of entries of the
@@ -197,54 +276,23 @@ lemma log_filling_besselDegree_mem_Icc :
     Real.log D.filling.besselDegree + D.f * ∑ l ∈ Ico (D.k - 1) D.r, Real.log l ! ∈ Set.Icc
       (∑ v : D.Φ, D.m * ((D.k - 1) * Real.log (D.weight v)))
       (∑ v : D.Φ, D.m * (D.r * (Real.log (D.weight v) + D.x⁻¹))) := by
-  -- Package each local target row as a `DominantWeight` of rank `(k - 1) + m = r` whose Weyl
-  -- dimension is `(D.filling.besselSystem v).deg`, then apply the Tau Ceti degree bound.
-  have h_k_pos : 0 < D.k := D.k_pos
-  have h_am : D.k - 1 + D.m = D.r := by have := D.r_add_one; omega
-  let l (v : D.Φ) : DominantWeight (D.k - 1 + D.m) :=
-    DominantWeight.ofRhoShift (fun i ↦ D.targetParameter v i)
-      fun _ _ h ↦ D.targetParameter_strictAnti v h
-  have h_val (v : D.Φ) (x) : (l v).val x = D.targetParameter v x + x :=
-    DominantWeight.ofRhoShift_val _ _ x
-  have h_rho (v : D.Φ) (i : Fin (D.k - 1 + D.m)) : (l v).rhoShift i =
-      OneSidedBound.targetParameter (D.k - 1 + 1) (D.weight v) ((D.k - 1 + D.m) ^ 8) i := by
-    rw [DominantWeight.rhoShift_apply, h_val, add_sub_cancel_right, Data.targetParameter,
-      Nat.sub_add_cancel h_k_pos]
-    split_ifs with hi
-    · rw [targetParameter_of_succ_lt _ _ hi]; omega
-    · rw [targetParameter_of_le_succ _ _ (by omega), shiftedWeight, halfGap, ← h_am,
-        show (i : ℤ) + 2 - D.k = (i + 1 - D.k : ℕ) + 1 by omega]
-      push_cast; ring
-  have h_deg (v : D.Φ) : (D.filling.besselSystem v).deg = (weylDimension (l v) : ℝ) := by
-    -- Reindex `weylDimensionPoly` via `D.basisNumber` to match `weylDimension_mul_superFactorial`.
-    let e : D.RowIndex ≃ Fin (D.k - 1 + D.m) := D.basisNumber.trans (finCongr h_am.symm)
-    have h_num := congrArg ((↑) : ℤ → ℝ) (weylDimension_mul_superFactorial (l v))
-    simp only [weylDimensionNumerator_eq_prod_prod, h_val] at h_num; push_cast at h_num
-    rw [(D.filling_fits.isDiscreteSeriesBessel v).deg_eq, weylDimensionPoly, D.card_rowIndex,
-      ← h_am, ← Nat.cast_prod,
-      show ∏ i ∈ range (D.k - 1 + D.m), i ! = (D.k - 1 + D.m - 1).superFactorial by
-        rw [← Nat.prod_range_succ_factorial, Nat.sub_add_cancel (by have := D.k_le_r; omega)],
-      div_eq_iff (mod_cast (Nat.superFactorial_pos _).ne'), h_num]
-    refine Fintype.prod_equiv e _ _ fun i ↦ ?_
-    rw [← filter_lt_eq_Ioi, prod_filter, prod_filter]
-    refine Fintype.prod_equiv e _ _ fun j ↦ ?_
-    simp only [paramW_lt_iff, e, Equiv.trans_apply, finCongr_apply, Fin.lt_def, Fin.val_cast]
-    exact if_congr Iff.rfl (by push_cast [paramW]; ring) rfl
-  have h_bound := log_prod_weylDimension_targetParameter_mem_Icc
-    (univ : Finset D.Φ) D.weight l (fun v _ i ↦ h_rho v i)
-    (mod_cast (D.le_of_hasLogBound : (3 : ℝ) ^ 8 ≤ D.x).trans_eq D.exp_logX)
-    (by exact_mod_cast (pow_le_pow_left₀ (Nat.cast_nonneg _) D.m_mem.2 2).trans_eq (by
-      rw [mul_pow, ← exp_natCast_mul, show (2 : ℕ) * (D.logX / 2) = D.logX by ring, D.exp_logX]
-      norm_num : (2 * exp (D.logX / 2)) ^ 2 = (4 * D.natX : ℝ)))
-    (h_am.symm ▸ by exact_mod_cast D.r_mem.2.trans_eq (by
-      rw [show (5 : ℝ) * D.logX = (5 : ℕ) * D.logX by norm_num, exp_natCast_mul,
-        D.exp_logX] : 3 * exp (5 * D.logX) = (3 * D.natX ^ 5 : ℝ)))
-    fun v _ ↦ by exact_mod_cast (show (D.natX : ℝ) ^ 43 ≤ D.weight v by
-      rw [← D.exp_logX]; exact D.le_of_hasLogBound)
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ Real.log (D.k - 1 + j)!), Finset.card_univ,
-    Nat.cast_sub h_k_pos, Nat.cast_one, congrArg Nat.cast h_am, one_div, ← D.exp_logX] at h_bound
-  rwa [Filling.besselDegree, prod_congr rfl fun v _ ↦ h_deg v, sum_Ico_eq_sum_range,
-    show D.r - (D.k - 1) = D.m by omega]
+  -- After inserting the formula for the degree the factorials cancel; it remains to bound, for each
+  -- `l`, the sum of `log (ς_i - ς_l)` over `i < l`.
+  have deg_eq : D.filling.besselDegree = exp (∑ v, ∑ l ∈ Ico (D.k - 1) D.r,
+      (∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) - Real.log l !)) :=
+    D.filling_besselDegree_eq_exp_sum
+  have h_low (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) : (D.k - 1) * Real.log (D.weight v) ≤
+      ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) :=
+    D.le_sum_log_targetParameter_sub v l hl
+  have h_up (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
+      ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) ≤
+        D.r * (Real.log (D.weight v) + D.x⁻¹) :=
+    D.sum_log_targetParameter_sub_le v l hl
+  -- Sum both bounds over `v` and over the `m` values of `l`.
+  have h_card : D.r - (D.k - 1) = D.m := by grind
+  constructor
+  · simpa [deg_eq, h_card] using sum_le_sum (s := univ) fun (v : D.Φ) _ ↦ sum_le_sum (h_low v)
+  · simpa [deg_eq, h_card] using sum_le_sum (s := univ) fun (v : D.Φ) _ ↦ sum_le_sum (h_up v)
 
 end New.Data
 
@@ -360,7 +408,6 @@ theorem card_mul_card_classes_mul_prod_le :
         ∏ v : D.Φ, D.frameMass v * Fintype.card (D.filling.besselSystem v).Index ^ 2 /
           (D.filling.besselSystem v).deg ≤
       (1 + D.b⁻¹ ^ 9) * D.filling.mainSecondMoment := by
-  -- Convert the frame-mass comparison into the weighted Bessel product bound via Tau Ceti.
   have h := (TauCeti.card_mul_prod_frameMass_le
     (fun v : D.Φ ↦ (Fintype.card (D.filling.besselSystem v).Index : ℝ))
     (sub_pos.mp D.pow_sub_one_pos) (prod_nonneg fun v _ ↦ (D.frameMass_pos v).le)
@@ -469,56 +516,105 @@ lemma mainSecondMoment_div_identitySecondMoment_eq :
         card_classes_eq_card_mul_pow_mul_mass]
       field_simp
 
+/-- The remaining logarithmic terms in the ratio of `mainSecondMoment` to `identitySecondMoment`
+are bounded by `f k log b / 4` minus the mass-ratio, weight-sum and level-target error terms. -/
+private lemma abs_rest_mainSecondMoment_le :
+    |D.f * (D.m - 1) * (D.ϱ * log (D.M * D.rootDisc / 2 / π) + log (√D.rootDisc / 2 / π)) -
+      D.m * ∑ v : D.Φ, log (D.weight v)| ≤ D.f * D.k * D.logB / 4 - (log (1 + D.b⁻¹ ^ 9) +
+        D.m * (D.m * ∑ v : D.Φ, log (D.weight v) + D.f * D.r * D.x⁻¹) + D.f * D.k * √D.logB) :=
+  -- The default `h_exp` tactic (`scale_arith`) splits all the `max` cases and times out here.
+  le_sub_iff_add_le.mpr (D.le_of_hasLogBound (h_exp := by scale_grind D))
+
+/-- Up to a factor `b ^ (± k f / 4)`, the ratio of the main second moment to the identity second
+moment is `(M b ^ (-15 / 2)) ^ (k f) d ((k - 1)!) ^ f`. Here `b` is the weight at the `b`-places of
+the admissible data `D`, `M = p₀ p₁` is the principal level, `d` is the number of coordinates of the
+tensor product of the Bessel systems, `k` is the rank of `X₀` and `f` is the number of infinite
+places. The statement is for the logarithms, with `D.logB = log b`. -/
+lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
+    |log (D.filling.mainSecondMoment / D.filling.identitySecondMoment) -
+        (D.f * D.k * (log D.M - 15 / 2 * D.logB) +
+          log (Fintype.card D.filling.BesselCoord * (D.k - 1).factorial ^ D.f))| ≤
+      D.f * D.k * D.logB / 4 := by
+  -- Insert the sizes of the degree, of the ratio of the masses and of `N` into the formula for the
+  -- ratio. All factorials cancel except `(k - 1)!`.
+  have k_le_r : D.k ≤ D.r := D.k_le_r
+  have k_pos : 0 < D.k := D.k_pos
+  have two_le_N : 2 ≤ D.N := D.N_prime.two_le
+  have pred_pos : (0 : ℝ) < D.N ^ D.k - 1 := D.pow_sub_one_pos
+  have M_pos : 0 < D.M := pos D.M
+  have deg_pos : 0 < D.filling.besselDegree := D.filling.besselDegree_pos
+  have rd_pos : 0 < rootDiscr D.E := rootDiscr_pos D.E
+  have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
+  have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
+  -- The range of `N`, and `N ^ k - 1` against `N ^ k`.
+  have log_N : (D.f * D.k) • log D.N ∈
+      Set.Icc ((D.f * D.k) • D.logLevelTarget) ((D.f * D.k) • (D.logLevelTarget + √D.logB)) :=
+    (nsmul_right_mono _).mapsTo_Icc D.log_N_mem_Icc_logLevelTarget
+  have log_pred_le : D.f • log (D.N ^ D.k - 1) ≤ D.f • log (D.N ^ D.k) :=
+    nsmul_le_nsmul_right (log_le_log pred_pos (sub_one_lt _).le) _
+  have log_ratio : D.f • log (D.N ^ D.k / (D.N ^ D.k - 1)) ≤ D.f • (2 / D.N : ℝ) :=
+    nsmul_le_nsmul_right D.log_pow_div_pow_sub_one_le _
+  have mul_mean_log_weight_eq :
+      D.k * D.m * (D.f * ((∑ v : D.Φ, log (D.weight v)) / D.f)) =
+      D.k * D.m * ∑ v : D.Φ, log (D.weight v) := by rw [mul_div_cancel₀ _ (ne _)]
+  -- The degree and the ratio of the masses, with their factorials.
+  have log_deg : log D.filling.besselDegree + D.f * ∑ l ∈ Ico (D.k - 1) D.r, log l.factorial ∈
+      Set.Icc (∑ v : D.Φ, D.m * ((D.k - 1) * log (D.weight v)))
+        (∑ v : D.Φ, D.m * (D.r * (log (D.weight v) + D.x⁻¹))) :=
+    D.log_filling_besselDegree_mem_Icc
+  have mass_ratio : |∑ i ∈ Ico D.k D.r, (log (mass D.E (i + 1)) - log (mass D.E i) -
+      D.f * ((i + 1 / 2) * log D.rootDisc + log i.factorial - (i + 1) * log (2 * π)))| ≤
+        log (1 + D.b⁻¹ ^ 9) - 2 * (D.f * (2 / D.N)) := D.abs_sum_log_mass_ratio_sub_le
+  have first_factorial : D.f * ∑ i ∈ Ico (D.k - 1) D.k, log i.factorial =
+      D.f * ∑ i ∈ {D.k - 1}, log i.factorial := by rw [D.k.Ico_pred_singleton k_pos]
+  -- The remaining terms are small against `f k log b`.
+  have rest_small := abs_rest_mainSecondMoment_le D
+  rw [mainSecondMoment_div_identitySecondMoment_eq, D.unipotentOrder_eq]
+  simp only [eq_tsub_of_add_eq D.r_add_one] at *
+  -- Expand the logarithms and the sums: `sum_range_sub` telescopes the mass terms, and
+  -- `sum_range_id` evaluates the sums of the indices. What is left is linear in the logarithms, in
+  -- the sums of `log i!` and in `log b`.
+  simp (disch := intros; first | positivity | omega) only [log_div, log_mul, log_pow, log_sqrt,
+    sum_add_distrib, sum_const, Finset.card_range, nsmul_eq_mul, sum_range_id,
+    ← Nat.choose_two_right, card_univ, logLevelTarget, New.Parameters.logLevelMin,
+    abs_le, ↓sum_Ico_eq_sub, Set.mem_Icc, sum_sub_distrib, ← mul_sum,
+    sum_singleton, ← sum_mul, ← Nat.cast_sum _ (·), ↓sum_range_sub (log <| mass D.E ·)] at *
+  push_cast (disch := apply D.nat_le_of_hasLogBound) [Nat.cast_choose_two, ← add_assoc,
+    m_eq_two_mul_varrho_add_two] at *
+  constructor <;> linarith
+
 /-- For admissible data `D`, the ratio of the main second moment to the identity second moment lies
 between `b ^ (11 k f)` and `(M / b ^ 6) ^ (k f)`. Here `b = D.b` is the weight at the `b`-places,
 `M = p₀ p₁` is the principal level, `k` the rank of `X₀` and `f` the number of infinite places. -/
 theorem mainSecondMoment_div_identitySecondMoment_mem_Icc :
     D.filling.mainSecondMoment / D.filling.identitySecondMoment ∈
       Set.Icc (D.b ^ (11 * (D.k * D.f))) ((D.M / D.b ^ 6) ^ (D.k * D.f)) := by
-  -- Express the moment ratio as the scalar quotient bounded by `fillingMomentQuotient_mem_Icc`.
-  have h_mass_k_pos := mass_pos D.E D.k
-  have h_mass_r_pos := mass_pos D.E D.r
-  refine Set.mem_of_eq_of_mem ?_ (TauCeti.OneSidedBound.fillingMomentQuotient_mem_Icc
-    (N := D.N) (rd := D.rootDisc) (F := ∑ i ∈ Ico D.k D.r, log (i.factorial : ℝ))
-    (W := ∑ v : D.Φ, log (D.weight v)) (x := D.x)
-    D.m_eq_two_mul_varrho_add_two D.r_add_one D.nat_le_of_hasLogBound
-    (by rw [log_exp]; exact D.le_of_hasLogBound) ⟨D.le_of_hasLogBound, D.le_of_hasLogBound⟩
-    ⟨D.le_of_hasLogBound, D.le_of_hasLogBound⟩ (mod_cast D.N_prime.two_le)
-    D.filling.besselDegree_pos (div_pos h_mass_r_pos h_mass_k_pos)
-    (Fintype.card_pos (α := D.filling.BesselCoord)) D.le_of_hasLogBound ?_
-    (by rw [TauCeti.ThetaLift.logLevelMin_def, log_exp]; exact D.log_N_mem_Icc_logLevelTarget)
-    ?_ ?_ ?_)
-  · -- Match the moment ratio with the scalar quotient via the unipotent-order exponent `k + r`.
-    rw [mainSecondMoment_div_identitySecondMoment_eq, D.unipotentOrder_eq,
-      show D.f * (D.ϱ * (2 * D.k + 2 * D.ϱ + 1)) = D.f * D.ϱ * (D.k + D.r) by
-        rw [D.r_eq_k_add_two_mul_varrho_add_one]; ring]; field_simp
-  · -- Sum of logarithmic weights lies in `[0, f log b]`.
-    exact ⟨sum_nonneg fun v _ ↦ log_nonneg D.le_of_hasLogBound,
-      (sum_le_sum fun v _ ↦ log_le_log (HasLogBound.pos D) (D.weight_le_b v)).trans_eq
-        (by rw [sum_const, Finset.card_univ, nsmul_eq_mul])⟩
-  · -- Split off the `(k - 1)!` term from the Bessel degree bound.
-    have h := D.log_filling_besselDegree_mem_Icc
-    rw [sum_eq_sum_Ico_succ_bot (by have := D.k_pos; have := D.k_le_r; omega),
-      Nat.sub_add_cancel D.k_pos, add_comm (log ((D.k - 1).factorial : ℝ))] at h
-    simp only [← mul_assoc, ← mul_sum, sum_add_distrib, sum_const, Finset.card_univ, nsmul_eq_mul,
-      ← div_eq_mul_inv] at h; exact h
-  · -- Telescope the mass-ratio sum and evaluate the arithmetic sums over `Ico k r`.
-    have h_m : (D.m : ℝ) = 2 * D.ϱ + 2 := mod_cast D.m_eq_two_mul_varrho_add_two
-    have h_r : (D.r : ℝ) = D.k + 2 * D.ϱ + 1 := mod_cast D.r_eq_k_add_two_mul_varrho_add_one
-    have h_sum := D.abs_sum_log_mass_ratio_sub_le
-    simp only [sum_sub_distrib, sum_add_distrib, sum_const, ← mul_sum, ← sum_mul, nsmul_eq_mul,
-      sum_Ico_sub (fun i ↦ log (mass D.E i)) D.k_le_r,
-      ← log_div h_mass_r_pos.ne' h_mass_k_pos.ne', D.sum_Ico_k_r_cast, D.cast_card_Ico_k_r] at h_sum
-    refine (le_of_eq_of_le (congrArg abs (by rw [h_m, h_r]; ring)) h_sum).trans ?_
-    linarith [log_le_sub_one_of_pos (by positivity : 0 < 1 + D.b⁻¹ ^ 9),
-      pow_le_one₀ (n := 9) (by positivity) (inv_le_one_of_one_le₀ (D.le_of_hasLogBound : 1 ≤ D.b)),
-      show (1 : ℝ) ≤ D.f from D.le_of_hasLogBound,
-      show (0 : ℝ) ≤ 2 * (D.f * (2 / D.N)) by positivity]
-  · -- Logarithmic form of `card_besselCoord_mul_factorial_le`.
-    have h_log := log_le_log (by positivity) D.card_besselCoord_mul_factorial_le
-    rw [log_mul (by positivity) (by positivity), log_pow, log_pow, log_pow, log_pow,
-      log_sqrt (sqrt_nonneg _), log_sqrt (exp_nonneg _), log_exp] at h_log
-    rw [log_exp]; push_cast at h_log; linarith
+  -- The factor `d ((k - 1)!) ^ f` lies between `1` and `b ^ (5 k f / 4)`, and `b ^ 19 ≤ M`.
+  have M_pos : (0 : ℝ) < D.M := Nat.cast_pos.2 (pos D.M)
+  have ratio_pos : 0 < D.filling.mainSecondMoment / D.filling.identitySecondMoment := by
+    have order_pos : 0 < D.filling.unipotentOrder := by simp [← card_reducedImage_besselU]
+    rw [mainSecondMoment_div_identitySecondMoment_eq]
+    positivity [D.filling.besselDegree_pos, mass_pos D.E D.k, mass_pos D.E D.r, D.pow_sub_one_pos]
+  have log_factor_nonneg :
+      0 ≤ log (Fintype.card D.filling.BesselCoord * (D.k - 1).factorial ^ D.f) :=
+    mod_cast log_natCast_nonneg (Fintype.card D.filling.BesselCoord * (D.k - 1).factorial ^ D.f)
+  have log_factor_le : log (Fintype.card D.filling.BesselCoord * (D.k - 1).factorial ^ D.f) ≤
+      D.f * D.k * (5 / 4 * D.logB) := by
+    refine (log_le_log (by positivity) D.card_besselCoord_mul_factorial_le).trans_eq ?_
+    rw [log_pow, log_pow, log_pow, log_sqrt (sqrt_nonneg _), log_sqrt (exp_nonneg _), log_exp]
+    linarith
+  have level_ge : (D.f * D.k : ℝ) * (19 * D.logB) ≤ D.f * D.k * log D.M := by
+    gcongr
+    simpa using log_le_log (by positivity) (D.le_of_hasLogBound : D.b ^ 19 ≤ D.M)
+  obtain ⟨_, _⟩ := abs_le.1 D.abs_log_mainSecondMoment_div_identitySecondMoment_sub_le
+  constructor
+  · rw [← log_le_log_iff (by positivity) ratio_pos, log_pow, log_exp]
+    push_cast
+    linarith
+  · rw [← log_le_log_iff ratio_pos (by positivity), log_pow, log_div M_pos.ne' (by positivity),
+      log_pow, log_exp]
+    push_cast
+    linarith
 
 /-- The prime level `N` is at most `b ^ (60 n)`, where `n` is `D.shape.n`. -/
 lemma N_le_pow : (D.N : ℝ) ≤ D.b ^ (60 * D.shape.n) := by
