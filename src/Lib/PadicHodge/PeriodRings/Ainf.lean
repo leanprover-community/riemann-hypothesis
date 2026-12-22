@@ -1,5 +1,7 @@
 module
 
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
+import TauCeti.NumberTheory.Padics.Complex.FrobeniusResidue
 public import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
@@ -387,7 +389,7 @@ Tau Ceti: a claim is checked modulo `p`, on the constant coefficient in `O^♭`,
 
 section ThetaKernel
 
-open WittVector IsLocalRing MulSemiringAction Variety ZMod Set
+open WittVector IsLocalRing MulSemiringAction Variety ZMod Set TauCeti.PadicComplexInt
 
 variable {p : ℕ} [ThePrime p]
 
@@ -591,28 +593,19 @@ lemma theta_mu : theta mu = 0 := by simpa using theta_iterate_frobEnd_mu 0
 lemma theta_xi : theta xi = 0 := by
   exact (mul_eq_zero.mp (by rw [← map_mul, xi_mul_tau, theta_mu])).resolve_right theta_tau_ne_zero
 
-/-- Distinct residues make the constant coefficient of the difference a unit. -/
-private lemma isUnit_teichmuller_sub_of_residue_ne {x y : OFlat}
-    (h : residue OFlat x ≠ residue OFlat y) :
-    IsUnit (teichmuller p x - teichmuller p y) := by
-  rw [isUnit_iff_isUnit_coeff_zero, sub_coeff_zero, teichmuller_coeff_zero, teichmuller_coeff_zero]
-  exact (residue_ne_zero_iff_isUnit _).mp (by rwa [map_sub, sub_ne_zero])
+/-- `PreTilt.residue OC p` and `IsLocalRing.residue OFlat` share the same kernel. -/
+private lemma residue_oFlat_eq_of_preTilt {x y : OFlat}
+    (h : PreTilt.residue OC p x = PreTilt.residue OC p y) : residue OFlat x = residue OFlat y := by
+  rw [← sub_eq_zero, ← map_sub, PreTilt.residue_eq_residue_untilt] at h
+  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff]
+  exact mt (IsUnit.map PreTilt.untilt) ((mem_maximalIdeal _).mp ((residue_eq_zero_iff _).mp h))
 
 /-- `τ` reduces to zero in the Witt vectors of the residue field of `O^♭`. -/
 lemma toWittResidue_tau : toWittResidue tau = 0 := by
-  -- `τ` is not a unit: otherwise `μ = φ τ` and `θ μ` are units, but `θ μ = 0`.
-  have h_tau : ¬IsUnit tau := by
-    intro h_unit
-    have h_mu : IsUnit mu := by simpa using h_unit.map frobEnd
-    exact (h_mu.map theta).ne_zero theta_mu
-  -- Otherwise τ = [ε^{1/p}] - [1] would be a unit.
-  have h_res : residue OFlat epsRoot = 1 := by
-    rw [← map_one (residue OFlat)]
-    by_contra h_ne
-    exact h_tau (by simpa only [tau, map_one] using isUnit_teichmuller_sub_of_residue_ne h_ne)
-  have h_teich : toWittResidue (teichmuller p epsRoot) = teichmuller p (residue OFlat epsRoot) :=
-    map_teichmuller p (residue OFlat) epsRoot
-  simp [tau, h_teich, h_res]
+  have h_root : residue OFlat epsRoot = 1 := sub_eq_zero.mp <| eq_zero_of_pow_eq_zero (n := p) <| by
+    rw [sub_pow_char, ← map_pow, ← epsTilt, one_pow, sub_eq_zero, ← map_one (residue OFlat)]
+    exact residue_oFlat_eq_of_preTilt (by simp [PreTilt.residue_eq_residue_untilt])
+  simp [toWittResidue, tau, map_teichmuller, h_root]
 
 variable {t g}
 
@@ -620,30 +613,15 @@ variable {t g}
 `φ ^ n g` acts trivially on the Witt vectors of the residue field of `O^♭`. -/
 lemma toWittResidue_smul_of_isFrob {n : ℕ} (h_isFrob : IsFrob (intQpBar p) (p ^ n) g⁻¹) (a : Ainf) :
     toWittResidue ((ofAdd n, g) • a) = toWittResidue a := by
-  -- `g⁻¹ • y ≡ y ^ p ^ n` modulo the maximal ideal: true on the integers of `ℚ̄_p`, and a closed
-  -- condition on `ℂ_p` (balls are open and closed)
-  have h_frob (y : ℂ_[p]) : dist y 0 ≤ 1 → dist (g⁻¹ • y - y ^ p ^ n) 0 < 1 := by
-    induction y using UniformSpace.Completion.induction_on with
-    | hp => exact isClosed_frobenius_congruence (continuous_const_smul g⁻¹) (p ^ n)
-    | ih y =>
-      intro h_le
-      have h_norm : ‖g⁻¹ • y - y ^ p ^ n‖ < 1 :=
-        isFrob_intQpBar_iff.mp h_isFrob y (by simpa using h_le)
-      -- the embedding of `ℚ̄_p` in `ℂ_p` commutes with `g⁻¹`, powers and differences
-      simpa [↓UniformSpace.Completion.algEquiv_smul_coe, coe_eq, ← map_pow, ← map_sub] using h_norm
-  refine WittVector.ext fun i ↦ ?_
-  let x : OFlat := a.coeff i
-  -- Distinct residues would make the difference of the Teichmüller lifts a unit.
-  suffices h_res : residue OFlat ((ofAdd n, g) • x) = residue OFlat x from h_res
-  by_contra h_ne
-  have hx : IsUnit (teichmuller p ((ofAdd n, g) • x) - teichmuller p x) :=
-    isUnit_teichmuller_sub_of_residue_ne h_ne
-  -- so its image under `θ` has norm at least `1`, against `h_frob` at the point `y₀ = g • x^♯`
-  let y₀ : ℂ_[p] := ((g • x.untilt : OC) : ℂ_[p])
-  have h_norm_ge : 1 ≤ dist (g⁻¹ • y₀ - y₀ ^ p ^ n) 0 := by
-    simpa [y₀, norm_sub_rev, untilt_frobGal_smul] using
-      (isUnit_integer_iff_norm_eq_one.1 (hx.map theta)).ge
-  exact (h_frob y₀ (by simp [y₀, ← mem_valRingCp])).not_ge h_norm_ge
+  have h_mod (b : OC) : b - (g • b) ^ p ^ n ∈ maximalIdeal OC := by
+    rw [mem_maximalIdeal, mem_nonunits_iff, not_isUnit_integer_iff_norm_lt_one]
+    convert mem_maximalIdeal_iff_norm_lt_one.mp (galoisEquiv_symm_sub_pow_mem_maximalIdeal
+      (PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring (p := p) ▸
+        TauCeti.PadicAlgCl.isFrob_iff.mpr (isFrob_intQpBar_iff.mp h_isFrob))
+      ⟨(g • b : OC), PadicComplexInt.mem_iff_norm_le_one.mpr (g • b).property⟩) using 2
+    simp
+  refine WittVector.ext fun i ↦ residue_oFlat_eq_of_preTilt <|
+    (map_pow ..).trans (PreTilt.residue_map_pow_prime_pow h_mod (a.coeff i))
 
 /-- `p` does not divide `τ`: otherwise the reduction `ε^{1/p} - 1` of `τ` modulo `p` is zero, so
 `ε^{1/p} = 1` and `θ τ = 0`. -/
