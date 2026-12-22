@@ -363,7 +363,6 @@ theorem minkowski_second_theorem :
       ideleAbs z.det * ∏ j : Fin (Fintype.card n), frameLength z (y j) ^ (2 * numInfPlaces E) ≤
         (2 * (numInfPlaces E * Fintype.card n) * rootDiscr E) ^
           (numInfPlaces E * Fintype.card n) := by
-  -- Transport `z` to `GL n 𝔸[E]` and apply Tau Ceti's adelic Minkowski second theorem.
   obtain ⟨v, h_indep, h_mem, h_mono, h_bound⟩ :=
     GeneralLinearGroup.exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le_rootDiscr
       (z.map (adeleRingEquiv E).symm.toRingHom)
@@ -371,7 +370,6 @@ theorem minkowski_second_theorem :
   simp only [frameLength_map_symm] at h_mono h_bound
   refine ⟨v, h_indep, fun j ↦ (mem_frameLattice_map_symm_iff z).1 (h_mem j), h_mono,
     h_bound.trans ?_⟩
-  -- Tau Ceti gives `(f * n * rd) ^ (f * n)`, which is at most `(2 * (f * n) * rd) ^ (f * n)`.
   have := rootDiscr_pos E
   rw [mul_assoc 2]
   exact pow_le_pow_left₀ (by positivity) (le_mul_of_one_le_left (by positivity) one_le_two) _
@@ -391,14 +389,12 @@ theorem _root_.New.exists_basis_frameLength_le_two_zpow (y : GL n (𝔸 E)) :
       ideleAbs y.det * (2 ^ (2 * numInfPlaces E)) ^ ∑ j : n, x j ≤
         (8 * (numInfPlaces E * Fintype.card n) * rootDiscr E) ^
           (numInfPlaces E * Fintype.card n) := by
-  -- Transport `y` to `GL n 𝔸[E]` and transpose Tau Ceti's column-reduced basis into rows.
   obtain ⟨Y, x, h_col, h_len, h_vol⟩ :=
     GeneralLinearGroup.exists_frameLength_le_two_zpow (y.map (adeleRingEquiv E).symm.toRingHom)
   rw [ideleNorm_det_map_symm, finrank_eq_two_mul_card_infinitePlace] at h_vol
   refine ⟨Y.valᵀ, x, by rw [det_transpose]; exact (GeneralLinearGroup.det Y).ne_zero,
     fun j ↦ (mem_frameLattice_map_symm_iff y).1 (h_col j),
     fun j ↦ by rw [← frameLength_map_symm y]; exact h_len j, h_vol.trans ?_⟩
-  -- Simplify `(2 √(f n)) ^ (2 f n) * √|discr E| ^ n = (4 f n rd) ^ (f n) ≤ (8 f n rd) ^ (f n)`.
   have := rootDiscr_pos E
   rw [abs_discr_eq_rootDiscr_pow, Real.sqrt_sq (by positivity), mul_assoc 2, pow_mul, mul_pow,
     Real.sq_sqrt (by positivity), ← pow_mul, ← mul_pow]
