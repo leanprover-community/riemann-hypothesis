@@ -4,6 +4,7 @@ import TauCeti.Data.Finsupp.Prod
 public import TauCeti.RingTheory.MvPowerSeries.CopySubst
 public import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.NumberTheory.Padics.FourSquares
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.Derivatives.FormalGroup.Resolution
@@ -253,19 +254,38 @@ lemma prod_rescale_theta_mem [PrimeSevenModEight d] (C : CMLattice d) {n : ℕ} 
       C.integralSeriesRing := by
   -- With `θ = exp (-g)` the product is `∏ exp (δ_c ^ 2 g(z) - g(δ_c z))`.
   let η : ℤ_[p] →+* ℂ_[p] := (algebraMap ℚ_[p] ℂ_[p]).comp PadicInt.Coe.ringHom
+  have hη (x : ℤ_[p]) : η x = algebraMap ℚ_[p] ℂ_[p] x := rfl
+  let g : PowerSeries ℂ_[p] := C.negLogTheta
+  have hg : PowerSeries.constantCoeff g = 0 := C.constantCoeff_negLogTheta
+  have hη_cont : Continuous fun x : ℤ_[p] ↦ η x := by simp only [hη]; fun_prop
+  have h_cont : Continuous fun x : ℤ_[p] ↦ (η x, η x ^ 2) := hη_cont.prodMk (hη_cont.pow 2)
   -- `(x, x ^ 2)` is a limit of pairs `(k, k * k)` with `k` natural
   have h_pair (x : ℤ_[p]) : (η x, η x ^ 2) ∈ normPairClosure d :=
     PadicInt.denseRange_natCast.induction_on (p := fun x ↦ (η x, η x ^ 2) ∈ normPairClosure d) x
-      (isClosed_closure.preimage (by dsimp [η]; fun_prop)) fun k ↦ subset_closure ⟨k, by simp [sq]⟩
-  -- Since `∑ η (δ c) ^ 2 = 0`, the factors `exp (η (δ c) ^ 2 • g)` cancel in the product.
-  have h_exp : ∏ c, expSubst (η (δ c) ^ 2 • C.negLogTheta) = 1 := by
-    have h_sum : ∑ c, η (δ c) ^ 2 = 0 := by simp [← map_pow, ← map_sum, hδ]
-    rw [← expSubst_sum fun c ↦ by rw [constantCoeff_smul]; simp [C.constantCoeff_negLogTheta],
-      ← sum_smul, h_sum, zero_smul]
-    simp [expSubst, PowerSeries.subst_zero_eq_C_constantCoeff]
+      (isClosed_closure.preimage h_cont) fun k ↦ subset_closure ⟨k, by simp [sq]⟩
+  have h_sum : ∑ c, η (δ c) ^ 2 = 0 := by
+    calc ∑ c, η (δ c) ^ 2 = ∑ c, η (δ c ^ 2) := sum_congr rfl fun c _ ↦ (map_pow η _ 2).symm
+      _ = η (∑ c, δ c ^ 2) := (map_sum η.toAddMonoidHom _ _).symm
+      _ = 0 := by rw [hδ, map_zero]
+  have hneg : PowerSeries.constantCoeff (-g) = 0 := by
+    rw [RingHom.map_neg, hg, neg_zero]
+  have hg' : constantCoeff g = 0 := hg
+  have hresc (c : Fin n) : constantCoeff (g.rescale (η (δ c))) = 0 := by
+    change PowerSeries.constantCoeff (g.rescale (η (δ c))) = 0
+    rw [PowerSeries.constantCoeff_rescale, hg]
   have h_prod : ∏ c, (taylorVia ιₚ C.θ).rescale (η (δ c)) =
-      ∏ c, expSubst (η (δ c) ^ 2 • C.negLogTheta - C.negLogTheta.rescale (η (δ c))) := by
-    simp only [C.expSubst_sub_rescale_eq, prod_mul_distrib, h_exp, one_mul]
+      ∏ c, expSubst (η (δ c) ^ 2 • g - g.rescale (η (δ c))) := calc
+    _ = ∏ c, expSubst (-g.rescale (η (δ c))) := by
+      refine prod_congr rfl fun c _ ↦ ?_
+      rw [taylorVia_theta_eq_expSubst, rescale_subst hneg, RingHom.map_neg]
+    _ = expSubst (∑ c, -g.rescale (η (δ c))) :=
+      (expSubst_sum fun c ↦ by rw [RingHom.map_neg, hresc, neg_zero]).symm
+    _ = expSubst (∑ c, (η (δ c) ^ 2 • g - g.rescale (η (δ c)))) := by
+      congr 1
+      rw [sum_sub_distrib, ← sum_smul, h_sum, zero_smul, zero_sub, sum_neg_distrib]
+    _ = ∏ c, expSubst (η (δ c) ^ 2 • g - g.rescale (η (δ c))) :=
+      expSubst_sum fun c ↦ by rw [RingHom.map_sub, constantCoeff_smul, hg', smul_zero, hresc,
+        sub_zero]
   change ∏ c, (taylorVia ιₚ C.θ).rescale (η (δ c)) ∈ C.integralSeriesRing
   rw [h_prod]
   exact prod_mem fun c _ ↦ C.expSubst_sub_rescale_mem (h_pair (δ c))
@@ -395,16 +415,13 @@ lemma leastValLE_zero_of_span [DecidableEq X] {μ : J → X → ℂ_[p]}
     (m : J → ℕ) {a : X → J → valRingCp p} {s : ℂ_[p]} (hs : ‖s‖ = 1)
     (ha : ∀ x x' : X, ∑ i : J, (a x i : ℂ_[p]) * μ i x' = if x = x' then s else 0) (ν : X →₀ ℕ) :
     C.LeastValLE μ m 6 ν 0 := by
-  let G (i : J) : MvPowerSeries X ℂ_[p] := (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))
-  -- Since `y` has linear coefficient `1`, each `G i = y(μ_i z)` has linear part `μ_i z`.
+  let G (i : J) : MvPowerSeries X ℂ_[p] :=
+    (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))
   have hG₁ (i : J) : homogeneousComponent 1 (G i) = linearSeries (μ i) := by
     rw [homogeneousComponent_one_eq_sum]
     refine sum_congr rfl fun x _ ↦ ?_
     simp [G, coeff_subst_linearSeries, C.isSeriesGenerator_translatedY.coeff_one,
       Finsupp.single_apply, pow_ite, apply_ite factorial, smul_eq_C_mul]
-  -- By `ha`, each `s z_x` lies in the integral span of the linear parts `μ_i z`, so some
-  -- integral polynomial `P` in the `y(μ_i z)` gives a unit coefficient at `ν` on one copy;
-  -- the remaining five copies are taken in degree `0`.
   obtain ⟨P, hP⟩ := exists_coeff_mul_aeval_eq_of_mem_span_homogeneousComponent_one (G := G)
     (C.thetaProd μ m) (fun i ↦ C.constantCoeff_translatedY_subst_linearSeries (μ i)) ν
     (s := fun _ ↦ s) fun x _ ↦ (Submodule.mem_span_range_iff_exists_fun _).2 ⟨a x, by
@@ -414,11 +431,12 @@ lemma leastValLE_zero_of_span [DecidableEq X] {μ : J → X → ℂ_[p]}
       rw [sum_comm]
       simp_rw [← sum_smul, ha x]
       simp⟩
-  have hP_mem : MvPolynomial.aeval G P ∈ C.multiSeriesRing μ := C.mem_multiSeriesRing_iff.2 ⟨P, by
+  have hP_mem : MvPolynomial.aeval G P ∈ C.multiSeriesRing μ := by
+    refine C.mem_multiSeriesRing_iff.2 ⟨P, ?_⟩
     have hmap : seriesToCp (P : MvPowerSeries J _) =
         (P.map (valRingCp p).subtype : MvPowerSeries J ℂ_[p]) :=
       ext fun d ↦ by simp [seriesToCp, MvPolynomial.coeff_map]
-    rw [hmap, subst_coe]; exact MvPolynomial.aeval_map_algebraMap ℂ_[p] G P⟩
+    rw [hmap, subst_coe]; exact MvPolynomial.aeval_map_algebraMap ℂ_[p] G P
   have h_one_copy : C.LeastValLE μ m 1 ν 0 :=
     ⟨fun _ ↦ MvPolynomial.aeval G P, fun _ ↦ hP_mem, fun _ ↦ ν, Fin.sum_univ_one _, by
       rw [neg_zero, Real.rpow_zero, Fin.prod_univ_one, mul_comm, hP, constantCoeff_thetaProd,
