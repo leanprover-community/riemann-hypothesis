@@ -1,18 +1,22 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.DegreeSlab
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.BoxIntegral.UnitPartition
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.RingTheory.Etale.Weakly
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
-import TauCeti.MeasureTheory.Measure.Lebesgue.DegreeSlab
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Defect.Detection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
+import TauCeti.RingTheory.MvPolynomial.Rescale
 import Std.Tactic.BVDecide.Normalize.Bool
 public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
+import Lib.LocalGL.Green.CuspidalFunctions
 public import Mathlib.GroupTheory.Complement
 
 /-!
@@ -97,24 +101,55 @@ instance [Finite (IsLocalRing.ResidueField W)] (τ : Fin k → ℕ) :
     (parahoric (k := k) W τ).FiniteIndex :=
   finiteIndex_of_le (ker_le_comap (GeneralLinearGroup.map (IsLocalRing.residue W)) _)
 
+/-- Over a finite field `K`, the lower triangular subgroup of `GL_k(K)`, written as the block
+triangular group of `OrderDual.toDual`, has `∏ i, (|K| - 1) * |K| ^ i` elements. -/
+private lemma natCard_blockTriangularGroup_toDual [Finite K] :
+    (Nat.card (TauCeti.blockTriangularGroup K (OrderDual.toDual : Fin k → (Fin k)ᵒᵈ)) : ℝ) =
+      ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val := by
+  let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
+  -- The diagonal blocks are singletons. Below the diagonal, row `i` has `i` free entries.
+  have h_diag (i : (Fin k)ᵒᵈ) :
+      (Nat.card (GL {j : Fin k // b j = i} K) : ℝ) = Nat.card K - 1 := by
+    have h_size : Fintype.card {j : Fin k // b j = i} = 1 := by
+      rw [← Nat.card_eq_fintype_card]
+      change Nat.card {j : Fin k // j = OrderDual.ofDual i} = 1
+      exact Nat.card_unique
+    rw [card_GL_eq_prod (R := ℝ), h_size]
+    simp
+  have h_entries : Nat.card {p : Fin k × Fin k // b p.1 < b p.2} = ∑ i : Fin k, i.val := by
+    change Nat.card {p : Fin k × Fin k // p.2 < p.1} = _
+    rw [Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin k ↦ j < i)),
+      Nat.card_sigma]
+    change (∑ i : Fin k, (Set.Iio i).ncard) = _
+    simp [← Finset.coe_Iio]
+  change (Nat.card (TauCeti.blockTriangularGroup K b) : ℝ) = _
+  rw [TauCeti.natCard_blockTriangularGroup, h_entries, Nat.cast_mul, Nat.cast_prod,
+    Nat.cast_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
+  simp [h_diag]
+
 /-- Over a finite field of order `q`, the index of the lower triangular subgroup of `GL_k`
 counts the full flags. Its factor for `l < k` is `(q ^ (l + 1) - 1) / (q - 1)`. -/
 lemma index_borel_eq [Finite K] :
     ((parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))).index : ℝ) =
       ∏ l : Fin k, ((Nat.card K : ℝ) ^ (l.val + 1) - 1) / (Nat.card K - 1) := by
-  -- Lower triangularity on `Fin k` is upper triangularity on `(Fin k)ᵒᵈ`, whose index is `[k]_q!`.
-  let e : GL (Fin k) K ≃* GL (Fin k)ᵒᵈ K :=
-    Units.mapEquiv (reindexRingEquiv K OrderDual.toDual).toMulEquiv
-  have hB : parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ)) =
-      (TauCeti.upperTriangularGroup (Fin k)ᵒᵈ K).comap e.toMonoidHom := by
+  let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
+  let B := TauCeti.blockTriangularGroup K b
+  have hB : parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ)) = B := by
     ext g
-    simp [e, parabolic, Matrix.BlockTriangular, Matrix.IsUpperTriangular]
-  have hq : (Nat.card K : ℝ) ≠ 1 := (Nat.one_lt_cast.2 Finite.one_lt_card).ne'
-  rw [hB, Subgroup.index_comap_of_surjective (f := e.toMonoidHom) _ e.surjective,
-    TauCeti.index_upperTriangularGroup_eq_qFactorial, ← Nat.coe_castRingHom,
-    TauCeti.map_qFactorial, TauCeti.qFactorial_def]
-  simp only [Fintype.card_orderDual, Fintype.card_fin, Nat.coe_castRingHom,
-    ← Fin.prod_univ_eq_prod_range, geom_sum_eq hq]
+    simp [B, b, parabolic, BlockTriangular]
+  have h_card : (Nat.card B : ℝ) = ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val :=
+    natCard_blockTriangularGroup_toDual
+  have hq : 1 < (Nat.card K : ℝ) := Nat.one_lt_cast.2 Finite.one_lt_card
+  have h_index : (B.index : ℝ) * Nat.card B = Nat.card (GL (Fin k) K) := by
+    exact_mod_cast B.index_mul_card
+  rw [h_card, card_GL_eq_prod, Fintype.card_fin, prod_range] at h_index
+  rw [hB]
+  apply mul_right_cancel₀ (b := ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val)
+    (prod_pos fun i _ ↦ mul_pos (sub_pos.2 hq) (pow_pos (one_pos.trans hq) _)).ne'
+  refine h_index.trans ?_
+  rw [← prod_mul_distrib]
+  simp_rw [← mul_assoc, div_mul_cancel₀ _ (sub_pos.2 hq).ne']
+  simp [mul_comm]
 
 /-- The defect of a vector `β` indexed by `(b, s) ∈ Fin k × ZMod N`, at the letter `i` along the
 root `(b, b')`, is the linear form with coefficients `T.defectWeight i b b'`, namely
@@ -184,12 +219,16 @@ lemma FrobeniusCycle.sum_eq_of_coeff_polyAction_monomial
     {g : GL (Fin k) W} {γ ε : Fin k × ZMod N →₀ ℕ}
     (hε : (T.polyAction g (monomial γ 1)).coeff ε ≠ 0) (s : ZMod N) :
     ∑ b : Fin k, ε (b, s) = ∑ b : Fin k, γ (b, s) := by
-  -- The twisted action preserves the per-letter degree (`letterDegree`).
-  rw [← T.twistedAction_toTauCeti] at hε
-  have h_deg := T.toTauCeti.isWeightedHomogeneous_twistedAction g
-    (isWeightedHomogeneous_monomial TauCeti.FrobeniusCycle.letterDegree γ (1 : K) rfl) hε
-  exact (congrFun (TauCeti.FrobeniusCycle.weight_letterDegree ε) s).symm.trans
-    ((congrFun h_deg s).trans (congrFun (TauCeti.FrobeniusCycle.weight_letterDegree γ) s))
+  -- The translate is a product of powers of linear forms, each in the variables of one letter,
+  -- so it is homogeneous for the weight `c` that counts the degree in the letter `s`.
+  let c (x : Fin k × ZMod N) : ℕ := if x.2 = s then 1 else 0
+  have h_linear (x : Fin k × ZMod N) : IsWeightedHomogeneous c (T.polyAction g (X x)) (c x) := by
+    rw [polyAction_X]
+    exact .sum _ _ _ fun b _ ↦ (isWeightedHomogeneous_X K c (b, x.2)).C_mul _
+  have h_deg : weight c ε = weight c γ := by
+    rw [aeval_unique (T.polyAction g)] at hε
+    exact IsWeightedHomogeneous.aeval (isWeightedHomogeneous_monomial c γ 1 rfl) h_linear hε
+  simpa [c, weight_eq_sum, sum_prod_type] using h_deg
 
 /-! ### Powers -/
 
@@ -254,10 +293,10 @@ lemma coeff_powerPacking {n m : ℕ} {a : Fin k}
     (u : Fin k × ZMod N → Fin m) (β : Exponents N k n) :
     (powerPacking a n m F).coeff (m • exponentOf β + residueExponent a u) = F u β := by
   have h_class (v : Fin k × ZMod N → Fin m) (δ : Exponents N k n)
-      (h_eq : m • exponentOf δ + residueExponent a v = m • exponentOf β + residueExponent a u) :
+      (h_eq : m • exponentOf β + residueExponent a u = m • exponentOf δ + residueExponent a v) :
       v = u := by
     ext x
-    simpa [Nat.mul_add_mod, residueExponent_mod] using congrArg (· x % m) h_eq
+    simpa [Nat.mul_add_mod, residueExponent_mod] using congrArg (· x % m) h_eq.symm
   simp only [powerPacking_apply, expand_polyOfCoeffs, Finset.sum_mul, monomial_mul_monomial,
     mul_one, coeff_sum, coeff_monomial]
   rw [Fintype.sum_eq_single u fun v hv ↦
@@ -359,6 +398,76 @@ lemma FrobeniusCycle.weight_defectWeight_le_of_coeff_polyAction_powerPacking
 
 /-! ### Least height -/
 
+/-- Let the height of a variable be its row index at even letters and minus its row index at odd
+letters. In characteristic `T.p`, a matrix `g` that is lower triangular modulo the maximal ideal
+sends the variable `u` to a multiple of itself, by a diagonal entry of `T.letterMatrix u.2 g`, plus
+a linear combination of variables of height at least `height u + 1`. The latter is stated as
+membership in the Gauss filtration for the heights and the powers of the square root
+`T.sqrtPrime = 0` of `T.p`. -/
+lemma FrobeniusCycle.polyAction_X_sub_mem_gaussFiltration [CharP K T.p]
+    {g : GL (Fin k) W} (hg : g ∈ parahoric W Fin.val) {height : Fin k × ZMod N → ℝ}
+    (h_height : ∀ y : Fin k × ZMod N, height y = if T.isEven y.2 then (y.1 : ℝ) else -y.1)
+    (u : Fin k × ZMod N) :
+    T.polyAction g (X u) - C (T.letterMatrix u.2 g u.1 u.1) * X u ∈
+      gaussFiltration (adicFiltration T.sqrtPrime) height (height u + 1) := by
+  rw [polyAction_X, ← Finset.add_sum_erase _ _ (Finset.mem_univ u.1), add_sub_cancel_left]
+  simp_rw [C_mul_X_eq_monomial]
+  refine sum_mem fun c hc ↦ monomial_mem_gaussFiltration (mem_adicFiltration_of_nonpos ?_)
+  intro (h_ne : T.letterMatrix u.2 g c u.1 ≠ 0)
+  -- An entry on the wrong side of the diagonal is divisible by `p = 0`.
+  have h_not_dvd : ¬(T.p : K) ∣ T.letterMatrix u.2 g c u.1 := by
+    simpa [CharP.cast_eq_zero K T.p] using h_ne
+  have hc_ne : c.val ≠ u.1.val := Fin.val_ne_of_ne (ne_of_mem_erase hc)
+  have h_greater : height u + 1 ≤ height (c, u.2) := by
+    cases h_even : T.isEven u.2 with
+    | true =>
+      have h_side : u.1.val + 1 ≤ c.val := hc_ne.symm.lt_of_le <| not_lt.1 fun h_lt ↦
+        h_not_dvd (T.p_dvd_letterMatrix_of_mem_parahoric_of_isEven u.2 hg h_even h_lt)
+      simpa [h_height, h_even] using (mod_cast h_side : (u.1.val + 1 : ℝ) ≤ c.val)
+    | false =>
+      have h_side : c.val + 1 ≤ u.1.val := hc_ne.lt_of_le <| not_lt.1 fun h_lt ↦
+        h_not_dvd (T.p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven u.2 hg h_even h_lt)
+      simp only [h_height, h_even, Bool.false_eq_true, ite_false]
+      linarith [(mod_cast h_side : (c.val + 1 : ℝ) ≤ u.1.val)]
+  simpa [weight_single] using h_greater
+
+/-- Let the height of a variable be its row index at even letters and minus its row index at odd
+letters, and let all terms of `f` have height at least that of `α`. In characteristic `T.p`, a
+matrix `g` that is lower triangular modulo the maximal ideal multiplies the coefficient of `f` at
+`α` by a product of diagonal entries, because it sends each monomial to a multiple of itself plus
+monomials of greater height. -/
+lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric [CharP K T.p]
+    {g : GL (Fin k) W} (hg : g ∈ parahoric W Fin.val) {height : Fin k × ZMod N → ℝ}
+    (h_height : ∀ y : Fin k × ZMod N, height y = if T.isEven y.2 then (y.1 : ℝ) else -y.1)
+    {f : MvPolynomial (Fin k × ZMod N) K} {α : Fin k × ZMod N →₀ ℕ}
+    (hf : f ∈ gaussFiltration (adicFiltration T.sqrtPrime) height (weight height α)) :
+    (T.polyAction g f).coeff α =
+      (∏ u : Fin k × ZMod N, T.letterMatrix u.2 g u.1 u.1 ^ α u) * f.coeff α := by
+  -- Compare `g` with its diagonal part `diag`; the two differ by terms of greater height.
+  let d (u : Fin k × ZMod N) : K := T.letterMatrix u.2 g u.1 u.1
+  let diag : MvPolynomial (Fin k × ZMod N) K →ₐ[K] MvPolynomial (Fin k × ZMod N) K :=
+    MvPolynomial.rescale d
+  have h_level (u : Fin k × ZMod N) :
+      diag (X u) ∈ gaussFiltration (adicFiltration T.sqrtPrime) height (height u) := by
+    rw [MvPolynomial.rescale_X, C_mul_X_eq_monomial]
+    exact monomial_mem_gaussFiltration
+      (mem_adicFiltration_of_nonpos fun _ ↦ by simp [weight_single])
+  -- Each off-diagonal term raises height by at least one, and substitution preserves that gain.
+  have h_higher (u : Fin k × ZMod N) : T.polyAction g (X u) - diag (X u) ∈
+      gaussFiltration (adicFiltration T.sqrtPrime) height (height u + 1) := by
+    simpa only [diag, MvPolynomial.rescale_X] using
+      T.polyAction_X_sub_mem_gaussFiltration hg h_height u
+  have h_gain : T.polyAction g f - diag f ∈
+      gaussFiltration (adicFiltration T.sqrtPrime) height (weight height α + 1) :=
+    (algHom_sub_mem_gaussFiltration_of_gain zero_le_one diag _ hf h_level _ h_higher
+      C_mem_gaussFiltration).right
+  -- As `T.sqrtPrime = 0`, a coefficient of positive order vanishes.
+  have sqrtPrime_eq_zero : T.sqrtPrime = 0 := (pow_eq_zero_iff two_ne_zero).1
+    (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
+  have h_dvd : T.sqrtPrime ∣ (T.polyAction g f - diag f).coeff α := by
+    simpa using mem_adicFiltration_iff.1 (mem_gaussFiltration_iff.1 h_gain α)
+  simpa [sqrtPrime_eq_zero, sub_eq_zero, diag] using h_dvd
+
 /-- Let `L = levi W τ` be the group of matrices whose entry `(b, c)` vanishes for `τ b ≠ τ c`, and
 let `R` represent the right cosets in `L` of its intersection with the lower Iwahori subgroup
 `parahoric W Fin.val` of matrices that are lower triangular modulo the maximal ideal. Some translate
@@ -371,26 +480,33 @@ lemma FrobeniusCycle.exists_coeff_ne_zero_weight_defectWeight_nonpos
     ∃ (x : R) (α : Fin k × ZMod N →₀ ℕ), (T.polyAction x f).coeff α ≠ 0 ∧
       ∀ (i : ZMod N) (b b' : Fin k), b.val + 1 = b' → τ b = τ b' →
         weight (T.defectWeight i b b') α ≤ 0 := by
-  -- Transfer the coset representatives to `TauCeti.FrobeniusCycle` and detect a least-height term.
-  have hw : T.toTauCeti.w = 0 :=
-    (pow_eq_zero_iff two_ne_zero).1 (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
-  let rep (x : R) : TauCeti.leviSubgroup τ W :=
-    ⟨x.val.val, (TauCeti.mem_leviSubgroup τ).2 x.val.property⟩
-  have hrep (g : TauCeti.leviSubgroup τ W) :
-      ∃ (x : R) (b : GL (Fin k) W),
-        b ∈ TauCeti.parahoricSubgroup id (IsLocalRing.maximalIdeal W) ∧
-        (g : GL (Fin k) W) = b * (rep x : GL (Fin k) W) := by
-    obtain ⟨⟨y, x⟩, hyx⟩ := hR.2 ⟨g.val, (TauCeti.mem_leviSubgroup τ).1 g.property⟩
-    refine ⟨x, y.val.val, ?_, congrArg Subtype.val hyx.symm⟩
-    exact (TauCeti.mem_parahoricSubgroup id _).2 fun i j hij ↦
-      (IsLocalRing.residue_eq_zero_iff _).1 (Subgroup.mem_subgroupOf.1 y.property hij)
-  obtain ⟨x, α, hα, -, hdef⟩ :=
-    T.toTauCeti.exists_coeff_ne_zero_and_defect_nonpos hw τ rep hrep hf
-  refine ⟨x, α, ?_, fun i b b' hb h_block ↦ ?_⟩
-  · rwa [← T.twistedAction_toTauCeti]
-  · have hne : b ≠ b' := by omega
-    rw [funext (T.defectWeight_eq_toTauCeti hne), ← T.toTauCeti.coe_defect]
-    exact hdef b b' hb.symm h_block i
+  -- Take a term of least height among all translates of `f` by `L`. It occurs at a representative,
+  -- and `weight_defectWeight_nonpos_of_least` applies to each simple root inside a block.
+  let height (y : Fin k × ZMod N) : ℝ := if T.isEven y.2 then y.1 else -y.1
+  let S : Set (Fin k × ZMod N →₀ ℕ) := {α | ∃ g ∈ levi W τ, (T.polyAction g f).coeff α ≠ 0}
+  have h_finite : S.Finite := (finite_of_degree_le f.totalDegree).subset fun α ⟨g, _, hα⟩ ↦
+    (le_totalDegree (MvPolynomial.mem_support_iff.2 hα)).trans (T.totalDegree_polyAction_le g f)
+  have h_nonempty : S.Nonempty :=
+    (MvPolynomial.support_nonempty.2 hf).imp fun α hα ↦ ⟨1, one_mem _, by simpa using hα⟩
+  obtain ⟨α, ⟨g, hg, hα⟩, h_min⟩ := Set.exists_min_image S (weight height) h_finite h_nonempty
+  have h_least (g' : GL (Fin k) W) (hg' : g' ∈ levi W τ) :
+      T.polyAction g' f ∈ gaussFiltration (adicFiltration T.sqrtPrime) height (weight height α) :=
+    fun α' ↦ mem_adicFiltration_of_nonpos fun hα' ↦ sub_nonpos.2 (h_min α' ⟨g', hg', hα'⟩)
+  -- Write `g = y x` with `y` lower triangular modulo the maximal ideal and `x` in `R`. No term of
+  -- the translate by `x` has smaller height, so the coefficient for `g` is a multiple of the one
+  -- for `x`.
+  obtain ⟨⟨y, x⟩, hyx⟩ := hR.2 ⟨g, hg⟩
+  have h_occurs : (T.polyAction x f).coeff α ≠ 0 := by
+    rw [show g = y * x from congrArg Subtype.val hyx.symm, map_mul, AlgHom.mul_apply,
+      T.coeff_polyAction_of_mem_parahoric (Subgroup.mem_subgroupOf.1 y.property) (fun _ ↦ rfl)
+        (h_least x x.val.property)] at hα
+    exact right_ne_zero_of_mul hα
+  refine ⟨x, α, h_occurs, fun i b b' hb h_block ↦ ?_⟩
+  have h_step (s : ZMod N) : height (T.rootVar b b' s) - height (T.rootVar b' b s) = 1 := by
+    cases h_even : T.isEven s <;> simp [height, rootVar, h_even, ← hb]
+  refine T.weight_defectWeight_nonpos_of_least i h_step (fun g' hg' ↦ ?_) h_occurs
+  rw [← AlgHom.mul_apply, ← map_mul]
+  exact h_least _ (mul_mem (rootSL_le_levi h_block hg') x.val.property)
 
 /-! ### The shift -/
 
@@ -786,15 +902,16 @@ lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
   -- The index times the number of flags of the Levi subgroup is at most the number of all flags,
   -- which cancels the share of the cone in the slab. The degrees of the slab are at most `n + E`.
   obtain ⟨D, hD, h_flags⟩ := T.exists_finrank_defectConditions_le_volume ha n ht
+  set E : ℝ := 4 * t * T.P ^ (2 * a'.val)
+  have hE_le : 2 * N * k * E ≤ θ * n := by linarith
+  have hE : 0 ≤ E := by positivity
   obtain _ | k' := k
   · exact a.elim0
-  set E : ℝ := 4 * t * T.P ^ (2 * a'.val)
-  have hE : 0 ≤ E := by positivity
   have hE_le : 2 * (Fintype.card (ZMod N) : ℝ) * k' * E ≤ θ * n := by
     rw [ZMod.card]
     calc 2 * (N : ℝ) * k' * E
         ≤ 2 * (N : ℝ) * (k' + 1 : ℕ) * E := by gcongr; exact_mod_cast k'.le_succ
-      _ ≤ θ * n := by linarith
+      _ ≤ θ * n := hE_le
   calc ((parahoric W (twoBlock (k' + 1) a')).index *
           finrank K (T.defectConditions n a a' ⊥ (3 * t)) : ℝ)
       ≤ (parahoric W (twoBlock (k' + 1) a')).index *

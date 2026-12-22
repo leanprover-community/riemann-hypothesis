@@ -1,10 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Terms
 import Lib.Adelic.Unitary.GramMatrix
@@ -421,7 +417,7 @@ lemma eq_zero_of_positiveGram_form_eq_zero {a : 𝔰.MiddleIndex → E}
   have h_sum : ∑ j : 𝔰.κ, ‖Φ v (a (inl j))‖ ^ 2 + S.N * ‖Φ v (a (inr ()))‖ ^ 2 = 0 := by
     simpa [dotProduct_positiveGram_mulVec_eq_sum_add, ← Complex.ofReal_inj, Complex.conj_mul'] using
       congrArg (Φ v) h_norm
-  rw [add_eq_zero_iff_of_nonneg (by positivity) (by positivity),
+  rw [add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity),
     Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _] at h_sum
   simpa [funext_iff, Unique.forall_iff, S.N_prime.ne_zero] using h_sum
 
@@ -593,7 +589,7 @@ lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.v
 is the span of `e_1, …, e_ϱ`. -/
 lemma colSpan_isotropicFramePair (γ : S.G E) :
     colSpan (isotropicFramePair γ) = isotropicSpan 1 ⊔ isotropicSpan γ.val.val := by
-  rw [isotropicSpan, isotropicSpan, ← colSpan_fromCols]
+  rw [isotropicSpan, isotropicSpan, ← Matrix.range_mulVecLin_fromCols]
   congr 1
   ext i (a | a) <;> rfl
 
