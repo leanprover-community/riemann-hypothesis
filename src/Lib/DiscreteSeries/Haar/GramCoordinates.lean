@@ -2,13 +2,8 @@ module
 
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.Calculus.FDeriv.Star
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.LinearAlgebra.HermitianMatrices
@@ -486,7 +481,8 @@ theorem exists_measurePreserving_hermCorner [Fintype n] [Fintype n₁] [Decidabl
   obtain ⟨φ, φ_vol, φ_apply⟩ := exists_measurePreserving_hermBlocks e
   refine ⟨φ.trans ((Homeomorph.refl _).prodCongr (toCorner n₁).symm), ((MeasurePreserving.id _).prod
     (measurePreserving_toCorner.symm (toCorner n₁).toMeasurableEquiv)).comp φ_vol, fun t ↦ ?_⟩
-  simp [φ_apply]; rfl
+  rw [Homeomorph.trans_apply, φ_apply]
+  rfl
 
 end New
 

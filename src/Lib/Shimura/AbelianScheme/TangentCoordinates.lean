@@ -6,8 +6,12 @@ import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.LinearAlgebra.Matrix.SignatureCondition
 public import Aesop.BuiltinRules
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import Mathlib.Data.Matrix.ColumnRowPartitioned
+import Mathlib.RingTheory.PiTensorProduct
 public import Lib.Shimura.AbelianScheme.Basic
 import Lib.General.Geometry.PointsOfProperSchemes
+import TauCeti.RingTheory.Etale.Lifting
 
 /-!
 # Étale coordinates at zero, infinitesimal points and unramified torsion
@@ -60,8 +64,6 @@ functorial in T).
 section TangentCoords
 
 open CategoryTheory AlgebraicGeometry TrivSqZeroExt CommRingCat Spec Over Matrix IsLocalRing
-open TauCeti.GroupScheme (mem_infinitesimalPoints_iff unitCoordinates unitCoordinates_apply
-  unitCoordinates_comp comp_mem_infinitesimalPoints preimage_left_eq_top_of_mem_infinitesimalPoints)
 
 namespace New
 
@@ -158,14 +160,19 @@ lemma IsSqZeroExt.surjective_specMap (hψ : IsSqZeroExt ψ) : Surjective (Spec.m
       (le_bot_iff.mp (Ideal.mul_le.2 fun _ ha _ hb ↦ hψ.mul_eq_zero ha hb))
   infer_instance
 
-/-- `PointFn.ofSection` agrees with Tau Ceti's `Scheme.Hom.sectionValue`. -/
+/-- For a square-zero extension ψ : C → C', a point y : Spec C → X lands in the open V if its
+restriction along Spec C' → Spec C does. -/
+lemma IsSqZeroExt.landsIn_of_comp (hψ : IsSqZeroExt ψ) {y : Spec C ⟶ X} {V : X.Opens}
+    (h_in : LandsIn (Spec.map ψ ≫ y) V) : LandsIn y V :=
+  -- Every point of Spec C is the image of a point of Spec C', where the composite lands in V.
+  hψ.surjective_specMap.surj.forall.mpr h_in
+
 private lemma ofSection_eq_sectionValue {U : X.Opens} (s : Γ(X, U)) (x : Spec C ⟶ X) :
     PointFn.ofSection s C x = x.sectionValue s := by
   by_cases h : x ⁻¹ᵁ U = ⊤
   · rw [x.sectionValue_of_preimage_eq_top h]; exact dite_eq_left h.ge
   · rw [x.sectionValue_of_preimage_ne_top h]; exact dite_eq_right (mt top_le_iff.mp h)
 
-/-- Étale coordinates in the sense of Tau Ceti give an étale chart in `New.IsEtaleChart`. -/
 private lemma isEtaleChart_of_isEtaleCoordinates {d : ℕ} {V : X.Opens}
     {z : ULift (Fin d) → Γ(X, V)} (hz : f.IsEtaleCoordinates V z) :
     IsEtaleChart f V (z ∘ ULift.up) := fun _ _ ψ hψ t x l hxV hxt hl ↦ by
@@ -180,7 +187,6 @@ private lemma isEtaleChart_of_isEtaleCoordinates {d : ℕ} {V : X.Opens}
 V on which some d functions are étale coordinates for f. -/
 lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f) :
     ∃ V : X.Opens, ∃ z : Fin d → Γ(X, V), x ∈ V ∧ IsEtaleChart f V z := by
-  -- A smooth morphism of relative dimension `d` admits étale coordinates locally around `x`.
   have := hf
   obtain ⟨V, z, -, hx, hz⟩ := SmoothOfRelativeDimension.exists_isEtaleCoordinates f d x
   exact ⟨V, z ∘ ULift.up, hx, isEtaleChart_of_isEtaleCoordinates hz⟩
@@ -213,27 +219,15 @@ lemma HasSignature.of_points [Fintype ι] [DecidableEq ι]
     (fun n ↦ (hasSignature_iff_tauCeti (ρ := (σ n.down).hom.comp ρ)).mp (h_points n.down))
     φ.hom h_unit
 
-/-- View a commutative additive group object `A` as a multiplicative group object. -/
-@[instance_reducible]
-private def grpObjOfAddObj (A : Over S) [AddObj A] : GrpObj A :=
-  { one := AddMonObj.zero, mul := AddMonObj.add, one_mul := AddMonObj.zero_add A,
-    mul_one := AddMonObj.add_zero A, mul_assoc := AddMonObj.add_assoc A,
-    inv := AddGrpObj.neg, left_inv := AddGrpObj.left_neg A, right_inv := AddGrpObj.right_neg A }
-
-/-- Commutativity of `grpObjOfAddObj A`, inherited from `IsCommAddMonObj A`. -/
-private lemma isCommMonObjOfAddObj (A : Over S) [AddObj A] :
-    @IsCommMonObj _ _ _ _ A (grpObjOfAddObj A).toMonObj :=
-  @IsCommMonObj.mk _ _ _ _ A (grpObjOfAddObj A).toMonObj (IsCommAddMonObj.add_comm A)
-
-/-- `New.tangentCoords` agrees with `TauCeti.GroupScheme.unitCoordinates`. -/
-private lemma tangentCoords_eq_unitCoordinates :
-    let := grpObjOfAddObj A; tangentCoords z y = unitCoordinates z y := by
-  let := grpObjOfAddObj A; funext i
-  simp only [unitCoordinates_apply, tangentCoords, ofSection_eq_sectionValue]; rfl
-
 /-- If a `C`-point `y` of `A` is infinitesimal for `ψ`, then so is `c • y` for every `c : O`. -/
 lemma IsInfinitesimal.smul (hy : IsInfinitesimal ψ y) (c : O) : IsInfinitesimal ψ (c • y) := by
   simp_all [IsInfinitesimal]
+
+/-- A C-point y of A over t : Spec C → S that is infinitesimal for ψ : C → C' restricts to the zero
+point along Spec C' → Spec C. -/
+lemma IsInfinitesimal.map_comp_left (hy : IsInfinitesimal ψ y) :
+    Spec.map ψ ≫ y.left = (0 : mk (Spec.map ψ ≫ t) ⟶ A).left :=
+  congrArg (fun b : mk (Spec.map ψ ≫ t) ⟶ A ↦ b.left) hy
 
 /-- Let y be a C-point of A over t : Spec C → S that is infinitesimal for ψ : C → C', and let a be
 the morphism over S induced by a ring map χ : C → D. If φ : D → B and κ : C' → B satisfy
@@ -241,9 +235,12 @@ the morphism over S induced by a ring map χ : C → D. If φ : D → B and κ :
 lemma IsInfinitesimal.precomp (hy : IsInfinitesimal ψ y) {χ : C ⟶ D} {t' : Spec D ⟶ S}
     (a : mk t' ⟶ mk t) (ha_left : a.left = Spec.map χ) {φ : D ⟶ B} (κ : C' ⟶ B)
     (h_comm : χ ≫ φ = ψ ≫ κ) : IsInfinitesimal φ (a ≫ y) := by
-  let := grpObjOfAddObj A
-  exact mem_infinitesimalPoints_iff.mp <|
-    comp_mem_infinitesimalPoints (mem_infinitesimalPoints_iff.mpr hy) a ha_left κ h_comm
+  -- Compose `hy` with `map κ`; by `h_comm` and `ha_left`, `map κ ≫ map ψ = map φ ≫ a.left`.
+  have h_red : map κ ≫ map ψ ≫ y.left = map κ ≫ (0 : mk (map ψ ≫ t) ⟶ A).left :=
+    congrArg (map κ ≫ ·) hy.map_comp_left
+  ext
+  simpa [ha_left, h_comm, Hom.zero_def, ← show a.left ≫ t = t' from a.w, ← map_comp_assoc,
+    -map_comp] using h_red
 
 /-- Under a group base change `h : IsGroupBaseChange b p`, a `C`-point `u` of `B` is infinitesimal
 for `ψ : C ⟶ C'` if and only if its image `h.pointEquiv u` in `A` is infinitesimal for `ψ`, since
@@ -289,11 +286,10 @@ lemma tangentCoords_comp (h_zero_in : LandsIn (0 : mk t ⟶ A).left V) (hy : IsI
     (ha_left : a.left = Spec.map χ) [hψ : IsSqZeroExt ψ] :
     tangentCoords z (a ≫ y) = χ ∘ tangentCoords z y := by
   -- `y` lies in `V` because its reduction `0` does; on `V` the `z k` commute with `χ`.
-  let := grpObjOfAddObj A; have := hψ.surjective_specMap
-  have hyU := preimage_left_eq_top_of_mem_infinitesimalPoints
-    (top_le_iff.mp h_zero_in) (mem_infinitesimalPoints_iff.mpr hy)
-  rw [tangentCoords_eq_unitCoordinates, tangentCoords_eq_unitCoordinates]
-  exact unitCoordinates_comp z (top_le_iff.mp h_zero_in) hyU a ha_left
+  have hy_in : LandsIn y.left V :=
+    hψ.landsIn_of_comp (by rw [hy.map_comp_left]; exact h_zero_in.comp _)
+  simp [← comp_zero a, -comp_zero, tangentCoords, PointFn.isRegularOn_ofSection _ χ, hy_in, ha_left,
+    h_zero_in, funext_iff]
 
 /-- The coordinates z(y) − z(0) of a C-point y that is infinitesimal for the square-zero extension
 ψ lie in ker ψ; here z are coordinates on V, which contains the zero C-point. -/
@@ -338,41 +334,117 @@ lemma IsLieChart.tangentCoords_add {m : O → Matrix ι ι B} (h_lie : IsLieChar
     (hy : IsInfinitesimal ψ y) (hx : IsInfinitesimal ψ x) :
     tangentCoords z (y + x) = tangentCoords z y + tangentCoords z x := ((h_lie.2 ht).2 hy).2 x hx
 
-open scoped CategoryTheory.MonObj in
-/-- The ring homomorphism `O →+* End (CommGrp.mk A)` induced by `ModuleObj O A`. -/
-private def endRingHomOfModuleObj (A : Over S) [AddObj A] [ModuleObj O A] :
-    letI := grpObjOfAddObj A; letI := isCommMonObjOfAddObj A; O →+* End (CommGrp.mk A) :=
-  letI := grpObjOfAddObj A; letI := isCommMonObjOfAddObj A
-  have (a : O) : IsMonHom (a • 𝟙 A) := ⟨IsAddMonHom.zero_hom _, IsAddMonHom.add_hom _⟩
-  { toFun a := End.of (CommGrp.homMk (a • 𝟙 A))
-    map_one' := End.ext <| CommGrp.hom_ext _ _ (by simp [one_smul])
-    map_mul' a b := End.ext <| CommGrp.hom_ext _ _ (by simp [mul_smul])
-    map_zero' := End.ext <| CommGrp.hom_ext _ _ (by rw [CommGrp.homMk_hom_hom_hom, zero_smul]; rfl)
-    map_add' a b := End.ext <| CommGrp.hom_ext _ _
-      (by simp only [End.add_asHom, CommGrp.add_hom_hom_hom, CommGrp.homMk_hom_hom_hom,
-        add_smul]; rfl) }
+/-- The four conditions of a chart at 0, each with its own quantifiers, give `New.IsLieChart`. -/
+lemma IsLieChart.of_isEtaleChart {m : O → Matrix ι ι B} (h_chart : IsEtaleChart A.hom V z)
+    (h_zero : ∀ ⦃C : CommRingCat⦄ ⦃φ : B ⟶ C⦄ ⦃t : Spec C ⟶ S⦄, Spec.map φ ≫ s = t →
+      LandsIn (0 : mk t ⟶ A).left V)
+    (h_smul : ∀ ⦃C : CommRingCat⦄ ⦃φ : B ⟶ C⦄ ⦃t : Spec C ⟶ S⦄, Spec.map φ ≫ s = t →
+      ∀ ⦃D : CommRingCat⦄ ⦃ψ : C ⟶ D⦄ [IsSqZeroExt ψ] ⦃y : mk t ⟶ A⦄, IsInfinitesimal ψ y →
+      ∀ a : O, tangentCoords z (a • y) = (m a).map φ *ᵥ tangentCoords z y)
+    (h_add : ∀ ⦃C : CommRingCat⦄ ⦃φ : B ⟶ C⦄ ⦃t : Spec C ⟶ S⦄, Spec.map φ ≫ s = t →
+      ∀ ⦃D : CommRingCat⦄ ⦃ψ : C ⟶ D⦄ [IsSqZeroExt ψ] ⦃y x : mk t ⟶ A⦄, IsInfinitesimal ψ y →
+      IsInfinitesimal ψ x → tangentCoords z (y + x) = tangentCoords z y + tangentCoords z x) :
+    IsLieChart A s V z m :=
+  ⟨h_chart, fun _ _ _ ht ↦ ⟨h_zero ht, fun _ _ _ _ hy ↦
+    ⟨h_smul ht hy, fun _ hx ↦ h_add ht hy hx⟩⟩⟩
 
-/-- A Tau Ceti Lie chart over `s` induces a `New.IsLieChart` over `s`. -/
-private lemma isLieChart_of_tauCeti {g : ℕ} {V : A.left.Opens} {z : ULift (Fin g) → Γ(A.left, V)}
-    {m : O → Matrix (ULift (Fin g)) (ULift (Fin g)) B}
-    (h : let := grpObjOfAddObj A; let := isCommMonObjOfAddObj A
-         TauCeti.GroupScheme.IsLieChart A (endRingHomOfModuleObj A) s V z m) :
-    IsLieChart A s V (z ∘ ULift.up) fun a ↦ (m a).submatrix ULift.up ULift.up := by
-  let := grpObjOfAddObj A; let := isCommMonObjOfAddObj A
-  refine ⟨isEtaleChart_of_isEtaleCoordinates h.isEtaleCoordinates, fun _ φ _ ht ↦
-    ht ▸ ⟨top_le_iff.mpr (h.preimage_one_eq_top φ), fun _ ψ hψ y hy ↦ ?_⟩⟩
-  have hy' := mem_infinitesimalPoints_iff.mpr hy
-  refine ⟨fun a ↦ ?_, fun x hx ↦ ?_⟩
-  · have hsmul := h.unitCoordinates_comp_asHom φ ψ hψ.coe_surjective hψ.ker_sq_eq_bot y hy' a
-    simp only [endRingHomOfModuleObj, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-      CommGrp.homMk_hom_hom_hom, ModuleObj.comp_smul, Category.comp_id,
-      ← tangentCoords_eq_unitCoordinates] at hsmul
-    exact funext fun i ↦ (congrFun hsmul ⟨i⟩).trans
-      (Equiv.ulift.symm.sum_comp fun j ↦ φ (m a ⟨i⟩ j) * tangentCoords z y j).symm
-  · have hadd := h.unitCoordinates_mul φ ψ hψ.coe_surjective hψ.ker_sq_eq_bot y hy' x
-      (mem_infinitesimalPoints_iff.mpr hx)
-    simp only [← tangentCoords_eq_unitCoordinates] at hadd
-    exact funext fun i ↦ congrFun hadd ⟨i⟩
+/-- Given a `B`-algebra `C` and a vector `L : Fin g ⊕ Fin g → C` in the square-zero kernel of
+`ψ : C ⟶ C'`, the `B`-algebra map `B ⊕ B^{2g} → C` sending the basis vectors to `L`. -/
+private def sqZeroPairAlgHom {g : ℕ} [Algebra B C] [hψ : IsSqZeroExt ψ]
+    (L : Fin g ⊕ Fin g → C) (hL : ∀ i, ψ (L i) = 0) :
+    TrivSqZeroExt B (Fin g ⊕ Fin g → B) →ₐ[B] C :=
+  liftEquivOfComm ⟨Fintype.linearCombination B L, fun v v' ↦
+    hψ.mul_eq_zero (by simp [Fintype.linearCombination_apply, Algebra.smul_def, hL])
+      (by simp [Fintype.linearCombination_apply, Algebra.smul_def, hL])⟩
+
+section TangentAction
+
+variable {g : ℕ} {zg : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V zg)
+  (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
+include hz h_in
+
+omit [ModuleObj O A] in
+/-- Pulling a universal infinitesimal point over `B ⊕ B^{2g}` with basis coordinates `c` back along
+`sqZeroPairAlgHom L hL` recovers the unique `ψ`-infinitesimal point over `Spec C` with coordinates
+`L ∘ c`. -/
+private lemma IsEtaleChart.sqZeroPair_pullback_eq [Algebra B C] [hψ : IsSqZeroExt ψ]
+    {L : Fin g ⊕ Fin g → C}
+    (hL : ∀ i, ψ (L i) = 0) {c : Fin g → Fin g ⊕ Fin g}
+    {Y : mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A}
+    (hY : IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) Y)
+    (hY_coords : tangentCoords zg Y = inr ∘ (Pi.single · 1) ∘ c)
+    {x : mk (map (ofHom (algebraMap B C)) ≫ s) ⟶ A} (hx : IsInfinitesimal ψ x)
+    (hx_coords : tangentCoords zg x = L ∘ c) :
+    (Over.map s).map (specOver.map (sqZeroPairAlgHom (B := B) L hL)) ≫ Y = x := by
+  let q : mk (map (ofHom (algebraMap B C)) ≫ s) ⟶
+      mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) :=
+    (Over.map s).map (specOver.map (sqZeroPairAlgHom (B := B) L hL))
+  refine (hz.existsUnique_tangentCoords_eq h_in hψ (tangentCoords zg x)
+      (IsEtaleChart.map_tangentCoords_eq_zero h_in hx)).unique
+    ⟨hY.precomp q rfl (ofHom (algebraMap B C) ≫ ψ) ?_, ?_⟩ ⟨hx, rfl⟩
+  · refine hom_ext (RingHom.ext fun _ ↦ ?_)
+    simp [sqZeroPairAlgHom, lift, Fintype.linearCombination_apply, Algebra.smul_def, hL]
+  · rw [IsEtaleChart.tangentCoords_comp (z := zg) h_in hY q rfl]
+    simp [hY_coords, hx_coords, sqZeroPairAlgHom, funext_iff]
+
+/-- Over an étale chart `(V, zg)` containing all zero sections, pulling back the universal pair
+`Y .inl`, `Y .inr` over `B ⊕ B^{2g}` expresses `tangentCoords zg (c • (y + y'))` as a `B`-linear
+form in `tangentCoords zg y` and `tangentCoords zg y'`. -/
+private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct
+    {Y : (Fin g → Fin g ⊕ Fin g) → (mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A)}
+    (hY : ∀ c, IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) (Y c))
+    (hY_coords : ∀ c, tangentCoords zg (Y c) = inr ∘ (Pi.single · 1) ∘ c)
+    (c : O) {φ : B ⟶ C} [hψ : IsSqZeroExt ψ] {y y' : mk (map φ ≫ s) ⟶ A}
+    (hy : IsInfinitesimal ψ y) (hy' : IsInfinitesimal ψ y') :
+    tangentCoords zg (c • (y + y')) = fun k ↦
+      φ ∘ (snd ∘ tangentCoords zg (c • (Y .inl + Y .inr))) k ⬝ᵥ
+        (tangentCoords zg y ⊕ᵥ tangentCoords zg y') := by
+  let L : Fin g ⊕ Fin g → C := tangentCoords zg y ⊕ᵥ tangentCoords zg y'
+  have hL (i : Fin g ⊕ Fin g) : ψ (L i) = 0 := by
+    cases i <;> simp [L, IsEtaleChart.map_tangentCoords_eq_zero h_in hy,
+      IsEtaleChart.map_tangentCoords_eq_zero h_in hy']
+  have h_univ : IsInfinitesimal (ofHom (fstHom B B _).toRingHom) (c • (Y .inl + Y .inr)) :=
+    IsInfinitesimal.smul (by rw [IsInfinitesimal, comp_add, hY, hY, add_zero]) c
+  algebraize [φ.hom]
+  let q : mk (map φ ≫ s) ⟶ mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) :=
+    (Over.map s).map (specOver.map (sqZeroPairAlgHom (B := B) L hL))
+  have h_inl : q ≫ Y .inl = y :=
+    hz.sqZeroPair_pullback_eq (fun {_ _} ↦ h_in) hL (hY .inl) (hY_coords .inl) hy rfl
+  have h_inr : q ≫ Y .inr = y' :=
+    hz.sqZeroPair_pullback_eq (fun {_ _} ↦ h_in) hL (hY .inr) (hY_coords .inr) hy' rfl
+  have h_fst : ∀ k : Fin g, (tangentCoords zg (c • Y .inl + c • Y .inr) k).fst = 0 := by
+    simpa using IsEtaleChart.map_tangentCoords_eq_zero h_in h_univ
+  -- `using!`: the two sides agree only after unfolding `Fintype.linearCombination`.
+  simpa [sqZeroPairAlgHom, h_inl, h_inr, lift, h_fst, funext_iff, comp_add] using!
+    IsEtaleChart.tangentCoords_comp (z := zg) h_in h_univ q rfl
+
+/-- An étale chart `(V, zg)` over `s : Spec B ⟶ S` containing all zero sections in which
+`tangentCoords zg (c • (y + y'))` is given by `B`-linear forms `b c` is a Lie chart with action
+matrices `toCols₁ ∘ b`. -/
+private lemma IsLieChart.of_tangentCoords_smul_add {b : O → Fin g → Fin g ⊕ Fin g → B}
+    (h_coords_smul_add : ∀ (c : O) {C C' : CommRingCat} {φ : B ⟶ C} {ψ : C ⟶ C'}
+      [IsSqZeroExt ψ] {y y' : mk (map φ ≫ s) ⟶ A}, IsInfinitesimal ψ y → IsInfinitesimal ψ y' →
+        tangentCoords zg (c • (y + y')) =
+          fun k ↦ φ ∘ b c k ⬝ᵥ (tangentCoords zg y ⊕ᵥ tangentCoords zg y'))
+    {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) :
+    IsLieChart A t V zg fun a : O ↦ (toCols₁ (b a)).map φ := by
+  refine IsLieChart.of_isEtaleChart hz ?_ ?_ ?_ <;> intro C₁ φ₁ t₁ ht₁
+  all_goals obtain rfl : map (φ ≫ φ₁) ≫ s = t₁ := by rw [map_comp_assoc, ht, ht₁]
+  · exact h_in
+  · intro D ψ _ y hy a
+    -- Take `y' = 0`: only the first `g` columns of `b a` remain.
+    -- `using!`: the sum matches `mulVec` of the first `g` columns only up to unfolding.
+    simpa [dotProduct] using! h_coords_smul_add a hy (comp_zero _)
+  · intro D ψ _ y x hy hx
+    -- The linear form for `c = 1` at `(y, x)` is the sum of those at `(y, 0)`, `(0, x)`.
+    have h_split : tangentCoords zg ((1 : O) • (y + x)) =
+        tangentCoords zg ((1 : O) • (y + 0)) + tangentCoords zg ((1 : O) • (0 + x)) := by
+      simp only [h_coords_smul_add 1 hy hx, h_coords_smul_add 1 hy (comp_zero _),
+        h_coords_smul_add 1 (comp_zero _) hx]
+      simp [funext_iff, dotProduct]
+    simpa using h_split
+
+end TangentAction
 
 /-- Coordinates at 0 exist. Let `A` be a commutative group scheme over `S` with an action of `O`,
 smooth of relative dimension `g`, and let `s : Spec B → S` with `B` local. Then there are an open
@@ -386,12 +458,24 @@ lemma exists_isLieChart {g : ℕ} (hd : SmoothOfRelativeDimension g A.hom) [IsLo
     ∃ (V : A.left.Opens) (z : Fin g → Γ(A.left, V)), ∃ m : O → Matrix (Fin g) (Fin g) B,
       ∀ {C : CommRingCat} {t : Spec C ⟶ S} {φ : B ⟶ C}, Spec.map φ ≫ s = t →
       IsLieChart A t V z fun a : O ↦ (m a).map φ := by
-  -- Pull back a Tau Ceti Lie chart over `s` along each `φ : B ⟶ C`.
-  let := grpObjOfAddObj A; let := isCommMonObjOfAddObj A; have := hd
-  obtain ⟨V, z, m, -, h_lie⟩ :=
-    TauCeti.GroupScheme.exists_isLieChart A (endRingHomOfModuleObj A) g s
-  exact ⟨V, z ∘ ULift.up, fun a ↦ (m a).submatrix ULift.up ULift.up,
-    fun ht ↦ ht ▸ isLieChart_of_tauCeti (h_lie.specMap_comp _)⟩
+  -- Work with the universal pair of infinitesimal points `Y .inl`, `Y .inr` over the square-zero
+  -- extension `B ⊕ B^{2g}`, whose coordinates are the `2g` basis vectors. Every pair of such points
+  -- is a pull-back of it, so the coordinates of `c • (y + y')` are linear forms over `B` in those
+  -- of `y` and `y'`.
+  obtain ⟨V, z, h_mem, hz⟩ := exists_isEtaleChart ((0 : mk s ⟶ A).left (closedPoint B)) hd
+  have h_in {C : CommRingCat} {φ : B ⟶ C} : LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V :=
+    (landsIn_iff_mem.mpr h_mem).comp _
+  -- `Y c` is the infinitesimal point whose `k`-th coordinate is the basis vector number `c k`.
+  have h_univ_point (c : Fin g → Fin g ⊕ Fin g) :
+      ∃ Y : mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A,
+        IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) Y ∧
+          tangentCoords z Y = inr ∘ (Pi.single · 1) ∘ c :=
+    (hz.existsUnique_tangentCoords_eq h_in isSqZeroExt_fstHom _ (by simp)).exists
+  choose Y hY hY_coords using h_univ_point
+  let b (c : O) : Fin g → Fin g ⊕ Fin g → B := snd ∘ tangentCoords z (c • (Y .inl + Y .inr))
+  exact ⟨V, z, toCols₁ ∘ b, fun ht ↦
+    IsLieChart.of_tangentCoords_smul_add hz (fun {_ _} ↦ h_in)
+      (fun c ↦ hz.tangentCoords_smul_add_eq_dotProduct (fun {_ _} ↦ h_in) hY hY_coords c) ht⟩
 
 /-- Let A → S be smooth of constant relative dimension, let t : Spec C → S factor through
 s : Spec B → S with B local, let the C-point y of A vanish modulo the square-zero ideal ker ψ,
