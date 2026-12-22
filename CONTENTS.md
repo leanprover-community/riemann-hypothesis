@@ -1230,7 +1230,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `Lib/Weil/Periods/Grading` (495): Graded hermitian spaces X ⊕ J_s, Bessel subgroups, the map T, and c_λ in a frame
 - `Lib/Weil/Periods/PointLattice` (286): The lattice of a finite point of a graded space
-- `Lib/Weil/Periods/GradedLattice` (220): Iwasawa decomposition for the flag of the grades
+- `Lib/Weil/Periods/GradedLattice` (116): Iwasawa decomposition for the flag of the grades
 - `Lib/Weil/Periods/LatticeBounds` (130): Finitely many orbits of lattices satisfy the bounds
 - `Lib/Weil/Periods/StringPowers` (186): The string of a graded space as the powers `𝔢 ^ i`
 - `Lib/Weil/Periods/BesselIntegral` (557): Integrals over the Bessel subgroup and the orbits surviving unipotent twists
