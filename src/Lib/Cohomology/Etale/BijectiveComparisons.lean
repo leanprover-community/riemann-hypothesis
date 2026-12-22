@@ -108,19 +108,18 @@ alternating sum of the maps that drop one witness. -/
 def boundary (m : ℕ) : freeAb.obj (witnessed R (m + 1)) ⟶ freeAb.obj (witnessed R m) :=
   ∑ j : Fin (m + 1), (-1) ^ j.val • freeAb.map (reindexWitness R j.succAbove)
 
+private lemma boundary_eq (k : ℕ) : boundary R k = Witnessed.boundary R k := by
+  rw [boundary, Witnessed.boundary_eq_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  apply congrArg (fun f ↦ (-1 : ℤ) ^ j.val • freeAb.map f)
+  ext A t
+  exact Subtype.ext (Prod.ext (Witnessed.reindex_app_fst R _ A t).symm
+    (funext fun i ↦ (Witnessed.reindex_app_snd R _ A t i).symm))
+
 /-- The boundary of a boundary is zero: dropping each witness gives the same face maps as in the
 augmented simplicial object of points with witnesses, so the alternating sums agree. -/
 lemma boundary_comp_boundary (m : ℕ) : boundary R (m + 1) ≫ boundary R m = 0 := by
-  have h_boundary (k : ℕ) : boundary R k = Witnessed.boundary R k := by
-    rw [boundary, Witnessed.boundary_eq_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have h_reindex : reindexWitness R j.succAbove = Witnessed.reindex R j.succAbove := by
-      ext A t
-      exact Subtype.ext (Prod.ext (Witnessed.reindex_app_fst R _ A t).symm
-        (funext fun i ↦ (Witnessed.reindex_app_snd R _ A t i).symm))
-    rw [h_reindex]
-    rfl
-  rw [h_boundary, h_boundary]
+  rw [boundary_eq, boundary_eq]
   exact Witnessed.boundary_comp_boundary R m
 
 /-- The map induced by the boundary, from the chains with `m + 1` witnesses modulo boundaries to
@@ -143,14 +142,6 @@ def noWitness : witnessed R 0 ≅ V :=
 
 variable {R}
 
-private lemma boundary_apply {A : C} (t : (witnessed R (m + 1)).obj A) :
-    (boundary R m).app A (of t) =
-      ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val • of ((reindexWitness R j.succAbove).app A t) := by
-  refine (sum_app_apply (A := A) (x := of t)
-    (g := fun j : Fin (m + 1) ↦
-      (-1) ^ j.val • freeAb.map (reindexWitness R j.succAbove))).trans ?_
-  exact Finset.sum_congr rfl fun _ _ ↦ rfl
-
 /-- A point of `V` that has a witness is a boundary, as a chain without witnesses. -/
 lemma proj_boundary_of_eq_zero {A : C} {t : (witnessed R 0).obj A}
     (h_wit : ∃ l : L.obj A, (t.val.fst, l) ∈ R.obj A) :
@@ -158,59 +149,36 @@ lemma proj_boundary_of_eq_zero {A : C} {t : (witnessed R 0).obj A}
   obtain ⟨l, hl⟩ := h_wit
   -- `t` is the boundary of the same point with the one witness `l`.
   let t' : (witnessed R 1).obj A := ⟨(t.val.fst, fun _ ↦ l), fun _ ↦ hl⟩
-  exact (eq_zero_iff _).2 ⟨of t', (boundary_apply t').trans
-    (congrArg of (Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _))))⟩
+  refine (eq_zero_iff _).2 ⟨of t', ?_⟩
+  rw [boundary, Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul]
+  exact congrArg of (show (reindexWitness R (0 : Fin 1).succAbove).app A t' = t from
+    Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _)))
 
-/-- For a category `C`, functors `V`, `L : C ⥤ Type _`, a subfunctor `R` of `V ⊗ L`, a natural
-number `m`, and an object `A : C`, the component at `A` of the induced boundary map
-`boundaryFromCoker R m` from `Cₘ₊₁ / ∂Cₘ₊₂` to `Cₘ` is injective, where `Cₖ` denotes the chains on
-points with `k` witnesses. -/
+open CategoryTheory.Limits in
+/-- The objectwise quotient embeds into the chains by the same boundary as the categorical
+cokernel in Tau Ceti. -/
 private lemma injective_boundaryFromCoker_app (A : C) :
     Function.Injective ((boundaryFromCoker R m).app A) := by
-  -- Let `c` put a chosen witness (if there is one) in front of the others. It is a contraction,
-  -- `c ∂ t + ∂ c t = t`, so `c` induces a left inverse of `boundaryFromCoker`.
-  let prepend (m : ℕ) (t : (witnessed R m).obj A) (h : ∃ l, (t.val.1, l) ∈ R.obj A) :
-      (witnessed R (m + 1)).obj A :=
-    ⟨(t.val.1, cons h.choose t.val.2), cases h.choose_spec t.property⟩
-  let c m := lift fun t : (witnessed R m).obj A ↦
-    ∑ᶠ h : ∃ l, (t.val.1, l) ∈ R.obj A, of (prepend m t h)
-  have hc (m : ℕ) (t : (witnessed R m).obj A) (h : ∃ l, (t.val.1, l) ∈ R.obj A) :
-      c m (of t) = of (prepend m t h) := by
-    simp only [c, FreeAddCommGroup.lift_apply_of]
-    exact finsum_eq_single _ h fun g hne ↦ (hne (Subsingleton.elim g h)).elim
-  let d₁ : FreeAddCommGroup ((witnessed R (m + 2)).obj A) →+
-      FreeAddCommGroup ((witnessed R (m + 1)).obj A) := ((boundary R (m + 1)).app A).hom
-  let d₀ : FreeAddCommGroup ((witnessed R (m + 1)).obj A) →+
-      FreeAddCommGroup ((witnessed R m).obj A) := ((boundary R m).app A).hom
-  have h_contr (t : (witnessed R (m + 1)).obj A) :
-      d₁ (-c (m + 1) (of t)) = c m (d₀ (of t)) - of t := by
-    have h_wit : ∃ l, (t.val.1, l) ∈ R.obj A := ⟨_, t.property 0⟩
-    have h_zero :
-        (reindexWitness R (0 : Fin (m + 2)).succAbove).app A (prepend (m + 1) t h_wit) = t :=
-      Subtype.ext (Prod.ext rfl (Fin.cons_comp_succ h_wit.choose t.val.2))
-    have h_succ (j : Fin (m + 1)) :
-        (reindexWitness R j.succ.succAbove).app A (prepend (m + 1) t h_wit) =
-          prepend m ((reindexWitness R j.succAbove).app A t) h_wit :=
-      Subtype.ext (Prod.ext rfl (Fin.cons_comp_succ_succAbove h_wit.choose t.val.2 j))
-    have h_c (j : Fin (m + 1)) :
-        c m (of ((reindexWitness R j.succAbove).app A t)) =
-          of (prepend m ((reindexWitness R j.succAbove).app A t) h_wit) :=
-      hc m _ h_wit
-    have h_bd0 : d₀ (of t) =
-        ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val • of ((reindexWitness R j.succAbove).app A t) :=
-      boundary_apply t
-    have h_bd1 : d₁ (of (prepend (m + 1) t h_wit)) =
-        ∑ j : Fin (m + 2), (-1 : ℤ) ^ j.val •
-          of ((reindexWitness R j.succAbove).app A (prepend (m + 1) t h_wit)) :=
-      boundary_apply (prepend (m + 1) t h_wit)
-    rw [hc (m + 1) t h_wit, map_neg, h_bd1, h_bd0, map_sum]
-    rw [Fin.sum_univ_succ]
-    simp only [map_zsmul, h_c, h_zero, h_succ, Fin.val_zero, pow_zero, one_smul, Fin.val_succ,
-      pow_succ, mul_neg_one, neg_zsmul, Finset.sum_neg_distrib]
-    abel
-  have h_inv : (mk' d₁.range).comp ((c m).comp d₀) = mk' d₁.range :=
-    lift_ext _ _ fun t ↦ eq_iff_sub_mem.2 ⟨_, h_contr t⟩
-  exact Function.HasLeftInverse.injective ⟨fun x ↦ ⟦c m x⟧, Quot.ind (DFunLike.congr_fun h_inv)⟩
+  let d := Witnessed.boundary R (m + 1)
+  have hπ : d ≫ π (boundary R (m + 1)) = 0 := by
+    rw [show d = boundary R (m + 1) from (boundary_eq R _).symm]
+    ext A x
+    exact (eq_zero_iff _).2 ⟨x, rfl⟩
+  let e := abCoker.desc (α := boundary R (m + 1)) (cokernel.π d)
+    (by rw [boundary_eq]; exact cokernel.condition d)
+  have hproj : π (boundary R (m + 1)) ≫ e = cokernel.π d := rfl
+  have he : Mono e := by
+    refine mono_of_mono_fac (show e ≫ cokernel.desc d _ hπ = 𝟙 _ from ?_)
+    apply (cancel_epi (π (boundary R (m + 1)))).mp
+    rw [← Category.assoc, hproj, Category.comp_id]
+    exact cokernel.π_desc d _ hπ
+  have hfac : e ≫ Witnessed.boundaryFromCoker R m = boundaryFromCoker R m := by
+    apply (cancel_epi (π (boundary R (m + 1)))).mp
+    rw [← Category.assoc, hproj]
+    exact (Witnessed.cokernel_π_boundaryFromCoker R m).trans (boundary_eq R m).symm
+  have : Mono (Witnessed.boundaryFromCoker R m) := Witnessed.mono_boundaryFromCoker m
+  have : Mono (boundaryFromCoker R m) := hfac ▸ mono_comp e (Witnessed.boundaryFromCoker R m)
+  exact (AddCommGrpCat.mono_iff_injective _).mp inferInstance
 
 /-- With `Cₘ` the chains on points with `m` witnesses, the sequence
 `0 → Cₘ₊₁/∂Cₘ₊₂ → Cₘ → Cₘ/∂Cₘ₊₁ → 0` is short exact. -/
