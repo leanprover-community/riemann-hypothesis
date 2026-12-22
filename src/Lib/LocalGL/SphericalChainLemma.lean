@@ -4,7 +4,7 @@ import Mathlib.Algebra.AffineMonoid.UniqueSums
 public import Lib.GaloisRep.Main.Defs
 public import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
-import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.RootChain.Orthogonality
+import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.RootChain.Basic
 
 /-!
 # Chains of roots of the Hecke polynomial of a spherical vector
@@ -52,9 +52,35 @@ P(dX) equals (X − 1)(X − q)⋯(X − q^{t−1}) times a divisor of the polyn
 def New.Patching.HasRootChain (P e : ℂ[X]) (q d : ℂ) (t : ℕ) : Prop :=
   ∃ S : ℂ[X], P.comp (C d * X) = (∏ i ∈ range t, (X - C (q ^ i))) * S ∧ S ∣ e
 
+/-- If `P` satisfies `HasRootChain P R q d⁻¹ (k + 1)` with `d ≠ 0`, then `q ^ k / d` is a root of
+`P`, and there are polynomials `G` and `F` such that `P = (∏ i ∈ range k, (d X - q ^ i)) * G` and
+`((X - q ^ k) * R)(d X) = F * G`. -/
+private lemma New.Patching.HasRootChain.exists_factor_and_isRoot {P R : ℂ[X]} {q d : ℂ} {k : ℕ}
+    (hd : d ≠ 0) (hR : HasRootChain P R q d⁻¹ (k + 1)) :
+    ∃ G F : ℂ[X], P.IsRoot (q ^ k / d) ∧ P = (∏ i ∈ range k, (C d * X - C (q ^ i))) * G ∧
+      ((X - C (q ^ k)) * R).comp (C d * X) = F * G := by
+  obtain ⟨S, hS, F, rfl⟩ := hR
+  have hP : P = (∏ i ∈ range (k + 1), (C d * X - C (q ^ i))) * S.comp (C d * X) :=
+    Polynomial.funext fun a ↦ by simpa [hd, eval_prod] using congrArg (eval (d * a)) hS
+  refine ⟨(C d * X - C (q ^ k)) * S.comp (C d * X), F.comp (C d * X), ?_, ?_, ?_⟩
+  · simp [hP, prod_range_succ, field]
+  · rw [hP, prod_range_succ, mul_assoc]
+  · simp
+    ring
+
 variable {E : Type _} [Field E] [NumberField E] {w : FinPlace E} {N : ℕ}
   {ρ : Rep ℂ (GL (Fin N) (LocField w))}
   {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ} {x : ρ} {P : ℂ[X]} {t : ℕ → ℂ}
+
+/-- If `U'` is adjoint to `U` on a set `S` that `U` keeps, then on `S` the conjugate of `G`,
+evaluated at `U'`, is adjoint to `G (U)`. -/
+lemma New.Patching.adjoint_aeval_map_starRingEnd {U U' : End ℂ ρ} (S : Set ρ)
+    (adj : ∀ y ∈ S, U y ∈ S ∧ ∀ a : ρ, B (U' a) y = B a (U y)) (G : ℂ[X]) (a : ρ) :
+    ∀ y ∈ S, B (aeval U' (G.map (starRingEnd ℂ)) a) y = B a (aeval U G y) := by
+  induction G using recOnHorner generalizing a with
+  | M0 => simp
+  | MC G c _ _ ih => simp_all
+  | MX G _ ih => simp_all [mul_comm]
 
 /-- If `m + i = N`, translating the top partial Hecke sum by the diagonal with `m` entries
 `1` and `i` entries `ϖ⁻¹` recovers the spherical vector `x`. -/
@@ -278,11 +304,12 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
   have hP : P = TauCeti.glnHeckePolynomial (n + 1) ((w.q : ℝ) : ℂ) (fun j ↦ t j) := by
     rw [hP_eq, heckePoly_eq_glnHeckePolynomial, Complex.ofReal_natCast]
   have hq : 1 < (w.q : ℝ) := mod_cast w.one_lt_q
-  rw [hP]
-  refine ⟨fun c hc hqc ↦ Module.End.div_sq_le_norm_sq_of_isRoot_glnHeckePolynomial
-    (t := fun j ↦ t j) (u ϖ) (u ϖ⁻¹) (fun j : Fin (n + 1) ↦ T j) hB.pos (adj ϖ) hq hx_ne ht_zero
-    t_last rec_U rec_U' U'_x U_last hc (by rwa [Complex.ofReal_natCast]), ?_⟩
-  rintro d _ k R hR y hy
+  refine ⟨fun c hc hqc ↦ ?_, ?_⟩
+  · rw [hP] at hc hqc
+    exact Module.End.div_sq_le_norm_sq_of_isRoot_glnHeckePolynomial
+      (t := fun j ↦ t j) (u ϖ) (u ϖ⁻¹) (fun j : Fin (n + 1) ↦ T j) hB.pos (adj ϖ) hq hx_ne
+      ht_zero t_last rec_U rec_U' U'_x U_last hc (by rwa [Complex.ofReal_natCast])
+  rintro d hd k R hR y hy
   -- On `proIwahori`-fixed vectors the Hecke operator `H` is `U`, so its adjoint is `U'`.
   set H : End ℂ ρ := heckeCoset ρ.ρ proIwahori (diagGL (mulSingle 0 ϖ))
   have hecke_adj (z : ρ) (hz : z ∈ levelSpace ρ.ρ proIwahori) :
@@ -291,16 +318,17 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
       simp [H, u, (heckeCoset_mulSingle_zero_eq hϖ hz).right, hz]
     rw [hecke_z]
     exact ⟨by simp [u], fun a ↦ adj ϖ a z⟩
-  -- Root-chain orthogonality pairs `x = T 0` to zero against the shifted polynomial in `H`.
-  have hchain : (TauCeti.glnHeckePolynomial (n + 1) ((w.q : ℝ) : ℂ) (fun j ↦ t j)).HasRootChain
-      R ((w.q : ℝ) : ℂ) d⁻¹ (k + 1) := by
-    rw [Polynomial.hasRootChain_iff, Complex.ofReal_natCast]
-    rw [Complex.ofReal_natCast] at hR
-    exact hR
-  have h_orth := Module.End.apply_aeval_comp_eq_zero_of_hasRootChain (t := fun j ↦ t j)
-    (u ϖ) (u ϖ⁻¹) H (fun j : Fin (n + 1) ↦ T j) hB.pos (adj ϖ) hecke_adj hq ht_zero t_last rec_U
-    rec_U' U'_x U_last hchain hy
-  rwa [Fin.val_zero, T_zero, Complex.ofReal_natCast] at h_orth
+  -- The cofactor of the first `k` roots, conjugated and evaluated at `U'`, kills `x`.
+  obtain ⟨G, F, h_root, h_factor, factor⟩ := hR.exists_factor_and_isRoot hd
+  have killed : aeval (u ϖ⁻¹) (G.map (starRingEnd ℂ)) x = 0 := by
+    rw [hP] at h_root h_factor
+    rw [← T_zero]
+    exact Module.End.aeval_map_starRingEnd_apply_eq_zero_of_isRoot_glnHeckePolynomial
+      (t := fun j ↦ t j) (u ϖ) (u ϖ⁻¹) (fun j : Fin (n + 1) ↦ T j) hB.pos
+      (adj ϖ) hq ht_zero t_last rec_U rec_U' U'_x U_last hd k G
+      (by simpa using h_root) (by simpa using h_factor)
+  rw [factor, ← adjoint_aeval_map_starRingEnd _ hecke_adj _ x y hy]
+  simp [killed]
 
 namespace New.Patching
 
