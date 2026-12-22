@@ -235,8 +235,8 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
   have h_weight (i : ℕ) (hi : i ∈ range (rankAt n τ)) :
       diagramWeight (rankAt n') κ (τ, i) =
         schurDetExp n n' κ τ + ∑ h ∈ Ioo i (rankAt n τ), κ τ h := by
-    rw [diagramWeight_eq_of_fitsRanks hF, Finsupp.add_apply, diagramWeight_apply]
-    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, ite_and, mem_range.mp hi, add_comm]
+    rw [diagramWeight_eq_of_fitsRanks hF, add_apply, diagramWeight_apply]
+    simp [sum_apply, Finsupp.single_apply, ite_and, mem_range.mp hi, add_comm]
   rw [prod_congr rfl fun i hi ↦ congrArg (fun m ↦ ρ τ i ^ m) (h_weight i hi)]
   simp only [pow_add, prod_mul_distrib, prod_pow]
   congr 1
@@ -258,7 +258,7 @@ private lemma dotProduct_weylGram_schur_conj
       star ξ ⬝ᵥ (weylGramOver * schur κ fun τ ↦ U τ * (g τ * star (U τ))) *ᵥ ξ := by
   -- By `schur_conjTranspose_weylGram_schur`, conjugation by `schur κ U` passes inside `schur κ`.
   subst hη
-  simp [star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
+  simp [Matrix.star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
     ← star_eq_conjTranspose (star _)]
 
 /-- Let `Φ` be a finite type, `n` and `n'` families of finite index types, and `κ` a weight with
@@ -300,7 +300,7 @@ private lemma weylNormSq_schur_le_of_unitary_diag
     _ = c * star η ⬝ᵥ (weylGramOver * schur κ D) *ᵥ η := by
       rw [dotProduct_weylGram_schur_conj (κ := κ)
         (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) D (η := η) rfl, ← h_det]
-      simp [D, h_spec, coe_weylNormSq, star_mulVec_dotProduct,
+      simp [D, h_spec, coe_weylNormSq, Matrix.star_mulVec_dotProduct,
         schur_conjTranspose_weylGram_schur hF, smul_mulVec]
     _ ≤ c * (N * weylNormSq ξ) := by
       rw [← h_norm]

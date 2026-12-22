@@ -1,6 +1,6 @@
 module
 
-import TauCeti.NumberTheory.Padics.Basic
+import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
 public import Lib.CM.FormalGroup.PrimeNotation
@@ -113,18 +113,35 @@ lemma norm_piPrime_le_norm_sqrt_neg : ‖ιₚ (piPrime d p)‖ ≤ ‖ιₚ (.I
     rw [(pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h_sq]
     exact (norm_piPrime_lt_one d).le
 
+/-- Let `d ≡ 7` modulo `8` and `p` be primes. Then `|π_p| ≤ |n|` in `ℂ_[p]` for `0 < n < q_p`. -/
+lemma norm_piPrime_le_norm_natCast {n : ℕ} (hn_ne : n ≠ 0) (hn : n < primeNorm d p) :
+    ‖ιₚ (piPrime d p)‖ ≤ ‖(n : ℂ_[p])‖ := by
+  have hp : p.Prime := Fact.out
+  by_cases h_inert : chiK d p = -1
+  · have hd : p ≠ d := ne_of_chiK_eq_neg_one h_inert
+    have hn_lt : n < p ^ 2 := by rwa [primeNorm, ite_eq_left h_inert] at hn
+    have h_val : padicValNat p n ≤ 1 := Nat.padicValNat_def ▸
+      Nat.le_of_lt_succ ((multiplicity_le_nat_log n).trans_lt (Nat.log_lt_of_lt_pow hn_ne hn_lt))
+    rw [piPrime, ite_eq_right hd, map_natCast, norm_p_eq_inv,
+      norm_natCast_eq_inv_pow_padicValNat hn_ne]
+    exact (pow_one _).symm.trans_le (pow_le_pow_of_le_one (by positivity) p.cast_inv_le_one h_val)
+  · have hn_lt : n < p := by rwa [primeNorm, ite_eq_right h_inert] at hn
+    rw [(Nat.coprime_of_lt_prime hn_ne hn_lt hp).norm_natCast_eq_one]
+    exact (norm_piPrime_lt_one d).le
+
 /-- Let `d ≡ 7` modulo `8` and `p` be primes. Then `|π_p| ≤ |(k + 2) (k + 1)|` in `ℂ_[p]` for
 `k + 2 < q_p`, as one of the two factors is prime to `p`. -/
 lemma norm_piPrime_le_norm_mul_succ {k : ℕ} (hk : k + 2 < primeNorm d p) :
     ‖ιₚ (piPrime d p)‖ ≤ ‖((k + 2 : ℕ) : ℂ_[p]) * (k + 1 : ℕ)‖ := by
-  by_cases h : chiK d p = -1
-  · rw [piPrime, ite_eq_right (ne_of_chiK_eq_neg_one h), map_natCast, mul_comm, ← Nat.cast_mul]
-    rw [primeNorm, ite_eq_left h] at hk
-    exact TauCeti.norm_natCast_p_le_norm_natCast_mul_succ_of_lt_sq k.succ_pos hk
-  · rw [primeNorm, ite_eq_right h] at hk
-    rw [norm_mul, (Nat.coprime_of_lt_prime (by omega) hk Fact.out).norm_natCast_eq_one,
-      (Nat.coprime_of_lt_prime (by omega) (by omega) Fact.out).norm_natCast_eq_one, mul_one]
-    exact (norm_piPrime_lt_one d).le
+  have hp : p.Prime := Fact.out
+  rw [norm_mul]
+  by_cases h_dvd : p ∣ k + 1
+  · have h_coprime : p.Coprime (k + 2) := hp.coprime_iff_not_dvd.2
+      fun h_dvd_succ ↦ hp.not_dvd_one ((Nat.dvd_add_right h_dvd).1 h_dvd_succ)
+    rw [h_coprime.norm_natCast_eq_one, one_mul]
+    exact norm_piPrime_le_norm_natCast k.succ_ne_zero (by omega)
+  · rw [(hp.coprime_iff_not_dvd.2 h_dvd).norm_natCast_eq_one, mul_one]
+    exact norm_piPrime_le_norm_natCast (k + 1).succ_ne_zero hk
 
 namespace CMLattice
 variable (C : CMLattice d)
@@ -210,10 +227,13 @@ private lemma exists_frobenius_congruences (hp : chiK d p ≠ 1) :
     C.constantCoeff_negLogTheta C.coeff_one_negLogTheta
     (fun _ _ hn ↦ C.norm_piPrime_mul_coeff_negLogTheta_le_one hn) C.norm_a₁_le_one
     C.constantCoeff_taylorVia_translatedX hy.constantCoeff_eq_zero
-    (by rw [hy.coeff_one, norm_one]) (fun _ hn ↦ C.norm_coeff_le_one_of_lt hy.generator_mem hn)
+    (by rw [hy.coeff_one, norm_one])
+    (fun _ hn ↦ C.norm_coeff_le_one_of_lt hy.generator_mem hn)
     (C.taylorVia_curve_eq ιₚ) h_deg (by rwa [← Nat.cast_smul_eq_nsmul ℂ_[p]])
-  rcases mem_range_seriesToCp.2 hH, mem_range_seriesToCp.2 hH' with ⟨⟨H₀, rfl⟩, ⟨H'₀, rfl⟩⟩
-  exact ⟨_, C.mem_integralSeriesRing.2 ⟨H₀, rfl⟩, _, C.mem_integralSeriesRing.2 ⟨H'₀, rfl⟩,
+  rcases mem_range_seriesToCp.2 hH, mem_range_seriesToCp.2 hH' with
+    ⟨⟨H₀, rfl⟩, ⟨H'₀, rfl⟩⟩
+  exact ⟨_, C.mem_integralSeriesRing.2 ⟨H₀, rfl⟩,
+    _, C.mem_integralSeriesRing.2 ⟨H'₀, rfl⟩,
     by rw [h_theta, ← h_exp, expSubst, Nat.cast_smul_eq_nsmul, h_mul],
     by rw [Nat.cast_smul_eq_nsmul, h_log]⟩
 
