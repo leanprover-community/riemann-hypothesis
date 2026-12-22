@@ -3,10 +3,12 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RealDerivative
 import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.Different.Monogenic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Derivative
 public import New.Reduction.Data.FieldsAndPlaces
 import Lib.ClassField.Places.ProfiniteGalois
 import Lib.ClassField.Places.ValuationSubrings
@@ -128,11 +130,6 @@ lemma coe_sqrtNegDInE :
 lemma star_sqrtNegDInE : star (P.sqrtNegDInE s) = -P.sqrtNegDInE s :=
   ext (by simp [← map_star_CM])
 
-/-- The conjugate of `ζ ^ c` is its inverse in `𝓞 E`, for the root of unity `ζ = zetaInt`. -/
-lemma star_zetaInt_pow_mul_zetaInt_pow_eq_one (c : ℕ) :
-    star (P.zetaInt s) ^ c * P.zetaInt s ^ c = 1 :=
-  ext (by simp [isPrimitiveRoot_zeta.ne_zero, ne])
-
 /-- The square of `√-d` in `𝓞 E` is `-d`. -/
 lemma sqrtNegDInE_sq : P.sqrtNegDInE s ^ 2 = -P.d := by
   rw [sqrtNegDInE, ← map_pow, sqrtNegDInt_sq, map_neg, map_natCast]
@@ -181,10 +178,8 @@ lemma natCast_eq_eval_derivative_mul {R : Type*} [CommRing R] {N : ℕ} {ζ : R}
 /-- The derivative of the cyclotomic polynomial of level `q₁`, evaluated at a primitive `q₁`-th
 root of unity `z ∈ 𝓞 E`, divides `q₁` in `𝓞 E`. -/
 lemma eval_derivative_cyclotomic_dvd_q₁ (hz : IsPrimitiveRoot z (P.q₁ s)) :
-    (cyclotomic (P.q₁ s) (𝓞 (P.E s))).derivative.eval z ∣ P.q₁ s := by
-  obtain ⟨Q, hQ⟩ := cyclotomic.dvd_X_pow_sub_one (P.q₁ s) (𝓞 (P.E s))
-  exact ⟨Q.eval z * z, natCast_eq_eval_derivative_mul (ne _) hz.pow_eq_one
-    (hz.isRoot_cyclotomic one_le) hQ⟩
+    (cyclotomic (P.q₁ s) (𝓞 (P.E s))).derivative.eval z ∣ P.q₁ s :=
+  (hz.isRoot_cyclotomic one_le).eval_derivative_cyclotomic_dvd
 
 /-- Let `z ∈ 𝓞 E` be a primitive `q₁`-th root of unity. The value at `z` of the derivative of the
 cyclotomic polynomial of level `q₁` generates the different of `E/K`, and `𝓞 E = 𝓞 K[z]`. -/
@@ -258,52 +253,32 @@ lemma conductor_mem_differentIdeal :
 
 /-! ### The imaginary generator -/
 
-/-- The generator `relDifferentGen` of the different of `E/K` is the product of `ζ - a`, where
-`ζ = zetaInt` is the chosen primitive `q₁`-th root of unity in `𝓞 E` and `a` runs over the other
-primitive `q₁`-th roots of unity. -/
-lemma relDifferentGen_eq_prod_sub [DecidableEq (𝓞 (P.E s))] :
-    P.relDifferentGen s =
-      ∏ a ∈ (primitiveRoots (P.q₁ s) (𝓞 (P.E s))).erase (P.zetaInt s), (P.zetaInt s - a) := by
-  rw [relDifferentGen, cyclotomic_eq_prod_X_sub_primitiveRoots isPrimitiveRoot_zetaInt,
-    ← mul_prod_erase _ _ ((mem_primitiveRoots (pos _)).2 isPrimitiveRoot_zetaInt)]
-  simp [eval_prod]
-
-/-- Let `ζ = P.zetaInt s` be the chosen primitive `q₁`-th root of unity in `𝓞 E`, `E = K(ζ)`. For
-every primitive `q₁`-th root of unity `a` in `𝓞 E`, some `u` with `star u * u = 1` makes
-`u * (ζ - a)` fixed by complex conjugation `star`. -/
-lemma exists_unit_mul_zetaInt_sub_real {a : 𝓞 (P.E s)} (ha : IsPrimitiveRoot a (P.q₁ s)) :
-    ∃ u : 𝓞 (P.E s), star u * u = 1 ∧ star (u * (P.zetaInt s - a)) = u * (P.zetaInt s - a) := by
-  -- As `q₁` is even, `a = ζ ^ (2 * e + 1)`. With `i * i = -1`, take `u = i * star ζ ^ (e + 1)`:
-  -- then `u * (ζ - a) = i * (star ζ ^ e - ζ ^ e)` is a product of two imaginary elements.
-  obtain ⟨l, -, hl, rfl⟩ := isPrimitiveRoot_zetaInt.isPrimitiveRoot_iff.1 ha
-  obtain ⟨e, rfl⟩ : Odd l :=
-    (hl.of_dvd_right ((dvd_pow_self 2 s.succ_ne_zero).trans two_pow_dvd_q₁)).odd_of_right
-  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 (P.E s), i * i = -1 ∧ star i = -i :=
-    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
-  set ξ : 𝓞 (P.E s) := P.zetaInt s
-  have h_unit (n : ℕ) : star ξ ^ n * ξ ^ n = 1 := star_zetaInt_pow_mul_zetaInt_pow_eq_one n
-  have h_factor : star ξ ^ (e + 1) * (ξ - ξ ^ (2 * e + 1)) = star ξ ^ e - ξ ^ e := by
-    linear_combination star ξ ^ e * h_unit 1 - ξ ^ e * h_unit (e + 1)
-  refine ⟨i * star ξ ^ (e + 1), ?_, ?_⟩
-  · rw [star_mul', hi_star, star_pow, star_star]
-    linear_combination -(star ξ ^ (e + 1) * ξ ^ (e + 1)) * hi_sq + h_unit (e + 1)
-  · rw [mul_assoc, h_factor, star_mul', hi_star, star_sub, star_pow, star_pow, star_star]
-    ring
-
 /-- Some `c` in `𝓞 E` with `star c * c = 1` makes `c * relDifferentGen` fixed by complex
 conjugation `star`; here `relDifferentGen` is the generator of the different of `E/K`. -/
 lemma exists_unit_mul_relDifferentGen_real :
     ∃ c : 𝓞 (P.E s), star c * c = 1 ∧ star (c * P.relDifferentGen s) = c * P.relDifferentGen s := by
-  classical
-  -- `relDifferentGen` is the product of the `ζ - a`; multiply the units that make each factor real.
-  set S : Finset (𝓞 (P.E s)) := (primitiveRoots (P.q₁ s) (𝓞 (P.E s))).erase (P.zetaInt s)
-  have h_factor : ∀ a ∈ S, ∃ u : 𝓞 (P.E s), star u * u = 1 ∧
-      star (u * (P.zetaInt s - a)) = u * (P.zetaInt s - a) := fun a ha ↦
-    exists_unit_mul_zetaInt_sub_real (isPrimitiveRoot_of_mem_primitiveRoots (mem_of_mem_erase ha))
-  choose! u hu hu_real using h_factor
-  refine ⟨∏ a ∈ S, u a, ?_, ?_⟩
-  · rw [star_prod, ← prod_mul_distrib, prod_eq_one hu]
-  · rw [relDifferentGen_eq_prod_sub, ← prod_mul_distrib, star_prod, prod_congr rfl hu_real]
+  have h4 : 4 ∣ P.q₁ s :=
+    dvd_trans (by decide : 4 ∣ 18480) (P.dvd_q₀.trans (P.q₀_dvd_q₁ s))
+  obtain ⟨c, hc_pow, hc_real⟩ :=
+    isPrimitiveRoot_zetaInt.exists_unit_mul_cyclotomic_derivative_real h4
+  have h_eval :
+      aeval (P.zetaInt s : P.E s) (cyclotomic (P.q₁ s) ℤ).derivative =
+        (P.relDifferentGen s : P.E s) := by
+    rw [relDifferentGen, ← eval_map_algebraMap, ← derivative_map, map_cyclotomic]
+    symm
+    simpa [← derivative_map] using
+      (eval_map_apply (f := algebraMap (𝓞 (P.E s)) (P.E s)) (x := P.zetaInt s)
+        (p := (cyclotomic (P.q₁ s) (𝓞 (P.E s))).derivative)).symm
+  refine ⟨c.val, ?_, ?_⟩
+  · apply RingOfIntegers.ext
+    have hc_fin : IsOfFinOrder (c.val : P.E s) :=
+      isOfFinOrder_iff_pow_eq_one.mpr ⟨P.q₁ s, Nat.pos_of_ne_zero (NeZero.ne _), by
+        simpa using congrArg (fun u : (𝓞 (P.E s))ˣ ↦ ((u : 𝓞 (P.E s)) : P.E s)) hc_pow⟩
+    obtain ⟨k, -, hk⟩ := P.exists_zeta_pow_eq hc_fin
+    simp [← hk, P.star_zeta, P.isPrimitiveRoot_zeta.ne_zero (NeZero.ne _)]
+  · apply RingOfIntegers.ext
+    rw [h_eval] at hc_real
+    exact hc_real
 
 /-- A chosen `c` in `𝓞 E` with `star c * c = 1` such that `c * relDifferentGen` is fixed by
 `star`; see `star_differentGenPhase_mul_self` and `star_differentGenPhase_mul_relDifferentGen`. -/

@@ -1,9 +1,8 @@
 module
 
-import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.Analysis.HeisenbergModel.Fock.GaussianGrowth
-import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.RingTheory.MvPolynomial.JetPairing.Rename
+import Mathlib.Algebra.Ring.IsFormallyReal
 public import Lib.Weil.CompactLift.ThetaKernelDefs
 public import Lib.Weil.DualPair.GaloisLaw
 public import New.UpperBound.Seesaw.AdmissibleCalculus
@@ -517,26 +516,6 @@ namespace New
 open Matrix Fintype Finset Real MvPolynomial MeasureTheory Space Fock NumberField InfinitePlace
   Seesaw
 
-/-- Let `κ τ h` count the columns of height `h` at the place `τ`. If `κ` fits the ranks `card n` and
-`card n'` (`New.FitsRanks`: no column has height strictly between them), then the row lengths
-`diagramWeight` of the diagram formed by the columns of height below `card n'`, summed over all
-places and the first `card n` rows, add up to the number of boxes of that diagram. -/
-lemma FitsRanks.sum_diagramWeight_eq_boxes {n n' Φ : Type} [Fintype n] [Fintype n']
-    [Fintype Φ] {κ : Φ → ℕ → ℕ}
-    (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ) :
-    ∑ x : Φ × Fin (Fintype.card n), diagramWeight (rankAt fun _ : Φ ↦ n') κ (x.1, x.2) =
-      boxes κ (Fintype.card n') := by
-  simp only [sum_prod_type, diagramWeight_apply]
-  refine sum_congr rfl fun τ _ ↦ ?_
-  -- Exchange the sums: a column of height `k` meets the rows `i < k`, and there are `k` of them
-  -- in `Fin (card n)` unless `κ τ k = 0`.
-  calc ∑ i : Fin (card n), ∑ k ∈ Ioo (i : ℕ) (card n'), κ τ k
-    _ = ∑ k ∈ range (card n'), ∑ _i ∈ {i : Fin (card n) | i < k}, κ τ k := sum_comm' (by grind)
-    _ = ∑ k ∈ range (card n'), k * κ τ k := by
-        refine sum_congr rfl fun k hk ↦ ?_
-        have h_height : k ≤ card n ∨ κ τ k = 0 := by grind [FitsRanks]
-        simpa [Fin.card_filter_val_lt] using h_height
-
 variable (P : Parameters) {s : ℕ} {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n']
   [DecidableEq n']
 
@@ -639,7 +618,6 @@ lemma norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 1)) [V.IsSt
   obtain ⟨t, b, Λ, hΛ⟩ := exists_isJetConjugation V σ
   let Q' : MvPolynomial (P.Φ s × n' × n) ℂ :=
     rename (Prod.map (placePerm s σ) id) (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))
-  -- Against the vacuum `realVac`, the integrand has growth rate `L / (2 L + 2) < 1 / 2`.
   have h_gap : 1 / 2 - (L : ℝ) / (2 * L + 2) = (2 * L + 2 : ℝ)⁻¹ := by field
   have h_bound := TauCeti.Fock.norm_integral_gaussian_smul_le_of_growth
     (ι := P.Φ s × n' × n) (f := fun y ↦ eval (t • star y) Q' * Λ F (realVec y))
@@ -799,6 +777,35 @@ lemma norm_jet_le_of_isVacuumCombination
 
 end Parameters
 
+/-- Let `L > 0`, `u` and `R` be real numbers, and let `(τ, i)` run over `Φ × I` for a finite type
+`Φ` and a finite set `I` of natural numbers. If the nonnegative numbers `ρ τ i` have sum at most
+`exp u * (2 L + 2) * R`, then for all exponents `l (τ, i) : ℕ` the square root of the monomial
+`∏ ρ ^ l` is at most `exp (w + L R)`, where `2 w = ∑ (l / L + log l! + l * u)`. -/
+lemma sqrt_prod_pow_le_exp {Φ : Type*} [Fintype Φ] (I : Finset ℕ) (ρ : Φ → ℕ → NNReal)
+    (l : Φ × ℕ → ℕ) {L u R : ℝ} (hL : 0 < L)
+    (h_sum : ∑ τ : Φ, ∑ i ∈ I, (ρ τ i : ℝ) ≤ exp u * (2 * L + 2) * R) :
+    √(∏ τ : Φ, ∏ i ∈ I, (ρ τ i : ℝ) ^ l (τ, i)) ≤
+      exp ((∑ τ : Φ, ∑ i ∈ I, (l (τ, i) / L + log (l (τ, i)).factorial + l (τ, i) * u)) / 2 +
+        L * R) := by
+  -- Bound `ρ ^ l` by `l! exp (l v + ρ exp (-v))` with `v = u + 1 / L`. The terms `ρ exp (-v)` add
+  -- up to at most `(2 L + 2) R / (1 / L + 1) = 2 L R`, as `exp (1 / L) ≥ 1 / L + 1`.
+  set S : ℝ := ∑ τ : Φ, ∑ i ∈ I, (ρ τ i : ℝ) with hS
+  have h_tail : S / exp (u + L⁻¹) ≤ 2 * (L * R) :=
+    calc _ ≤ exp u * (2 * L + 2) * R / (exp u * (L⁻¹ + 1)) := by
+          grw [exp_add, ← add_one_le_exp L⁻¹, h_sum]
+      _ = 2 * (L * R) := by field
+  set w : ℝ := ∑ τ : Φ, ∑ i ∈ I, (l (τ, i) / L + log (l (τ, i)).factorial + l (τ, i) * u) with hw
+  have h_prod : ∏ τ : Φ, ∏ i ∈ I, (ρ τ i : ℝ) ^ l (τ, i) ≤ exp (w + S / exp (u + L⁻¹)) :=
+    calc _ ≤ ∏ τ : Φ, ∏ i ∈ I,
+            exp (log (l (τ, i)).factorial + l (τ, i) * (u + L⁻¹) + ρ τ i / exp (u + L⁻¹)) := by
+          gcongr with τ _ i _
+          exact pow_le_exp_log_factorial_add _ _ _
+      _ = exp (w + S / exp (u + L⁻¹)) := by
+          simp only [hw, hS, ← exp_sum, sum_div, ← sum_add_distrib]
+          congr! 3
+          ring
+  grw [h_prod, h_tail, ← exp_half, add_div, mul_div_cancel_left₀ _ two_ne_zero]
+
 /-- The exponent `∑ (l / L + log l! + l * u) / 2` in the growth bound for Schur matrices. Here
 `κ τ h` counts the columns of height `h` at the place `τ`, and `l` runs over the lengths of the
 first `card n` rows, at all places, of the diagram formed by the columns of height below
@@ -842,15 +849,12 @@ lemma Parameters.hasConjugateGrowth_schurCoeffPoly {κ : P.Φ s → ℕ → ℕ}
   have h_map : σ ∘ (schur κ Z *ᵥ ξ) = schur κ (fun τ ↦ (Z τ).map σ) *ᵥ (σ ∘ ξ) := by
     rw [schur_map h_fits]
     exact funext ((σ : ℂ →+* ℂ).map_mulVec _ ξ)
-  have h_prod := (univ ×ˢ range (card n)).sqrt_prod_pow_le_exp_of_sum_le
-    (fun p ↦ (ρ p.1 p.2 : ℝ)) l (Nat.cast_pos.2 L.pos) (fun _ _ ↦ NNReal.coe_nonneg _)
-    (by rwa [sum_product])
-  rw [prod_product, sum_product] at h_prod
   calc ‖σ (eval z (schurCoeffPoly y ξ))‖
     _ ≤ √(weylNormSq (schur κ (fun τ ↦ (Z τ).map σ) *ᵥ (σ ∘ ξ))) := by
         grw [eval_schurCoeffPoly h_fits, hy, h_map]
     _ ≤ √(weylNormSq (σ ∘ ξ)) * exp (schurGrowthExponent n n' κ L u + L * R) := by
-        grw [h_op, sqrt_mul (by positivity), h_prod, mul_comm, schurGrowthExponent]
+        grw [h_op, sqrt_mul (by positivity),
+          sqrt_prod_pow_le_exp _ ρ l (Nat.cast_pos.2 L.pos) h_sum, mul_comm, schurGrowthExponent]
 
 /-- Size of Schur jets. Let `f = ∑ r x • (translate by x of the integral vacuum)` be a finite
 combination with `∑ ‖τ (r x)‖ ≤ B` for every automorphism `τ` of `ℂ`. It lies in the space `𝒮` of
