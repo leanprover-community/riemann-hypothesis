@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -521,23 +522,20 @@ lemma thetaSpace_two_eq_span_sigma :
       span ℂ {L.weierstrassPMulSq L.σ, L.σ ^ 2} :=
   thetaSpace_two_eq_span_pair sigma_mem_thetaSpace sigma_ne_zero sigma_apply_zero
 
-/-- For every v the function z ↦ σ(z + v)σ(z − v) is a theta function for twice the hermitian form
-of the lattice and the square of the multiplier of σ. -/
-lemma sigma_add_mul_sigma_sub_mem_thetaSpace (v : ℂ) :
-    (fun z : ℂ ↦ L.σ (z + v) * L.σ (z - v)) ∈
-      (2 • L.hermitianForm).thetaSpace (sigmaSign L ^ 2) := by
-  refine ⟨by fun_prop, fun l hl z ↦ ?_⟩
-  -- The factors of automorphy at `z + v` and `z - v` multiply to the square of the one at `z`.
-  have exponent : L.hermitianForm l (z + v) + L.hermitianForm l l / 2 +
-      (L.hermitianForm l (z - v) + L.hermitianForm l l / 2) =
-      (2 • L.hermitianForm) l z + (2 • L.hermitianForm) l l / 2 := by
-    simp only [map_add, map_sub, two_nsmul_hermitianForm_apply]
-    ring
-  change L.σ (z + l + v) * L.σ (z + l - v) = (sigmaSign L ^ 2) l *
-    exp ((2 • L.hermitianForm) l z + (2 • L.hermitianForm) l l / 2) * (L.σ (z + v) * L.σ (z - v))
-  simp only [Pi.pow_apply, add_right_comm z l v, add_sub_right_comm z l v,
-    sigma_add_of_mem_lattice hl, ← exponent, exp_add]
-  ring
+/-- `(L.hermitianForm, sigmaSign L)` agrees with Tau Ceti's `ZLattice.sigmaSignData L.lattice`. -/
+private lemma toAppellHumbertData_sigmaSign (L : PeriodPair) :
+    (isAppellHumbert_hermitianForm (L := L)).toAppellHumbertData =
+      ZLattice.sigmaSignData L.lattice := by
+  refine TauCeti.AppellHumbertData.ext
+    (by ext l; simp [IsAppellHumbert.toAppellHumbertData, ZLattice.form_sigmaSignData_apply,
+      PeriodPair.covolume_lattice, area, mul_comm])
+    (by ext l; simp [IsAppellHumbert.toAppellHumbertData, ZLattice.coe_sigmaSign, sigmaSign])
+
+/-- `L.σ` agrees with Tau Ceti's reduced sigma function `L.reducedSigma`. -/
+private lemma sigma_eq_reducedSigma (L : PeriodPair) : L.σ = L.reducedSigma := by
+  refine PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData ?_ deriv_sigma_zero
+  rw [← toAppellHumbertData_sigmaSign, IsAppellHumbert.mem_thetaSpace_toAppellHumbertData]
+  exact sigma_mem_thetaSpace
 
 /-- The addition formula of the sigma function: for `u` and `v` off the lattice,
 `σ (u + v) σ (u - v) = (℘ v - ℘ u) σ(u)² σ(v)²`.
@@ -546,21 +544,7 @@ Reference: [Olver et al., *NIST Digital Library of Mathematical Functions*
 (Equation 23.10.3)][dlmf]. -/
 lemma sigma_add_mul_sigma_sub {u v : ℂ} (hu : u ∉ L.lattice) (hv : v ∉ L.lattice) :
     L.σ (u + v) * L.σ (u - v) = (℘[L] v - ℘[L] u) * (L.σ u ^ 2 * L.σ v ^ 2) := by
-  -- As a function of `z`, the product `σ (z + v) σ (z - v)` has degree `2`, so it is a combination
-  -- `(a ℘ + b) σ²`; the values at `0` and `v` give `a` and `b`.
-  obtain ⟨a, b, hab⟩ :
-      ∃ a b : ℂ, a • L.weierstrassPMulSq L.σ + b • L.σ ^ 2 =
-        fun z : ℂ ↦ L.σ (z + v) * L.σ (z - v) :=
-    mem_span_pair.1 (thetaSpace_two_eq_span_sigma.le (sigma_add_mul_sigma_sub_mem_thetaSpace v))
-  have at_zero : a = -(L.σ v * L.σ v) := by
-    simpa [weierstrassPMulSq_of_mem (zero_mem L.lattice)] using congrFun hab 0
-  have at_v : a * (℘[L] v * L.σ v ^ 2) + b * L.σ v ^ 2 = 0 := by
-    simpa [weierstrassPMulSq_of_notMem hv] using congrFun hab v
-  have at_u : a * (℘[L] u * L.σ u ^ 2) + b * L.σ u ^ 2 = L.σ (u + v) * L.σ (u - v) := by
-    simpa [weierstrassPMulSq_of_notMem hu] using congrFun hab u
-  have b_eq : b = -a * ℘[L] v :=
-    mul_right_cancel₀ (pow_ne_zero 2 (mt sigma_eq_zero_iff.1 hv)) (by linear_combination at_v)
-  linear_combination -at_u + L.σ u ^ 2 * b_eq + L.σ u ^ 2 * (℘[L] u - ℘[L] v) * at_zero
+  rw [sigma_eq_reducedSigma, L.reducedSigma_add_mul_reducedSigma_sub hu hv, mul_assoc]
 
 end New
 
