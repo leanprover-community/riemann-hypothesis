@@ -1,20 +1,15 @@
 module
 
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.Matching
 import TauCeti.RingTheory.Hilbert90.UpperUnitriangular
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 import Lib.Adelic.Landherr
 import Lib.GaloisRep.BaseChange.StepMatchingPairs
 import Lib.GaloisRep.Hilbert90.TameActions
-import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.Eigenvalues
-import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Hilbert 90 for the pro-p Iwahori group and base change of Iwahori eigenforms
@@ -73,50 +68,6 @@ open Matrix WithZero Valued Polynomial GeneralLinearGroup DoubleCoset Finset Fun
 
 variable {F F' : Type*} {N : ℕ} [Field F] {σ : F →+* F} {p : ℕ}
 
-/-- Let `σ ^ p = 1`, and let the values `c i = ∏ l < p, σ ^ l (e i)` be distinct. If the polynomial
-`z` takes the value `e i` at `c i` for every `i`, then the characteristic polynomial
-`∏ i, (X - c i)` of `diagonal c` divides `N(z) - X`, where `N(z) = ∏ l < p, σ ^ l z` is the
-twisted norm (`New.twistedNorm`) of `z`. -/
-private lemma charpoly_diagonal_dvd_twistedNorm_sub_X (hσ : σ ^ p = 1) {c e : Fin N → F}
-    (hc_inj : Injective c) (hc : ∀ i : Fin N, c i = ∏ l ∈ range p, (σ ^ l) (e i)) {z : F[X]}
-    (hz : ∀ i : Fin N, z.eval (c i) = e i) :
-    (diagonal c).charpoly ∣ twistedNorm (Polynomial.map σ) p z - X := by
-  -- The roots `c i` are distinct, so it suffices that each is a root of `N(z) - X`. As `c i` is a
-  -- norm, it is fixed by `σ`, so `(σ ^ l z) (c i) = σ ^ l (z (c i)) = σ ^ l (e i)`.
-  rw [charpoly_diagonal]
-  refine Fintype.prod_dvd_of_coprime (pairwise_coprime_X_sub_C hc_inj) fun i ↦ ?_
-  have h_eval_map (l : ℕ) : (z.map (σ ^ l)).eval (c i) = (σ ^ l) (e i) := by
-    rw [← hz, ← eval_map_apply, σ.coe_pow, hc, (isFixedPt_prod_range_pow_apply hσ _).iterate]
-  have h_eval_norm : (twistedNorm (Polynomial.map σ) p z).eval (c i) = c i := by
-    rw [twistedNorm_map_eq_prod, eval_prod]
-    exact (prod_congr rfl fun l _ ↦ h_eval_map l).trans (hc i).symm
-  rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_X, h_eval_norm, sub_self]
-
-/-- Let `γ` have the characteristic polynomial of the diagonal matrix `diagonal c`, and let
-`k⁻¹ * γ * k = diagonal c'`, where `c' i = c l` holds only for `i = l`. Then for every polynomial
-`z` the matrix `z γ` is `k * diagonal (z ∘ c) * k⁻¹`. -/
-private lemma aeval_eq_conj_diagonal_eval {c c' : Fin N → F} {k γ : GL (Fin N) F}
-    (hγ : γ.val.charpoly = (diagonal c).charpoly) (h_conj : (k⁻¹ * γ * k).val = diagonal c')
-    (h_inj : ∀ i l : Fin N, c' i = c l → i = l) (z : F[X]) :
-    aeval γ.val z = k.val * diagonal (fun i : Fin N ↦ z.eval (c i)) * k⁻¹.val := by
-  -- Each `c' i` is a root of the characteristic polynomial of `γ`, so it is some `c l`, and then
-  -- `l = i`. So `k` intertwines `diagonal c` with `γ`, hence `z (diagonal c)` with `z γ`.
-  have h_charpoly : (diagonal c').charpoly = (diagonal c).charpoly := by
-    simp only [← h_conj, Units.val_mul, coe_units_inv, charpoly_units_conj', hγ]
-  have h_eq : c' = c := by
-    funext i
-    have h_root : (diagonal c).charpoly.eval (c' i) = 0 := by
-      simp [← h_charpoly, charpoly_diagonal, eval_prod, prod_eq_zero_iff, sub_eq_zero]
-    obtain ⟨l, hl⟩ : ∃ l : Fin N, c' i = c l := by
-      simpa [charpoly_diagonal, eval_prod, prod_eq_zero_iff, sub_eq_zero] using h_root
-    rw [hl, h_inj i l hl]
-  have h_semi : k.val * diagonalAlgHom F c = γ.val * k.val := by
-    simp [← h_eq, ← h_conj, ← mul_assoc]
-  have h_aeval_diag : aeval (diagonalAlgHom F c) z = diagonal fun i : Fin N ↦ z.eval (c i) := by
-    rw [aeval_algHom_apply, diagonalAlgHom_apply, aeval_pi_apply]
-    simp
-  rw [← h_aeval_diag, aeval_semiconj h_semi z, mul_assoc, Units.mul_inv, mul_one]
-
 variable [Valued F ℤᵐ⁰] [Field F'] [Valued F' ℤᵐ⁰] [CompactSpace 𝒪[F']]
 
 /-- Let `σ` be an endomorphism of `F` that keeps the valuation. Then `g ∈ GL N F` lies in the
@@ -125,13 +76,6 @@ does. -/
 lemma map_mem_proIwahori_iff_of_isometry (hv : ∀ x : F, v (σ x) = v x) {g : GL (Fin N) F} :
     g.map σ ∈ proIwahori ↔ g ∈ proIwahori :=
   map_mem_proIwahori_iff_of_isEquiv (.of_eq (Valuation.ext hv : v.comap σ = v))
-
-lemma v_ringHom_pow_apply (hv : ∀ x : F, v (σ x) = v x) (i : ℕ) (x : F) :
-    v ((σ ^ i) x) = v x := by
-  rw [RingHom.coe_pow]
-  induction i with
-  | zero => rfl
-  | succ i ih => rw [iterate_succ_apply', hv, ih]
 
 /-- Hilbert 90 for the pro-`p` Iwahori subgroup `New.proIwahori` of `GL N F`. Let `σ` be an
 endomorphism of `F` that keeps the valuation, with `σ ^ p = 1`, and let `c` be an integer of `F`
@@ -148,146 +92,6 @@ lemma exists_coboundary_proIwahori (hv : ∀ x : F, v (σ x) = v x) {c : F}
   rw [proIwahori_eq_map_iwahoriOne] at hs_mem ⊢
   exact TauCeti.exists_mul_map_eq_of_twistedNorm_eq_one_map_iwahoriOne hσA (c := ⟨c, hc_int⟩)
     hc_trace hs_mem (by rw [MonoidHom.twistedNorm_eq_list_prod_iterate]; exact hs_norm)
-
-/-- Let `σ` be an endomorphism of `F` that keeps the valuation, with `σ ^ p = 1` for some
-`p > 0`, and let `t` be diagonal with `v (t i)` strictly increasing. Let `K` be the pro-`p` Iwahori
-subgroup `New.proIwahori`. Every `δ` in the double coset `K t K` (`New.iwahoriDoubleCoset t`) is
-`σ`-conjugate to `t * d` for some `d` diagonal in `K`: `k⁻¹ * δ * σ k = t * d` with `k ∈ K`. The
-same `k` conjugates the twisted norm of `δ` (`New.twistedNorm`) to that of `t * d`. -/
-private lemma exists_twisted_conj_diag_and_twistedNorm_conj [CompactSpace 𝒪[F]]
-    (hv : ∀ x : F, v (σ x) = v x)
-    (hσ : σ ^ p = 1) (hp : 0 < p) {t : Fin N → Fˣ}
-    (ht_mono : StrictMono fun i : Fin N ↦ v (t i).val) {δ : GL (Fin N) F}
-    (hδ : δ ∈ iwahoriDoubleCoset t) :
-    ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
-      k⁻¹ * δ * k.map σ = diagGL (t * d) ∧
-      k⁻¹ * twistedNorm (.map σ) p δ * k = twistedNorm (.map σ) p (diagGL (t * d)) := by
-  -- As `σ ^ p = 1` with `p > 0`, `σ` acts on `GL N F` with period `p`, hence onto.
-  have h_iterate (i : ℕ) (k : GL (Fin N) F) : (map (n := Fin N) σ)^[i] k = k.map (σ ^ i) := by
-    induction i generalizing k with
-    | zero => rfl
-    | succ i ih =>
-      rw [Function.iterate_succ_apply', ih, pow_succ', RingHom.mul_def, GeneralLinearGroup.map_comp,
-        MonoidHom.comp_apply]
-  have h_period (k : GL (Fin N) F) : (map (n := Fin N) σ)^[p] k = k := by
-    simp [h_iterate, hσ, RingHom.one_def]
-  obtain ⟨k, hk, d, hd, h_conj⟩ := exists_inv_mul_mul_map_eq_diagGL_mul ht_mono σ hv
-    (fun k ↦ periodicPts_subset_range ⟨p, hp, h_period k⟩) hδ
-  refine ⟨k, hk, d, hd, h_conj, ?_⟩
-  -- A twisted conjugation by `k`, which is fixed by `σ ^ p`, conjugates twisted norms.
-  rw [← h_conj, twistedNorm_conj (GeneralLinearGroup.map σ) p (h_period k)]
-
-/-- A point `x` of the double coset `K' s K'` over `F'` (`New.iwahoriDoubleCoset s`) is sent by `ι`
-to a conjugate, by some `k ∈ New.proIwahori`, of the twisted norm (`New.twistedNorm`) of
-`diagGL (t * d)` with `diagGL d ∈ New.proIwahori`. This uses that `ι s` is the twisted norm of
-`diagGL t` (`hs_norm`) and that the `1`-units of `F'` are norms of `1`-units of `F` (`h_norms`). -/
-private lemma exists_conj_map_eq_twistedNorm_diagGL {ι : F' →+* F} (h_val : (v.comap ι).IsEquiv v)
-    (h_norms : ∀ x : F', v (ι x - 1) < 1 → ∃ y : Fˣ,
-      v (y.val - 1) < 1 ∧ ∏ i ∈ range p, (σ ^ i) y = ι x)
-    {t : Fin N → Fˣ} {s : Fin N → F'ˣ} (hs_mono : StrictMono fun i : Fin N ↦ v (s i).val)
-    (hs_norm : (diagGL s).map ι = twistedNorm (GeneralLinearGroup.map σ) p (diagGL t))
-    {x : GL (Fin N) F'} (hx : x ∈ iwahoriDoubleCoset s) :
-    ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
-      k⁻¹ * x.map ι * k = twistedNorm (.map σ) p (diagGL (t * d)) := by
-  -- With the trivial twist, `x` is conjugate to `diagGL (s * e)` with `e` diagonal in `K'`. The
-  -- entries of `ι e` are norms of units `d i`, and then `ι (s * e)` is the twisted norm of
-  -- `diagGL (t * d)`.
-  obtain ⟨k, hk, e, he_mem, h_conj⟩ :=
-    exists_inv_mul_mul_map_eq_diagGL_mul hs_mono (1 : F' →+* F') (by simp) surjective_id hx
-  have he_sub_one (i : Fin N) : v (ι (e i : F') - 1) < 1 := by
-    simpa using h_val.lt_one_iff_lt_one.mpr (diagGL_mem_proIwahori.mp he_mem i)
-  choose d hd hd_norm using fun i : Fin N ↦ h_norms (e i) (he_sub_one i)
-  refine ⟨k.map ι, (map_mem_proIwahori_iff_of_isEquiv h_val).mpr hk, d,
-    diagGL_mem_proIwahori.mpr hd, Units.ext ?_⟩
-  -- Apply `ι` to `k⁻¹ * x * k = diagGL (s * e)` and compare the diagonal entries.
-  rw [twistedNorm_diagGL]
-  simpa [Units.ext_iff, hs_norm, hd_norm, prod_mul_distrib, -RingHom.coe_pow] using
-    congrArg (GeneralLinearGroup.map ι) h_conj
-
-/-- Let `σ` be an endomorphism of `F` that keeps the valuation, let `p > 0`, let `t` be diagonal
-with `v (t i)` strictly increasing, and let `d`, `d'` be diagonal in the pro-`p` Iwahori subgroup
-`New.proIwahori`. If the norms `∏ l < p, σ ^ l (t i * d i)` and `∏ l < p, σ ^ l (t j * d' j)` agree,
-then `i = j`, since the valuation of the first is `v (t i) ^ p`. -/
-private lemma eq_of_prod_ringHom_pow_apply_eq (hv : ∀ x : F, v (σ x) = v x) (hp : 0 < p)
-    {t d d' : Fin N → Fˣ} (ht_mono : StrictMono fun i : Fin N ↦ v (t i).val)
-    (hd : diagGL d ∈ proIwahori) (hd' : diagGL d' ∈ proIwahori) (i j : Fin N)
-    (h_eq : ∏ l ∈ range p, (σ ^ l) ((t * d) i : F) = ∏ l ∈ range p, (σ ^ l) ((t * d') j : F)) :
-    i = j := by
-  have h_unit {e : Fin N → Fˣ} (he_mem : diagGL e ∈ proIwahori) (m : Fin N) : v (e m : F) = 1 := by
-    simpa using v_diag_eq_one_of_mem_proIwahori he_mem m
-  refine ht_mono.injective (show v (t i : F) = v (t j : F) from ?_)
-  simpa [hp.ne', h_unit hd, h_unit hd', v_ringHom_pow_apply hv, -RingHom.coe_pow] using
-    congrArg v h_eq
-
-omit [CompactSpace 𝒪[F']] in
-/-- Descent for clause (a) of `New.proIwahori_doubleCoset_match`. Let `σ` preserve `v` and let the
-`σ`-fixed elements of `F` lie in the range of `ι : F' →+* F`, with `v ∘ ι` equivalent to `v`. Let
-`ι (diagGL s)` be the twisted norm (`New.twistedNorm`, over `σ`, `p` factors) of `diagGL t`, and let
-`k, diagGL d ∈ New.proIwahori`, `a = k * diagGL (t * d₀) * k⁻¹` and
-`k⁻¹ * a * σ k = diagGL (t * d)`. If `k⁻¹ * ι x * k` is the twisted norm of `diagGL (t * d)`, then
-`x` lies in `I₁ diag(s) I₁` over `F'` (`New.iwahoriDoubleCoset s`). -/
-private lemma mem_iwahoriDoubleCoset_of_conj_map_eq_twistedNorm (hv : ∀ x : F, v (σ x) = v x)
-    {ι : F' →+* F} (h_range : ∀ x : F, σ x = x → x ∈ ι.range) (h_val : (v.comap ι).IsEquiv v)
-    {t : Fin N → Fˣ} {s : Fin N → F'ˣ}
-    (hs_norm : (diagGL s).map ι = twistedNorm (GeneralLinearGroup.map σ) p (diagGL t))
-    {k a : GL (Fin N) F} (hk : k ∈ proIwahori) {d₀ d : Fin N → Fˣ} (hd : diagGL d ∈ proIwahori)
-    (h_twist : k⁻¹ * a * k.map σ = diagGL (t * d)) (ha : k * diagGL (t * d₀) * k⁻¹ = a)
-    {x : GL (Fin N) F'} (hx : k⁻¹ * x.map ι * k = twistedNorm (.map σ) p (diagGL (t * d))) :
-    x ∈ iwahoriDoubleCoset s := by
-  -- Let `e` be the diagonal of `k`. As `σ` multiplies each column of `k` by a scalar,
-  -- `k * diagGL e⁻¹` is fixed by `σ`, so it is `ι g` for some `g` over `F'`. Then `x = g * s * r`,
-  -- where `ι r = diagGL e * N(diagGL d) * k⁻¹` lies in `proIwahori`, as the twisted norm
-  -- `N(t * d)` is `N(t) * N(d) = ι s * N(d)`.
-  have hk_map : k.map σ = k * ((diagGL (t * d₀))⁻¹ * diagGL (t * d)) := by
-    rw [← h_twist, ← ha]
-    group
-  have hσk (i j : Fin N) : σ (k i j) = k i j * (((t * d₀) j : F)⁻¹ * (t * d) j) := by
-    simpa [← map_inv, mul_assoc] using congrArg (fun g : GL (Fin N) F ↦ g i j) hk_map
-  have hk_diag (i : Fin N) : k i i ≠ 0 :=
-    v.ne_zero_iff.mp (by simp [v_diag_eq_one_of_mem_proIwahori hk i])
-  let e (i : Fin N) : Fˣ := .mk0 (k i i) (hk_diag i)
-  obtain ⟨-, -, hk_diag_one⟩ := mem_proIwahori.mp hk
-  have he_mem : diagGL e ∈ proIwahori := diagGL_mem_proIwahori.mpr hk_diag_one
-  have h_fixed : (k * diagGL e⁻¹).map σ = k * diagGL e⁻¹ := by
-    -- `map_inv` is left out: it would turn the diagonal of inverses into a matrix inverse.
-    simp [Units.ext_iff, ← ext_iff, -map_inv, hσk, e, mul_assoc]
-  obtain ⟨g, hg⟩ : ∃ g : GL (Fin N) F', g.map ι = k * diagGL e⁻¹ :=
-    exists_gl_map_eq_of_fixed ι.injective h_range h_fixed
-  have h_map_r : ((g * diagGL s)⁻¹ * x).map ι =
-      ((diagGL s).map ι)⁻¹ * (diagGL e * (k⁻¹ * x.map ι * k)) * k⁻¹ := by
-    simp only [map_mul, map_inv, hg]
-    group
-  -- The diagonal matrices `diagGL e`, `N(t)` and `N(d)` commute, and `N(t * d) = N(t) * N(d)`.
-  have h_diag_eq : diagGL e * twistedNorm (.map σ) p (diagGL (t * d)) =
-      (diagGL s).map ι * (diagGL e * twistedNorm (.map σ) p (diagGL d)) := by
-    simp only [hs_norm, Units.ext_iff, Units.val_mul, twistedNorm_diagGL]
-    simp [prod_mul_distrib, mul_left_comm]
-  have hr : ((g * diagGL s)⁻¹ * x).map ι = diagGL e * twistedNorm (.map σ) p (diagGL d) * k⁻¹ := by
-    rw [h_map_r, hx, h_diag_eq, inv_mul_cancel_left]
-  have hg_mem : g ∈ proIwahori := by
-    rw [← map_mem_proIwahori_iff_of_isEquiv h_val, hg, map_inv]
-    exact mul_mem hk (inv_mem he_mem)
-  have hr_mem : (g * diagGL s)⁻¹ * x ∈ proIwahori := by
-    rw [← map_mem_proIwahori_iff_of_isEquiv h_val, hr]
-    exact mul_mem (mul_mem he_mem (twistedNorm_mem (GeneralLinearGroup.map σ) p
-      (fun _ ↦ (map_mem_proIwahori_iff_of_isometry hv).mpr) hd)) (inv_mem hk)
-  exact mem_doubleCoset.mpr ⟨g, hg_mem, _, hr_mem, (mul_inv_cancel_left _ x).symm⟩
-
-/-- Let `σ` be an endomorphism of `F` that keeps the valuation, let `k`, `diagGL d₀` and `diagGL d`
-lie in the pro-`p` Iwahori subgroup `New.proIwahori`, and let `k⁻¹ * δ * σ k = diagGL (t * d)` and
-`a = k * diagGL (t * d₀) * k⁻¹`. Then `a⁻¹ * δ = k * diagGL (d₀⁻¹ * d) * (σ k)⁻¹` lies in
-`New.proIwahori`. -/
-private lemma inv_mul_mem_proIwahori_of_twisted_conj (hv : ∀ x : F, v (σ x) = v x)
-    {t d₀ d : Fin N → Fˣ} {k a δ : GL (Fin N) F} (hk : k ∈ proIwahori)
-    (hd₀ : diagGL d₀ ∈ proIwahori) (hd : diagGL d ∈ proIwahori)
-    (h_twist : k⁻¹ * δ * k.map σ = diagGL (t * d)) (ha : k * diagGL (t * d₀) * k⁻¹ = a) :
-    a⁻¹ * δ ∈ proIwahori := by
-  have h_quot : a⁻¹ * δ = k * ((diagGL d₀)⁻¹ * diagGL d) * (k.map σ)⁻¹ := by
-    rw [← ha, ← inv_mul_cancel_left (diagGL t) (diagGL d), ← map_mul, ← h_twist, map_mul]
-    group
-  rw [h_quot]
-  exact mul_mem (mul_mem hk (mul_mem (inv_mem hd₀) hd))
-    (inv_mem ((map_mem_proIwahori_iff_of_isometry hv).mpr hk))
 
 variable (σ p) in
 /-- The polynomial `z` over `F` matches the double cosets `K' s K'` over `F'` and `K t K` over `F`
@@ -313,8 +117,8 @@ structure IsIwahoriMatchingPolynomial (ι : F' →+* F) (s : Fin N → F'ˣ) (t 
 valuation, with `σ ^ p = 1` and `p > 0`. Let `ι : F' →+* F` be a map whose image holds the points
 fixed by `σ` (`h_range`), along which `v` restricts to a valuation equivalent to that of `F'`
 (`h_val`), and such that every `x` with `v (ι x - 1) < 1` has `ι x = ∏ i < p, σ ^ i y` for a unit
-`y` with `v (y - 1) < 1` (`h_norms`). Let `t` over `F` and `s` over `F'` have strictly increasing
-valuations, with `ι (diagGL s)` the twisted norm (`New.twistedNorm`) of `diagGL t`. Let `P` be the
+`y` with `v (y - 1) < 1` (`h_norms`). Let `t` over `F` have strictly increasing valuations
+and let `ι (diagGL s)` for `s` over `F'` be the twisted norm of `diagGL t`. Let `P` be the
 characteristic polynomial of `ι x` for `x` in `K' s K'`, or of the twisted norm of a point of
 `K t K` (`New.iwahoriDoubleCoset`, with `K`, `K'` the groups `New.proIwahori`). Then some polynomial
 `z` matches the two double cosets at `P` (`New.IsIwahoriMatchingPolynomial`): its twisted norm is
@@ -328,66 +132,29 @@ lemma proIwahori_doubleCoset_match [CompactSpace 𝒪[F]]
     (h_norms : ∀ x : F', v (ι x - 1) < 1 → ∃ y : Fˣ,
       v (y.val - 1) < 1 ∧ ∏ i ∈ range p, (σ ^ i) y = ι x)
     {t : Fin N → Fˣ} {s : Fin N → F'ˣ} (ht_mono : StrictMono fun i : Fin N ↦ v (t i).val)
-    (hs_mono : StrictMono fun i : Fin N ↦ v (s i).val)
     (hs_norm : (diagGL s).map ι = twistedNorm (GeneralLinearGroup.map σ) p (diagGL t)) (P : F[X])
     (hP : P ∈ (fun γ : GL (Fin N) F ↦ γ.val.charpoly) ''
       (GeneralLinearGroup.map ι '' iwahoriDoubleCoset s ∪
         twistedNorm (GeneralLinearGroup.map σ) p '' iwahoriDoubleCoset t)) :
     ∃ z : F[X], IsIwahoriMatchingPolynomial σ p ι s t P z := by
-  -- Points of `iwahoriDoubleCoset s` and norms from `iwahoriDoubleCoset t` are conjugate under
-  -- `proIwahori` to diagonal matrices `ν d`, the norms of `diagGL (t * d)` with
-  -- `diagGL d ∈ proIwahori`. The entries `ρ d i` of `ν d` are told apart by their valuations, so
-  -- `P` determines them, and `z` interpolates from the entries of `ν d₀` to those of `t * d₀`.
-  let ν (d : Fin N → Fˣ) : GL (Fin N) F := twistedNorm (.map σ) p (diagGL (t * d))
-  let ρ (d : Fin N → Fˣ) (i : Fin N) : F := ∏ l ∈ range p, (σ ^ l) ((t * d) i)
-  have hν (d : Fin N → Fˣ) : ν d = diagonal (ρ d) := twistedNorm_diagGL (t * d) p
-  -- A norm `γ` of `δ ∈ K t K` is conjugated to `ν d` by the `k` that twists `δ` to `t * d`.
-  have h_of_norm {γ δ : GL (Fin N) F} (hδ : δ ∈ iwahoriDoubleCoset t)
-      (hδ_norm : twistedNorm (.map σ) p δ = γ) : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ,
-        diagGL d ∈ proIwahori ∧ k⁻¹ * δ * k.map σ = diagGL (t * d) ∧ k⁻¹ * γ * k = ν d := by
-    subst hδ_norm
-    exact exists_twisted_conj_diag_and_twistedNorm_conj hv hσ hp ht_mono hδ
-  -- Conjugation keeps the characteristic polynomial, so `P` is that of some `ν d₀`.
-  obtain ⟨γ₀, hγ₀_mem, rfl⟩ := hP
-  obtain ⟨_, -, d₀, hd₀, h_conj₀⟩ : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
-      k⁻¹ * γ₀ * k = ν d := by
-    rcases hγ₀_mem with ⟨x, hx, rfl⟩ | ⟨δ, hδ, rfl⟩
-    · exact exists_conj_map_eq_twistedNorm_diagGL h_val h_norms hs_mono hs_norm hx
-    · obtain ⟨k, hk, d, hd, -, h_norm⟩ := h_of_norm hδ rfl
-      exact ⟨k, hk, d, hd, h_norm⟩
-  have hP : γ₀.val.charpoly = (diagonal (ρ d₀)).charpoly := by
-    simp only [← hν, ← h_conj₀, Units.val_mul, coe_units_inv, charpoly_units_conj']
-  have h_inj {d : Fin N → Fˣ} (hd : diagGL d ∈ proIwahori) :
-      ∀ i l : Fin N, ρ d i = ρ d₀ l → i = l :=
-    eq_of_prod_ringHom_pow_apply_eq hv hp ht_mono hd hd₀
-  obtain ⟨z, hz⟩ : ∃ z : F[X], ∀ i : Fin N, z.eval (ρ d₀ i) = (t * d₀) i :=
-    (exists_eval_eq_iff (ρ d₀) _).mpr fun i j h_eq ↦ by rw [h_inj hd₀ i j h_eq]
-  -- If `k` conjugates `γ` to `ν d`, then `k` conjugates `a = z γ` to
-  -- `z (ν d₀) = diagGL (t * d₀)`.
-  have h_root {γ a : GL (Fin N) F} (hγ : γ.val.charpoly = (diagonal (ρ d₀)).charpoly)
-      (ha : a.val = aeval γ.val z) {d : Fin N → Fˣ} (k : GL (Fin N) F)
-      (hd : diagGL d ∈ proIwahori) (h_conj : k⁻¹ * γ * k = ν d) :
-      k * diagGL (t * d₀) * k⁻¹ = a := by
-    have h_diag : (k⁻¹ * γ * k).val = diagonal (ρ d) := by rw [h_conj, hν]
-    rw [Units.ext_iff, ha, aeval_eq_conj_diagonal_eval hγ h_diag (h_inj hd) z, funext hz,
-      Units.val_mul, Units.val_mul, coe_diagGL]
-  simp only [hP]
-  refine ⟨z, charpoly_diagonal_dvd_twistedNorm_sub_X hσ (h_inj hd₀) (fun i ↦ rfl) hz,
-    ?_, fun γ a hγ ha δ hδ hδ_norm ↦ ?_⟩
-  · rintro _ a hγ ha x rfl ha_norm
-    refine ⟨fun hx_mem ↦ ?_, fun ha_mem ↦ ?_⟩
-    · -- (a), left to right: `a = k * diagGL t * (diagGL d₀ * k⁻¹)`.
-      obtain ⟨k, hk, d, hd, h_conj⟩ :=
-        exists_conj_map_eq_twistedNorm_diagGL h_val h_norms hs_mono hs_norm hx_mem
-      refine mem_doubleCoset.mpr ⟨k, hk, diagGL d₀ * k⁻¹, mul_mem hd₀ (inv_mem hk), ?_⟩
-      simp only [← h_root hγ ha k hd h_conj, map_mul, mul_assoc]
-    · -- (a), right to left.
-      obtain ⟨k, hk, d, hd, h_twist, h_norm⟩ := h_of_norm ha_mem ha_norm
-      exact mem_iwahoriDoubleCoset_of_conj_map_eq_twistedNorm hv h_range h_val hs_norm hk hd
-        h_twist (h_root hγ ha k hd h_norm) h_norm
-  · -- (b): `δ` lies in the coset `a K`.
-    obtain ⟨k, hk, d, hd, h_twist, h_norm⟩ := h_of_norm hδ hδ_norm
-    exact inv_mul_mem_proIwahori_of_twisted_conj hv hk hd₀ hd h_twist (h_root hγ ha k hd h_norm)
+  have htn : twistedNorm (GeneralLinearGroup.map (n := Fin N) σ) p =
+      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p :=
+    (_root_.funext (MonoidHom.twistedNorm_eq_list_prod_iterate (GeneralLinearGroup.map σ) p)).symm
+  simp only [iwahoriDoubleCoset, proIwahori_eq_map_iwahoriOne, diagGL_eq_tauCeti,
+    htn] at hs_norm hP
+  obtain ⟨z, hz⟩ := TauCeti.exists_iwahoriMatchingPolynomial hv hσ hp h_range h_val h_norms
+    ht_mono hs_norm P hP
+  refine ⟨z, ?_, ?_, ?_⟩
+  · have hdvd := hz.dvd_twistedNorm_sub_X
+    rwa [MonoidHom.twistedNorm_eq_list_prod_iterate] at hdvd
+  · intro γ a hγ ha x hx ha_norm
+    simp only [iwahoriDoubleCoset, proIwahori_eq_map_iwahoriOne, diagGL_eq_tauCeti,
+      htn] at ha_norm ⊢
+    exact hz.mem_doubleCoset_iff γ a hγ ha x hx ha_norm
+  · intro γ a hγ ha δ hδ hδ_norm
+    simp only [iwahoriDoubleCoset, proIwahori_eq_map_iwahoriOne, diagGL_eq_tauCeti,
+      htn] at hδ hδ_norm ⊢
+    exact hz.inv_mul_mem_map_iwahoriOne γ a hγ ha δ hδ hδ_norm
 
 end IwahoriMatching
 
@@ -680,8 +447,6 @@ private lemma isMatchingPairAbove_proIwahori
     simp +contextual [hρ_gal, hσ_v, map_mem_proIwahori_iff_of_isometry,
       (isHeckeFunction_doubleCoset isOpen_proIwahori _).2]
   · rintro _ ⟨g, hg, rfl⟩ -
-    have hNt_mono : StrictMono fun i ↦ v ((localNorm E u ∘ t) i : LocField (u.below E)) := by
-      simpa [StrictMono, ← toNormedField.norm_lt_iff] using ht
     have h_Nm : (diagGL (localNorm E u ∘ t)).map ι =
         twistedNorm (.map σ) (Module.finrank E E') (diagGL t) :=
       Units.ext (by simp [ι, σ, locMap_localNorm_eq_prod hτ hs])
@@ -697,7 +462,7 @@ private lemma isMatchingPairAbove_proIwahori
       proIwahori_doubleCoset_match hσ_v (locMap_pow_finrank_eq_one hs) hμ.out.pos
         (fun x hx ↦ mem_range_locMap_of_locMap_eq_self h_unique hτ hs hx)
         (isEquiv_comap_locMap (algebraMap E E') rfl) (exists_local_norm_eq h_unique hτ hs) ht
-        hNt_mono h_Nm _ ⟨ρ g, hg_mem, hρ_charpoly g⟩
+        h_Nm _ ⟨ρ g, hg_mem, hρ_charpoly g⟩
     exact exists_normRoot_of_isIwahoriMatchingPolynomial hw h_unique hμ_loc hs hρ_gal hρ_val
       hρ_charpoly hρ_baseChange hz
 
