@@ -1,7 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.Adelic.Adeles.StrongApproximation
@@ -55,7 +53,7 @@ lemma exists_lagrangian {V G : Type*} [AddCommGroup V] [CommGroup G] (e : V → 
   have hb (x y : V) : b x y = 0 ↔ e y x = 1 := ofMul_eq_zero
   have diag (x : V) : b x x = 0 := (hb x x).2 (h_alt x)
   have swap (x y : V) (h : b x y = 0) : b y x = 0 := by
-    simpa only [map_add, AddMonoidHom.add_apply, diag, h, add_zero, zero_add] using diag (x + y)
+    simpa only [map_add, add_apply, diag, h, add_zero, zero_add] using diag (x + y)
   obtain ⟨Λ, hSΛ, hΛ⟩ := b.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero
     diag (s := S) fun x hx y hy ↦ by
       obtain rfl | hxy := eq_or_ne x y
@@ -477,12 +475,6 @@ private lemma conjugate_comp_eq_of_comp_ne {d : ℕ} {E : Type} [Field E] [CMBas
     subsingleton
   exact (mk_eq_iff.mp h_mk).resolve_left h_ne
 
-/-- A finite place `w` whose norm divides `s` does not contain a natural number `N` prime to `s`:
-otherwise `N` and the norm of `w`, which lies in `w`, would be coprime elements of `w`. -/
-private lemma natCast_notMem_of_coprime {E : Type} [Field E] [NumberField E] {s N : ℕ}
-    (w : FinPlace E) (h_dvd : w.q ∣ s) (h_coprime : s.Coprime N) :
-    (N : 𝓞 E) ∉ w.asIdeal :=
-  w.isPrime.notMem_of_isCoprime_of_mem (h_coprime.of_dvd_left h_dvd).cast w.asIdeal.absNorm_mem
 /-- PEL data `D` as `exists_pel` supplies them at the level `𝔑`: rank `n`, level `𝔑`,
 `β = (1 + √-d) / 2`, and good reduction (`New.PEL.IsGoodAt`) at every place `w` that is safe for
 `𝔑` (`New.Variety.IsSafe 𝔑 w`). -/
@@ -660,8 +652,9 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
     have := Finset.le_sup (f := FinPlace.q) hw
     omega
   have h_dvd : w.q ∣ s := dvd_factorial w.one_lt_q.le h_le
-  exact natCast_notMem_of_coprime w h_dvd
-    (.mul_right (Coprime.pow_right _ (coprime_self_add_right.mpr (coprime_one_right s))) h_card)
+  have h_coprime : s.Coprime (r ^ j.succ * Nat.card T) :=
+    .mul_right (Coprime.pow_right _ (coprime_self_add_right.mpr (coprime_one_right s))) h_card
+  exact natCast_notMem_of_coprime (h_coprime.of_dvd_left h_dvd) w.asIdeal.absNorm_mem
 
 /-- Existence of PEL data. Let `d % 4 = 3`, let the CM field `E ⊇ QuadField d = ℚ(√-d)` satisfy
 `HasEnoughRootsOfUnity E 5040`, let `n ≠ 0`, `σ` an embedding `E →+* ℂ`, `B` a finite set of places.

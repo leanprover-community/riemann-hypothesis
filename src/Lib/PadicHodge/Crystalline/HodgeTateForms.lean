@@ -2,7 +2,6 @@ module
 
 import Mathlib.CategoryTheory.Sites.ConcreteSheafification -- shake: keep (found by bisection: without it a `DiscreteTopology (Gp _)` search below times out)
 public import Aesop.BuiltinRules
-import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Topology.Separation.CompletelyRegular
@@ -53,15 +52,6 @@ open Filter Module Submodule LinearMap Fintype Finset Set RingHomClass FaithfulS
 variable {p : ℕ} [ThePrime p] {Γ R T : Type*}
   {ι : Type*} [Group Γ] [CommRing R] [AddCommGroup T] [Module R T] [Algebra ℤ_[p] R] [OverGp Γ p]
   {ρ : Representation R Γ T} {γ : R →ₐ[ℤ_[p]] ℂ_[p]}
-
-/-- For an R-basis b of T indexed by ι, the C_p-linear isomorphism from γ-semilinear maps f: T →
-C_p to C_p^ι sending f to its values f(b_i). -/
-noncomputable def evalOnBasis (b : Basis ι R T) : (T →ₛₗ[toRingHom γ] ℂ_[p]) ≃ₗ[ℂ_[p]] ι → ℂ_[p] :=
-  LinearEquiv.ofBijective (LinearMap.pi fun i ↦ LinearMap.id.flip (b i)) <| by
-    refine ⟨fun f g hfg ↦ b.ext (congrFun hfg), fun c ↦ ?_⟩
-    -- With `ℂ_[p]` an `R`-algebra through `γ`, semilinear maps are the `R`-linear ones.
-    let := γ.toAlgebra
-    exact ⟨⟨(b.constr ℕ c).toAddHom, (b.constr ℕ c).map_smul'⟩, funext (b.constr_basis ℕ c)⟩
 
 /-- The algebraic closure `PadicAlgCl p` of `ℚ_p` is algebraic over `ℤ_[p]`. -/
 instance : Algebra.IsAlgebraic ℤ_[p] (PadicAlgCl p) :=

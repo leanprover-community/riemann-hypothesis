@@ -2,13 +2,14 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.Analysis.CStarAlgebra.Classes
+import TauCeti.Analysis.Normed.Module.SeparatedSum
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Order.CompletePartialOrder
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
 import Lib.General.Measure.IntegralOperators
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 
 /-!
 # Packing bounds for separated points and Sobolev trace inequalities
@@ -54,24 +55,11 @@ at most `(1 + 2R/m) ^ finrank ℝ V` elements. -/
 lemma encard_le_of_separated {S : Set I}
     (hf : S.Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) (hf_le : ∀ i ∈ S, ‖f i‖ ≤ R) :
     S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ V) := by
-  rcases S.eq_empty_or_nonempty with hS | ⟨i, hi⟩
-  · simp [hS]
-  have hR : 0 ≤ R := (norm_nonneg (f i)).trans (hf_le i hi)
-  -- Volume count: the balls of radius `m / 2` around the points are disjoint and lie in the ball of
-  -- radius `R + m / 2 = (1 + 2 * R / m) * (m / 2)` around `0`.
-  borelize V
-  have h_disj : Pairwise (Function.onFun Disjoint fun i : S ↦ ball (f i) (m / 2)) :=
-    hf.subtype.mono fun i j hij ↦ ball_disjoint_ball (by simpa [dist_eq_norm] using hij)
-  rw [← ENNReal.mul_le_mul_iff_left (measure_ball_pos addHaar (0 : V) (half_pos hm)).ne'
-    measure_ball_ne_top]
-  calc
-    S.encard * addHaar (ball (0 : V) (m / 2)) = ∑' i : S, addHaar (ball (f i) (m / 2)) := by
-      simp [addHaar_ball_center]
-    _ ≤ addHaar (⋃ i : S, ball (f i) (m / 2)) :=
-      tsum_meas_le_meas_iUnion_of_disjoint _ (by measurability) h_disj
-    _ ≤ addHaar (ball (0 : V) ((1 + 2 * R / m) * (m / 2))) := measure_mono <|
-      Set.iUnion_subset fun i : S ↦ ball_subset (by simpa [field] using hf_le i i.prop)
-    _ = _ := addHaar.addHaar_ball_mul_of_pos 0 (by positivity) (m / 2)
+  -- The balls of radius `m / 2` around the points are disjoint and lie in the ball of
+  -- radius `R + m / 2` around zero.
+  apply TauCeti.encard_le_of_le_dist_of_subset_closedBall (x := (0 : V)) hm
+  · simpa only [dist_eq_norm] using hf
+  · simpa only [mem_closedBall, dist_zero_right] using hf_le
 
 /-- Let points `f i` of a real normed space of finite dimension `d` have mutual distances at least
 `m > 0`, with `‖f i‖ ≤ R * u i`, `u i ≥ 1` and `R ≥ 0`. If `A > d` and `A ≤ c (A - d)`, then
@@ -104,23 +92,10 @@ at most `(5/m) ^ n`. -/
 lemma tsum_inv_pow_le_of_separated (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
     (hf_ge : ∀ i : I, m ≤ ‖f i‖) {n : ℕ} (hn : finrank ℝ V + 2 ≤ n) :
     Summable (fun i : I ↦ ‖f i‖⁻¹ ^ n) ∧ ∑' i : I, ‖f i‖⁻¹ ^ n ≤ (5 / m) ^ n := by
-  -- Take `u i = ‖f i‖ / m`, `R = m`, `A = n` and `c = 1 + n / 2` in `tsum_le_of_separated`.
-  have hc : (n : ℝ) ≤ (1 + n * 2⁻¹) * (n - finrank ℝ V) := by
-    nlinarith only [show (finrank ℝ V : ℝ) + 2 ≤ n from mod_cast hn]
-  obtain ⟨h_summable, h_le⟩ := tsum_le_of_separated (u := fun i ↦ m⁻¹ * ‖f i‖) hm hm.le hf
-    (fun i ↦ (one_le_inv_mul₀ hm).2 (hf_ge i)) (fun i ↦ by simp [field]) (mod_cast by lia) hc
-  have h_scale (i : I) : (m⁻¹ * ‖f i‖) ^ (-(n : ℝ)) = m ^ n * ‖f i‖⁻¹ ^ n := by
-    simp [mul_pow, mul_comm]
-  -- Pull `m ^ n` out of the sum; the factor `1 + 2 * m / m` is `1 + 2`.
-  simp only [h_scale, tsum_mul_left, mul_div_cancel_right₀ _ hm.ne'] at h_summable h_le
-  refine ⟨(summable_mul_left_iff (pow_ne_zero n hm.ne')).1 h_summable, ?_⟩
-  rw [div_pow, le_div_iff₀' (by positivity)]
-  -- Bernoulli's inequality gives `1 + n / 2 ≤ (3 / 2) ^ n`, and `3 * (3 / 2) ≤ 5`.
-  calc m ^ n * ∑' i : I, ‖f i‖⁻¹ ^ n ≤ (1 + 2) ^ finrank ℝ V * (1 + n * 2⁻¹ : ℝ) := h_le
-    _ ≤ (1 + 2) ^ n * (1 + 2⁻¹) ^ n := by
-      grw [one_add_mul_le_pow (by norm_num) n, show finrank ℝ V ≤ n by lia]
-      norm_num
-    _ ≤ 5 ^ n := by grw [← mul_pow, show ((1 + 2) * (1 + 2⁻¹) : ℝ) ≤ 5 by norm_num]
+  simpa only [dist_zero_right] using
+    TauCeti.summable_and_tsum_inv_dist_pow_le_of_separated (x := (0 : V)) hm
+      (by simpa only [dist_eq_norm] using hf) (by simpa only [dist_zero_right] using hf_ge)
+      (by omega : finrank ℝ V < n)
 
 end Packing
 
