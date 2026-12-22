@@ -1,5 +1,6 @@
 module
 
+import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.LinearAlgebra.Matrix.SignatureCondition
@@ -147,10 +148,9 @@ variable {S X : Scheme} {A : Over S} {ι O : Type} {B C C' D : CommRingCat} {V :
 
 /-! ### Existence of charts; the signature condition -/
 
-/-- The kernel of a square-zero extension ψ is a nilpotent ideal: its square is zero. -/
-lemma IsSqZeroExt.isNilpotent_ker (hψ : IsSqZeroExt ψ) : IsNilpotent (RingHom.ker ψ.hom) := by
-  refine ⟨2, ?_⟩
-  simp_all [hψ.mul_eq_zero, ← le_bot_iff, Ideal.mul_le, sq]
+/-- The kernel of a square-zero extension has square zero as an ideal. -/
+private lemma IsSqZeroExt.ker_sq_eq_bot (hψ : IsSqZeroExt ψ) : RingHom.ker ψ.hom ^ 2 = ⊥ :=
+  le_bot_iff.mp (by rw [pow_two, Ideal.mul_le]; exact fun _ ha _ hb ↦ hψ.mul_eq_zero ha hb)
 
 /-- For a square-zero extension ψ : C → C', the map Spec C' → Spec C is surjective. -/
 lemma IsSqZeroExt.surjective_specMap (hψ : IsSqZeroExt ψ) : Surjective (Spec.map ψ) := by
@@ -167,93 +167,29 @@ lemma IsSqZeroExt.landsIn_of_comp (hψ : IsSqZeroExt ψ) {y : Spec C ⟶ X} {V :
   -- Every point of Spec C is the image of a point of Spec C', where the composite lands in V.
   hψ.surjective_specMap.surj.forall.mpr h_in
 
-open Algebra RingHom in
-/-- If `ψ : C ⟶ C'` is a square-zero extension, `g : R →+* D` is an étale ring homomorphism
-from a commutative ring `R` into a commutative ring `D`, and `α : R →+* C` is a ring
-homomorphism, then every morphism `ξ : D ⟶ C'` with `ξ.hom.comp g = ψ.hom.comp α` lifts
-uniquely along `ψ` to a morphism `ρ : D ⟶ C` satisfying `ρ.hom.comp g = α`. -/
-private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R : Type} [CommRing R]
-    {g : R →+* D} (h_etale : g.Etale) (α : R →+* C) (ξ : D ⟶ C')
-    (hξ : ξ.hom.comp g = ψ.hom.comp α) :
-    ∃! ρ : D ⟶ C, ρ ≫ ψ = ξ ∧ ρ.hom.comp g = α := by
-  algebraize [g, α, ψ.hom.comp α]
-  have h_nil : IsNilpotent (ker ψ.hom) := hψ.isNilpotent_ker
-  let ξ_alg : D →ₐ[R] C' := { toRingHom := ξ.hom, commutes' := RingHom.congr_fun hξ }
-  let ψ_alg : C →ₐ[R] C' := { toRingHom := ψ.hom, commutes' := fun _ ↦ rfl }
-  have : FormallyEtale R D := h_etale.formallyEtale
-  obtain ⟨ρ, hρ, h_unique⟩ :=
-    FormallyEtale.existsUnique_lift_of_surjective ψ_alg hψ.coe_surjective h_nil ξ_alg
-  have h_lift : ofHom ρ.toRingHom ≫ ψ = ξ := by
-    ext a
-    exact AlgHom.congr_fun hρ a
-  refine ⟨ofHom ρ.toRingHom, ⟨h_lift, RingHom.ext ρ.commutes⟩, fun ρ' ⟨h_red, h_alg⟩ ↦ ?_⟩
-  have h_eq : ({ toRingHom := ρ'.hom, commutes' := RingHom.congr_fun h_alg } : D →ₐ[R] C) = ρ :=
-    h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
-  exact hom_ext (RingHom.ext fun a ↦ AlgHom.congr_fun h_eq a)
+private lemma ofSection_eq_sectionValue {U : X.Opens} (s : Γ(X, U)) (x : Spec C ⟶ X) :
+    PointFn.ofSection s C x = x.sectionValue s := by
+  by_cases h : x ⁻¹ᵁ U = ⊤
+  · rw [x.sectionValue_of_preimage_eq_top h]; exact dite_eq_left h.ge
+  · rw [x.sectionValue_of_preimage_ne_top h]; exact dite_eq_right (mt top_le_iff.mp h)
 
-open MvPolynomial RingHom in
-/-- Let `V` be an affine open of `X` over an affine open `U` of `S` with a ring map
-`g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)` extending `f.appLE U V hVU` (`hg`). A point
-`ρ : Γ(X, V) ⟶ C` of `V` lies over `σ : Γ(S, U) ⟶ C` and has coordinates `l` under `g ∘ .X` if and
-only if `ρ.hom.comp g = eval₂Hom σ.hom l`. -/
-private lemma comp_eq_eval₂Hom_iff {d : ℕ} {U : S.Opens} (hU : IsAffineOpen U)
-    {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U)
-    {g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)}
-    (hg : g.comp MvPolynomial.C = (f.appLE U V hVU).hom) {C : CommRingCat} (ρ : Γ(X, V) ⟶ C)
-    (σ : Γ(S, U) ⟶ C) (l : Fin d → C) :
-    (map ρ ≫ hV.fromSpec) ≫ f = map σ ≫ hU.fromSpec ∧
-        (PointFn.ofSection · C (map ρ ≫ hV.fromSpec)) ∘ g ∘ .X = l ↔
-      ρ.hom.comp g = eval₂Hom σ.hom l := by
-  -- `map_comp` is left out: it would undo the folding of `Spec.map` by `← map_comp_assoc`.
-  simp [-map_comp, map_inj, hg, ← hU.SpecMap_appLE_fromSpec _ hV hVU, ← map_comp_assoc,
-    cancel_mono, CommRingCat.hom_ext_iff, comp_assoc, MvPolynomial.ringHom_ext'_iff,
-    _root_.funext_iff]
-
-open MvPolynomial RingHom in
-/-- If an affine open `V` of `X` over an affine open `U` of `S` has its ring map factored through
-an étale homomorphism `g` from the polynomial ring in `d` variables over `Γ(S, U)`, then the images
-`g (.X i)` of the variables form an étale chart for `f` on `V`. -/
-private lemma isEtaleChart_of_etale_mvPolynomial {d : ℕ} {U : S.Opens} (hU : IsAffineOpen U)
-    {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U)
-    {g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)}
-    (hg : g.comp MvPolynomial.C = (f.appLE U V hVU).hom) (h_etale : g.Etale) :
-    IsEtaleChart f V (g ∘ .X) := by
-  intro C C' ψ hψ t y l hy hyt hl
-  -- Write `t` and `y` as ring maps `σ : Γ(S, U) ⟶ C` and `ξ : Γ(X, V) ⟶ C'`.
-  obtain ⟨σ, rfl⟩ : ∃ σ : Γ(S, U) ⟶ C, map σ ≫ hU.fromSpec = t := by
-    rw [← landsIn_opensRange, hU.opensRange_fromSpec]
-    exact hψ.landsIn_of_comp (by simpa [← hyt] using landsIn_preimage.mp (hy.mono hVU))
-  obtain ⟨ξ, rfl⟩ := landsIn_opensRange.mp (by rwa [hV.opensRange_fromSpec])
-  have hξ : ξ.hom.comp g = eval₂Hom (σ ≫ ψ).hom (ψ ∘ l) :=
-    (comp_eq_eval₂Hom_iff hU hV hVU hg ξ (σ ≫ ψ) (ψ ∘ l)).1 ⟨by simp [hyt], hl.symm⟩
-  have hξ_comp : ξ.hom.comp g = ψ.hom.comp (eval₂Hom σ.hom l) :=
-    hξ.trans (comp_eval₂Hom σ.hom l ψ.hom).symm
-  obtain ⟨ρ, ⟨h_lift, hρ_alg⟩, h_unique⟩ :=
-    hψ.existsUnique_lift_of_etale h_etale (eval₂Hom σ.hom l) ξ hξ_comp
-  obtain rfl := h_lift.symm
-  obtain ⟨hρ_over, hρ_coord⟩ := (comp_eq_eval₂Hom_iff hU hV hVU hg ρ σ l).2 hρ_alg
-  refine ⟨homMk _ hρ_over, ⟨by simp, hρ_coord⟩,
-    fun ⟨y', _, hy'_over⟩ ⟨hy'_red, hy'_coord⟩ ↦ ?_⟩
-  -- Any scheme-theoretic lift on the chart gives an algebraic lift through `ψ`.
-  obtain ⟨ρ', rfl⟩ := landsIn_opensRange.mp
-    (hψ.landsIn_of_comp (landsIn_opensRange.mpr ⟨ρ ≫ ψ, hy'_red.symm⟩) :
-      LandsIn y' hV.fromSpec.opensRange)
-  have h_alg : ρ'.hom.comp g = eval₂Hom σ.hom l :=
-    (comp_eq_eval₂Hom_iff hU hV hVU hg ρ' σ l).1 ⟨hy'_over, hy'_coord⟩
-  have h_red : ρ' ≫ ψ = ρ ≫ ψ := by
-    simpa [-map_comp, ← map_comp_assoc, cancel_mono, map_inj] using hy'_red
-  obtain rfl : ρ' = ρ := h_unique ρ' ⟨h_red, h_alg⟩
-  rfl
+private lemma isEtaleChart_of_isEtaleCoordinates {d : ℕ} {V : X.Opens}
+    {z : ULift (Fin d) → Γ(X, V)} (hz : f.IsEtaleCoordinates V z) :
+    IsEtaleChart f V (z ∘ ULift.up) := fun _ _ ψ hψ t x l hxV hxt hl ↦ by
+  obtain ⟨y, ⟨hy₁, hy₂, hy₃⟩, hu⟩ := hz.existsUnique_lift ψ hψ.coe_surjective hψ.ker_sq_eq_bot
+    x t hxt (top_le_iff.mp hxV) (l ∘ ULift.down) fun ⟨i⟩ ↦
+      (congrFun hl i).trans (ofSection_eq_sectionValue (z ⟨i⟩) x)
+  exact ⟨Over.homMk y hy₂, ⟨hy₁, funext fun i ↦ (ofSection_eq_sectionValue (z ⟨i⟩) y).trans
+    (hy₃ ⟨i⟩)⟩, fun y' ⟨hy'₁, hy'₂⟩ ↦ Over.OverMorphism.ext <| hu y'.left ⟨hy'₁, y'.w, fun ⟨i⟩ ↦
+      (ofSection_eq_sectionValue (z ⟨i⟩) y'.left).symm.trans (congrFun hy'₂ i)⟩⟩
 
 /-- If f : X → S is smooth of relative dimension d, every point x of X has an open neighbourhood
 V on which some d functions are étale coordinates for f. -/
 lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f) :
     ∃ V : X.Opens, ∃ z : Fin d → Γ(X, V), x ∈ V ∧ IsEtaleChart f V z := by
-  -- On affine opens `V` over `U` the map is étale over a polynomial ring; the images of the
-  -- variables are the coordinates, and étale means unique lifting along `ψ`.
-  obtain ⟨U, hU, V, hV, hx, hVU, h_smooth⟩ := hf.exists_isStandardSmoothOfRelativeDimension x
-  obtain ⟨g, hg, h_etale⟩ := h_smooth.exists_etale_mvPolynomial
-  exact ⟨V, g ∘ .X, hx, isEtaleChart_of_etale_mvPolynomial hU hV hVU hg h_etale⟩
+  have := hf
+  obtain ⟨V, z, -, hx, hz⟩ := SmoothOfRelativeDimension.exists_isEtaleCoordinates f d x
+  exact ⟨V, z ∘ ULift.up, hx, isEtaleChart_of_isEtaleCoordinates hz⟩
 
 /-- The tangent coordinates `tangentCoords z` of the zero `C`-point of `A` are all zero. -/
 @[simp]
