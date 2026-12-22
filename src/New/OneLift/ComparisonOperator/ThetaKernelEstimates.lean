@@ -3,6 +3,8 @@ module
 public import New.OneLift.ComparisonOperator.ExchangeData
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Lib.General.Analysis.PackingAndSobolev
+import TauCeti.Analysis.HeisenbergModel.Fock.Decay
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Decay of Fock matrix coefficients and sparse theta sums
@@ -58,94 +60,9 @@ Heisenberg action, ω = `New.Fock.realWeil` the Weil representation of U(ε), an
 
 section FockCoeffDecay
 
-open MeasureTheory Real Fintype MvPolynomial Matrix.Norms.L2Operator New.Heisenberg IsVacuum Rep
-  WithLp
-
-/-- For `σ` in `U(ε)` and vectors `x`, `y`, the points `x` and `σ x + y` cannot both be
-small: `|y|² ≤ 2 ‖σ‖² (|x|² + |σ x + y|²)`, with Euclidean norms and the ℓ² operator norm. -/
-lemma New.Fock.norm_sq_le_norm_sq_add_norm_mulVec_add_sq {ι : Type} [Fintype ι] [DecidableEq ι]
-    [Nonempty ι] {ε : ι → ℤˣ} (σ : USign (n := ι) ε) (x y : ι → ℂ) :
-    ‖toLp 2 y‖ ^ 2 ≤ 2 * ‖(σ : Matrix ι ι ℂ)‖ ^ 2 *
-      (‖toLp 2 x‖ ^ 2 + ‖toLp 2 ((σ : Matrix ι ι ℂ).mulVec x) + toLp 2 y‖ ^ 2) := by
-  set M : Matrix ι ι ℂ := ↑σ
-  have Mx_le : ‖toLp 2 (M.mulVec x)‖ ≤ ‖M‖ * ‖toLp 2 x‖ := M.l2_opNorm_mulVec (toLp 2 x)
-  calc ‖toLp 2 y‖ ^ 2 ≤ (‖M‖ * ‖toLp 2 (M.mulVec x) + toLp 2 y‖ + ‖M‖ * ‖toLp 2 x‖) ^ 2 := by
-        grw [norm_le_add_norm_add' (toLp 2 (M.mulVec x)), ← Mx_le, ← U.one_le_norm σ, one_mul]
-    _ ≤ 2 * ((‖M‖ * ‖toLp 2 (M.mulVec x) + toLp 2 y‖) ^ 2 + (‖M‖ * ‖toLp 2 x‖) ^ 2) := add_sq_le
-    _ = _ := by ring
-
-/-- The dilation factor `√(n / A + 1)` used to extract Gaussian decay from a homogeneous Fock
-vector. -/
-private noncomputable abbrev New.Fock.dilateScale (A n : ℕ) : ℝ := √(n / A + 1)
-
-/-- The squared norm of the dilated Fock vector `(c ^ d • v) (c⁻¹ • x)` for
-`c = New.Fock.dilateScale A n`. -/
-private noncomputable abbrev New.Fock.dilateNormSq {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} (v : fockSpace ε) (d A n : ℕ) (x : ι → ℂ) : ℝ :=
-  ‖((dilateScale A n : ℂ) ^ d • v) ((dilateScale A n)⁻¹ • x)‖ ^ 2
-
-/-- The constant `(4 (A + n) (‖σ‖ / |y|)² / e)^n` appearing in the pointwise Gaussian decay bound
-for Fock matrix coefficients. -/
-private noncomputable abbrev New.Fock.decayConst {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} (σ : USign (n := ι) ε) (y : ι → ℂ) (A n : ℕ) : ℝ :=
-  (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) ^ n
-
-/-- Undoing the dilation `c = √(n / A + 1)` multiplies the `L²`-norm squared of `v` by
-`c ^ (2 (d + |ι|)) ≤ e ^ n` whenever `d + |ι| ≤ A` and `A ≠ 0`. -/
-private lemma New.Fock.integral_dilateNormSq_le {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} (v : fockSpace ε) {d A n : ℕ} (hA : d + card ι ≤ A) (A_ne : A ≠ 0) :
-    ∫ x, dilateNormSq v d A n x ∂normalizedVolume ι ≤
-      exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι := by
-  have exponent_le : ((card ι + d : ℕ) : ℝ) * (n / A) ≤ n := by
-    grw [add_comm, hA]
-    simp [field]
-  have c_pow : (dilateScale A n ^ 2) ^ (card ι + d) ≤ exp n := by
-    grw [dilateScale, sq_sqrt (by positivity), add_one_le_exp, ← exp_natCast_mul, exponent_le]
-  calc _ = (dilateScale A n ^ 2) ^ card ι *
-        ((dilateScale A n ^ 2) ^ d * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι) := by
-        -- ↓ changes variables before simp rewrites inside the integral.
-        simp [↓(normalizedVolume ι).integral_comp_inv_smul
-          (‖((dilateScale A n : ℂ) ^ d • v) ·‖ ^ 2), mul_pow, integral_const_mul, pow_mul,
-          finrank_real_of_complex, pow_right_comm _ d]
-    _ ≤ _ := by grw [← mul_assoc, ← pow_add, c_pow]
-
-/-- Pointwise decay for a homogeneous Fock vector `v = polyVector ε P` of degree `d` and `A ≠ 0`:
-as `x` and `σ x + y` cannot both be small, the product `‖v x‖ ‖v (σ x + y)‖` is bounded by
-`decayConst σ y A n / 2 * (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y))`. -/
-private lemma New.Fock.norm_mul_norm_mulVec_add_le_dilateNormSq {ι : Type} [Fintype ι]
-    [DecidableEq ι] [Nonempty ι] {ε : ι → ℤˣ} {P : MvPolynomial ι ℂ} {v : fockSpace ε}
-    {y : ι → ℂ} (σ : USign (n := ι) ε) (hv : v = polyVector ε P) {d A n : ℕ}
-    (hP : ∀ (c : ℝ) (x : ι → ℂ), eval (c • x) P = c ^ d * eval x P) (A_ne : A ≠ 0)
-    (hy : 0 < ‖toLp 2 y‖) (x : ι → ℂ) :
-    ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤
-      decayConst σ y A n / 2 * (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y)) := by
-  let v_scaled : fockSpace ε := (dilateScale A n : ℂ) ^ d • v
-  -- Homogeneity of `P`, and `1 - c⁻² = n / (n + A)`.
-  have norm_v (z : ι → ℂ) :
-      ‖v z‖ = ‖v_scaled ((dilateScale A n)⁻¹ • z)‖ /
-        exp (‖toLp 2 z‖ ^ 2 / (n + A) / 2) ^ n := by
-    simp (disch := positivity) [v_scaled, dilateScale, hv, hP, realVac,
-      star_dotProduct_self_eq_norm_sq, sq, ← exp_natCast_mul, mul_assoc, ← exp_add, field,
-      star_trivial, Complex.norm_exp]
-  let e : ℝ := ‖toLp 2 x‖ ^ 2 / (n + A) / 2 +
-    ‖toLp 2 ((σ : Matrix ι ι ℂ).mulVec x) + toLp 2 y‖ ^ 2 / (n + A) / 2
-  have one_le :
-      1 ≤ exp e * (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) := by
-    grw [← exp_one_mul_le_exp]
-    simp only [e]
-    field_simp
-    linear_combination 2 * (n + A) * norm_sq_le_norm_sq_add_norm_mulVec_add_sq σ x y
-  calc _ = ‖v_scaled ((dilateScale A n)⁻¹ • x)‖ *
-        ‖v_scaled ((dilateScale A n)⁻¹ • (σ • x + y))‖ / exp e ^ n := by
-        simp [norm_v, unitary_smul_eq_mulVec, e, exp_add, mul_pow, div_mul_div_comm]
-    _ ≤ (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y)) / 2 / exp e ^ n := by
-        gcongr
-        linarith [two_mul_le_add_sq
-          ‖v_scaled ((dilateScale A n)⁻¹ • x)‖ ‖v_scaled ((dilateScale A n)⁻¹ • (σ • x + y))‖]
-    _ ≤ (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y)) / 2 / exp e ^ n *
-        (exp e ^ n * decayConst σ y A n) := by
-        grw [decayConst, ← mul_pow, ← one_le_pow₀ one_le, mul_one]
-    _ = _ := by field_simp
+open Fintype MvPolynomial Matrix.Norms.L2Operator New.Heisenberg IsVacuum Rep WithLp
+open TauCeti.ReproducingModel (innerSL heisenbergRep innerSL_self innerSL_heisenbergRep_weilOp
+  weilRep_apply_eq)
 
 /-- Let P be a complex polynomial with P(cx) = c^d P(x) for real c, v = v_P its Fock vector
 (`polyVector`), σ in U(ε), and y ≠ 0 in ℂ^ι. For natural numbers A ≥ d + |ι| and n,
@@ -161,57 +78,47 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
     ‖fockInner v (realHeisenbergOp y (realWeil σ v))‖ ≤
       ‖(σ : Matrix ι ι ℂ)‖ ^ (card ι + 2 * n) * (fockInner v v).re * (4 * (A + n)) ^ n *
         ‖toLp 2 y‖⁻¹ ^ (2 * n) := by
-  have hy_ne : y ≠ 0 := by
-    rintro rfl
-    simp at hy
-  obtain ⟨i, -⟩ := Function.ne_iff.mp hy_ne
-  have : Nonempty ι := ⟨i⟩
-  -- The coefficient is at most `‖σ‖^|ι| ∫ ‖v x‖ ‖v (σ x + y)‖ dx`. Dilating by `c = √(n/A + 1)`
-  -- takes a Gaussian factor out of `v`, which is small at `x` or at `σ x + y`; the rest is bounded
-  -- by `2ab ≤ a² + b²`, which does the work of the Cauchy–Schwarz inequality as `a²` and `b²` have
-  -- the same integral. The dilation costs the factor `c^(2(d + |ι|)) ≤ eⁿ`.
-  have A_ne : A ≠ 0 := (card_pos.trans_le ((Nat.le_add_left (card ι) d).trans hA)).ne'
-  let G : (ι → ℂ) → ℝ := dilateNormSq v d A n
-  let K : ℝ := decayConst σ y A n
-  have G_int : Integrable G (normalizedVolume ι) :=
-    (integrable_norm_sq ((dilateScale A n : ℂ) ^ d • v)).comp_smul (by positivity)
-  have preserving : MeasurePreserving (σ • · + y) (normalizedVolume ι) (normalizedVolume ι) :=
-    ((realAction ε).measurePreserving σ).add_right _ y
-  -- Undoing the dilation gives `c^(2d)` from the scaled vector and the Jacobian `c^(2|ι|)`.
-  have G_le : ∫ x, G x ∂normalizedVolume ι ≤ exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι :=
-    integral_dilateNormSq_le v hA A_ne
-  -- As `x` and `σ x + y` are not both small, the two denominators multiply to at least `K⁻¹`.
-  have pointwise (x : ι → ℂ) :
-      ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤ K / 2 * (G x + G (σ • x + y)) :=
-    norm_mul_norm_mulVec_add_le_dilateNormSq σ hv hP A_ne hy x
-  -- By the reproducing property of the vacuum, the integrand below has the norm just bounded.
-  have integrand_le (x : ι → ℂ) :
-      ‖v x * fockInner (realHeisenbergOp (-y) v)
-        (realHeisenbergOp ((σ : Matrix ι ι ℂ).mulVec x) vacElem)‖ ≤
-        K / 2 * (G x + G (σ • x + y)) := by
-    rw [← conj_modelInner, modelInner_heisenbergOp_vacElem]
-    simpa [norm_eq_one] using pointwise x
-  -- Move `realHeisenbergOp y` to the left and write `realWeil σ v` as an integral of translated
-  -- vacua.
-  have coeff_eq : ‖fockInner v (realHeisenbergOp y (realWeil σ v))‖ = ‖realMultiplier σ‖ *
-      ‖∫ x, v x * fockInner (realHeisenbergOp (-y) v)
-        (realHeisenbergOp ((σ : Matrix ι ι ℂ).mulVec x) vacElem)
-        ∂normalizedVolume ι‖ := by
-    rw [← modelInner_heisenbergOp (-y), mul, neg_add_cancel, Rep.rho_zero_apply]
-    simp [weilRep, map_integrated_eq_integral, realAction, self_eq_one]
-  -- The multiplier has norm at most `‖σ‖^|ι|`, and both terms of the bound have integral `∫ G`,
-  -- since `x ↦ σ x + y` preserves the measure.
-  rw [coeff_eq]
-  calc _ ≤ ‖(σ : Matrix ι ι ℂ)‖ ^ card ι * (K / 2 *
-        (exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι + exp n * ∫ x,
-          ‖v x‖ ^ 2 ∂normalizedVolume ι)) := by
-        have G_int' : Integrable (G ∘ (σ • · + y)) _ :=
-          preserving.integrable_comp_of_integrable G_int
-        grw [norm_integral_le_of_norm_le ((G_int.add G_int').const_mul (K / 2))
-          (.of_forall integrand_le), integral_const_mul, integral_add' G_int G_int',
-          preserving.hasLaw.integral_comp G_int.aestronglyMeasurable, norm_realMultiplier_le, G_le]
-    _ = _ := by
-      simp [modelInner_self, K, mul_pow, pow_mul, div_pow, pow_add, field, one_add_one_eq_two]
+  subst hv
+  have hP_hom : P.IsHomogeneous d :=
+    isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq (t := (2 : ℂ))
+      (fun a b h ↦ Nat.pow_right_injective le_rfl
+        (by exact_mod_cast show (2 : ℂ) ^ a = (2 : ℂ) ^ b from h))
+      (MvPolynomial.funext fun x ↦ by
+        rw [aeval_def, hom_eval₂, show (eval x).comp (algebraMap ℂ _) = RingHom.id ℂ from
+          RingHom.ext eval_C, show (fun i ↦ eval x (C ((2 : ℂ) ^ (1 : ι → ℕ) i) * X i)) =
+          (2 : ℝ) • x by funext i; simp, map_mul, eval_C]
+        exact (hP 2 x).trans (by rw [Complex.ofReal_ofNat]))
+  let w := TauCeti.Fock.polyVector ε P
+  let σ' := toTauCetiUnitary σ
+  have hw (z : ι → ℂ) : w z = polyVector ε P z := by
+    rw [TauCeti.Fock.polyVector_apply, polyVector_apply, tauCeti_holomorphicCoord,
+      gaussian_eq_realVac]
+  have h_mult : TauCeti.Fock.multiplier ε σ' = realMultiplier σ := by
+    rw [TauCeti.Fock.multiplier_apply, realMultiplier]
+    exact congrArg (starRingEnd ℂ) <| congrArg Matrix.det <|
+      Matrix.ext fun i j ↦ TauCeti.Fock.negBlock_apply _ i j
+  have h_coeff :
+      fockInner (polyVector ε P) (realHeisenbergOp y (realWeil σ (polyVector ε P))) =
+        innerSL w (heisenbergRep y (TauCeti.Fock.weilRep ε σ' w)) := by
+    rw [weilRep_apply_eq, innerSL_heisenbergRep_weilOp, h_mult, ← modelInner_heisenbergOp (-y),
+      mul, neg_add_cancel, Rep.rho_zero_apply, beta_neg_left, self_eq_one, one_smul]
+    simp only [hw, TauCeti.Fock.heisenbergDatum_apply, TauCeti.Fock.signMatrix_eq_diagonal,
+      measure_eq_normalizedVolume, realWeil, weilRep, MonoidHom.coe_mk, OneHom.coe_mk, weilOp,
+      _root_.smul_apply, ContinuousLinearMap.flip_apply, map_smul, smul_eq_mul,
+      map_integrated_moveBy]
+    refine congrArg (realMultiplier σ * ·)
+      (MeasureTheory.integral_congr_ae (.of_forall fun z ↦ ?_))
+    dsimp only
+    rw [← conj_modelInner, modelInner_heisenbergOp_vacElem, heisenbergOp_apply, map_mul,
+      conj_beta, beta_neg_right, sub_neg_eq_add, add_comm z y]
+    rfl
+  have h_self : fockInner (polyVector ε P) (polyVector ε P) = innerSL w w := by
+    simp only [modelInner_self, innerSL_self, measure_eq_normalizedVolume, hw]
+  have h_decay :=
+    TauCeti.Fock.norm_toLp_pow_mul_norm_innerSL_heisenbergRep_weilRep_le hP_hom σ' y hA n
+  rw [← h_coeff, ← h_self] at h_decay
+  rw [inv_pow, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hy _), mul_comm]
+  exact h_decay.trans_eq (by dsimp only [σ', toTauCetiUnitary]; ring)
 
 end FockCoeffDecay
 
