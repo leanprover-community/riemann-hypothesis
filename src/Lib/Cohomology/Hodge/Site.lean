@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.RegularLocalRing.Defs
@@ -292,6 +293,18 @@ A ⊕ M. -/
 abbrev HodgeH.scale : HodgeH N q →+ HodgeH N q :=
   H.map hodgeCoeff (HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ N)) q
 
+open TauCeti.CommAlgCat (HodgePair)
+
+/-- View a Hodge test `(A, A^ι)` as Tau Ceti's `HodgePair`. -/
+private def HodgeTest.toHodgePair : HodgeTest k ⥤ HodgePair k where
+  obj X := ⟨X.baseAlg, X.Index⟩
+  map f := ⟨f.1, f.2⟩
+
+/-- View Tau Ceti's `HodgePair` as a `HodgeTest`. -/
+private def HodgeTest.ofHodgePair : HodgePair k ⥤ HodgeTest k where
+  obj X := ⟨X.baseAlg, X.Index⟩
+  map f := ⟨f.alg, f.mod⟩
+
 namespace HodgeTest
 
 section Away
@@ -300,45 +313,15 @@ variable (g : A) (h_loc : (Submonoid.powers g).IsLocalizationMap f) (Z : HodgeTe
 
 include h_loc
 
-/-- Let `f : A → B` be a localisation of `k`-algebras at the powers of `g`. Then a morphism of
-pairs out of `(B, B^ι)` is determined by its composite with the morphism `(A, A^ι) → (B, B^ι)`
-induced by `f`. -/
-private lemma injective_withIndex_map_comp_of_away :
-    Injective fun y : (withIndex ι).obj B ⟶ Z ↦ (withIndex ι).map f ≫ y := by
-  let : Algebra A B := f.hom.toAlgebra
-  have : Away g B := ⟨h_loc⟩
-  intro y y' h_eq
-  refine hom_ext ?_ fun i ↦ ?_
-  · -- The algebra maps agree after the localisation map `f`, hence everywhere.
-    have h_fst : f ≫ y.1 = f ≫ y'.1 := congrArg Sigma.fst h_eq
-    exact Hom.ext (algHom_ext (.powers g) (congrArg Hom.hom h_fst))
-  · -- On the basis vectors, which `f` sends to basis vectors.
-    have h_snd : ((withIndex ι).map f ≫ y).2 (single i 1) =
-        ((withIndex ι).map f ≫ y').2 (single i 1) :=
-      congrArg (fun h : (withIndex ι).obj A ⟶ Z ↦ h.2 (single i 1)) h_eq
-    rwa [comp_snd_apply, comp_snd_apply, withIndex_map_snd_single f i] at h_snd
-
 /-- Objects of `HodgeTest k` are pairs (A, A^ι): a commutative k-algebra A with the free module on a
 finite index set ι, and `withIndex ι` sends A to (A, A^ι). Let f : A → B be a map of k-algebras that
 is a localisation at the powers of g. Then any morphism of pairs φ : (A, A^ι) → Z whose algebra map
 φ.1 sends g to a unit factors uniquely through the morphism (A, A^ι) → (B, B^ι) induced by f. -/
 lemma existsUnique_lift_away (φ : (withIndex ι).obj A ⟶ Z) (hg : IsUnit (φ.1 g)) :
     ∃! y : (withIndex ι).obj B ⟶ Z, (withIndex ι).map f ≫ y = φ := by
-  -- A morphism out of `(B, B^ι)` is an algebra map with the images of the basis vectors. The
-  -- algebra map is fixed by the universal property of the localisation, and `f` preserves the
-  -- basis (`withIndex_map_snd_single`).
-  let : Algebra A B := f.hom.toAlgebra
-  have : Away g B := ⟨h_loc⟩
-  -- The lift: the algebra map `B → Z` given by the localisation, and on the basis
-  -- `single i 1 ↦ φ.2 (single i 1)`.
-  let lift : (withIndex ι).obj B ⟶ Z :=
-    ⟨ofHom (Away.liftAlgHom g hg), semilinearOfBasis _ fun i ↦ φ.2 (single i 1)⟩
-  have h_lift : (withIndex ι).map f ≫ lift = φ :=
-    hom_ext (Hom.ext (AlgHom.ext fun x ↦ Away.lift_eq (S := B) g hg x)) fun i ↦ by
-      rw [comp_snd_apply, withIndex_map_snd_single f i]
-      exact semilinearOfBasis_single _ _ i
-  exact (injective_withIndex_map_comp_of_away f g h_loc Z).existsUnique_of_mem_range
-    ⟨lift, h_lift⟩
+  obtain ⟨y, hy, huniq⟩ := (HodgePair.existsUnique_lift_away_iff f g h_loc (toHodgePair.map φ)).2 hg
+  exact ⟨ofHodgePair.map y, congrArg ofHodgePair.map hy, fun y' hy' ↦
+    congrArg ofHodgePair.map (huniq (toHodgePair.map y') (congrArg toHodgePair.map hy'))⟩
 
 end Away
 
