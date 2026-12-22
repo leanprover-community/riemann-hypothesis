@@ -121,18 +121,16 @@ lemma besselOrbitalIntegral_apply {G I : Type*} [Group G] [MeasurableSpace G] (�
     besselOrbitalIntegral μ W γ (i, j) = ∫ y : G, W y i * starRingEnd ℂ (W (γ⁻¹ * y) j) ∂μ :=
   rfl
 
-/-- The orbital integral tensor `∫ W y ⊗ (W (γ⁻¹ * y))^* ∂μ` depends only on the values
-`W (γ⁻¹ * y)` at the points `y` with `W y ≠ 0`. -/
+/-- The orbital integral tensor `∫ W y ⊗ (W (γ⁻¹ * y))^* ∂μ` is unchanged if the two
+translates of `W` agree almost everywhere on the support of `W`. -/
 lemma besselOrbitalIntegral_congr {G I : Type*} [Group G] [MeasurableSpace G] (μ : Measure G)
     {W : G → EuclideanSpace ℂ I} {γ γ' : G}
-    (h_eq : ∀ y : G, W y ≠ 0 → W (γ⁻¹ * y) = W (γ'⁻¹ * y)) :
+    (h_eq : ∀ᵐ y ∂μ, W y ≠ 0 → W (γ⁻¹ * y) = W (γ'⁻¹ * y)) :
     besselOrbitalIntegral μ W γ = besselOrbitalIntegral μ W γ' := by
   ext ⟨i, j⟩
   rw [besselOrbitalIntegral_apply, besselOrbitalIntegral_apply]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  by_cases hy : W y = 0
-  · simp [hy]
-  · simp only [h_eq y hy]
+  refine integral_congr_ae (h_eq.mono fun y hy ↦ ?_)
+  rcases or_iff_not_imp_left.mpr hy with h | h <;> simp [h]
 
 /-- If the orbital integral tensor is nonzero, then the set of `y` where both `W y` and
 `W (γ⁻¹ * y)` are nonzero has positive measure. A nonzero coordinate of the tensor gives
@@ -309,7 +307,7 @@ private lemma eventually_besselOrbitalIntegral_mul_eq_self :
           (y⁻¹ * weylElem 𝔰.ϱ p * s * (weylElem 𝔰.ϱ r)⁻¹ * y) := by
       group
     exact h_ne (by rw [h_arg, besselVector_mul_right Z _ (h_cong y hC)])
-  exact besselOrbitalIntegral_congr F.groupMeasure W_eq
+  exact besselOrbitalIntegral_congr F.groupMeasure (.of_forall W_eq)
 
 /-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l` is a
 density depending on `p` times `∫ W y ⊗ (W (l w_p⁻¹ y))^*` over the unitary group, with `W` the

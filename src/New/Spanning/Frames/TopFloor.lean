@@ -228,7 +228,7 @@ lemma _root_.New.Floors.PlaceData.scaledOrbitalIntegral_mul_left (r : ℕ → A�
       Z.besselVector ((weylElem 𝔰.ϱ r * l⁻¹)⁻¹ * y) := by
     simp [mul_assoc, besselVector_mul_left Z hk]
   rw [scaledOrbitalIntegral, scaledOrbitalIntegral,
-    besselOrbitalIntegral_congr F.groupMeasure fun y _ ↦ hW y]
+    besselOrbitalIntegral_congr F.groupMeasure (.of_forall fun y _ ↦ hW y)]
 
 /-- Let the elements `β θ` of a group lie in distinct left cosets of a subgroup `K`, so that at most
 one `g * β θ` lies in `K`. If `c θ ≤ b` whenever `g * β θ ∈ K`, then the sum of the `c θ` over the
