@@ -1,5 +1,7 @@
 module
 
+import TauCeti.Topology.Algebra.Module.AdicActionContinuity
+
 import Mathlib.AlgebraicGeometry.PointsPi
 import Mathlib.AlgebraicGeometry.QuasiAffine
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
@@ -484,18 +486,6 @@ finite-dimensional over `ℚ_p`. -/
 instance {n : ℕ} : Module.Finite ℚ_[p] (ellAdicCohom R Ω n ⟨Y⟩) :=
   (finite_padic_cohomology n).base_change ℤ_[p] ℚ_[p] _
 
-/-- For a `ℤ_p`-linear map `L` from a finitely generated `ℤ_p`-module `M` to `ℚ̄_p ^ N` and a
-neighbourhood `U` of `0`, some power `p ^ k` maps the image of `L` into `U`. -/
-private lemma exists_pow_smul_mapsTo_of_fg {M : Type*} [AddCommGroup M] [Module ℤ_[p] M]
-    (hM : Module.Finite ℤ_[p] M) {N : ℕ} (L : M →ₗ[ℤ_[p]] Fin N → PadicAlgCl p)
-    {U : Set (Fin N → PadicAlgCl p)} (hU : U ∈ nhds 0) :
-    ∃ k : ℕ, Set.MapsTo ((p : ℚ_[p]) ^ k • ·) (Submodule.map L ⊤ : Set _) U := by
-  -- `M` is finitely generated, so `L M` is compact, hence bounded.
-  have h_bounded : Bornology.IsVonNBounded ℚ_[p] (Submodule.map L ⊤ : Set (Fin N → PadicAlgCl p)) :=
-    (Submodule.isCompact_of_fg (.map L hM.fg_top)).isVonNBounded ℚ_[p]
-  exact ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one Padic.norm_p_lt_one).eventually
-    ((h_bounded hU).eventually_nhds_zero (mem_of_mem_nhds hU))).exists
-
 /-- The `R`-algebra automorphism of `Ω` induced by `g ∈ Gal(Ω/K)`, as an endomorphism under `R`. -/
 private noncomputable abbrev galoisUnderHom {K : Type*} [Field K] [Algebra K Ω] [Algebra R K]
     [IsScalarTower R K Ω] (g : Gal(Ω/K)) :
@@ -512,6 +502,23 @@ private noncomputable abbrev galoisIntegralPullback {K : Type*} [Field K] [Algeb
   H.map _ (freeAb.map (mapOnTests (baseChangeTransition (pointsToBase Y.hom)
     (galoisUnderHom (R := R) g).right (galoisUnderHom (R := R) g).w))) n t
 
+/-- The `ℤ_p`-linear pullback action of `Gal(Ω/K)` on integral cohomology `Hⁿ(Y_Ω, ℤ_p)`. -/
+private noncomputable def galoisIntegralAction {K : Type*} [Field K] [Algebra K Ω]
+    [Algebra R K] [IsScalarTower R K Ω] (n : ℕ) :
+    Gal(Ω/K) →* Module.End ℤ_[p] (H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n) where
+  toFun g := H.mapₗ ℤ_[p] ellAdicCoeff (freeAb.map (mapOnTests (baseChangeTransition
+    (pointsToBase Y.hom) (galoisUnderHom (R := R) g).right (galoisUnderHom (R := R) g).w))) n
+  map_one' := LinearMap.ext fun t ↦ by
+    change H.map _ _ n t = t
+    rw [show baseChangeTransition (pointsToBase Y.hom)
+        (galoisUnderHom (R := R) (1 : Gal(Ω/K))).right _ = 𝟙 _ from by
+      ext B z; exact baseChangeOf.ext rfl fun _ ↦ rfl]
+    rw [show mapOnTests (𝟙 _) = 𝟙 _ from Functor.whiskerLeft_id testIncl, freeAb.map_id, H.map_id]
+  map_mul' g g' := LinearMap.ext fun t ↦ by
+    change H.map _ _ n t = H.map _ _ n (H.map _ _ n t)
+    rw [← H.map_comp, ← freeAb.map_comp, ← Functor.whiskerLeft_comp]
+    congr 3
+
 omit [IsCharted (R := R) Y Ω] in
 /-- For an integral cohomology class `t` in `Hⁿ(Y_Ω, ℤ_p)` and any `k`, for `g ∈ Gal(Ω/K)` near `1`
 the difference between the pullback of `t` along `g` and `t` is divisible by `p ^ k`. -/
@@ -519,7 +526,7 @@ private lemma eventually_exists_pow_smul_eq_sub_of_galoisAction (n : ℕ) (K : T
     [Algebra K Ω] [Algebra R K] [IsScalarTower R K Ω] [G : IsProGalois Gal(Ω/K) K Ω]
     (t : H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n) (k : ℕ) :
     ∀ᶠ g : Gal(Ω/K) in nhds 1, ∃ y : H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n,
-      ((p ^ k : ℕ) : ℤ_[p]) • y = galoisIntegralPullback (R := R) (Y := Y) g t - t := by
+      (p : ℤ_[p]) ^ k • y = galoisIntegralPullback (R := R) (Y := Y) g t - t := by
   -- `q` is reduction modulo `p ^ k`: the sequence `0 → ℤ_p → ℤ_p → W_k(𝔽_p) → 0` is exact.
   obtain ⟨q, hq⟩ := exists_ellAdicCoeff_modShortExact_pow (ℓ := p) k
   -- The cohomology of `Y_Ω` with these coefficients is the colimit over the subalgebras generated
@@ -546,7 +553,8 @@ private lemma eventually_exists_pow_smul_eq_sub_of_galoisAction (n : ℕ) (K : T
       rw [← ConcreteCategory.comp_apply, ← F.map_comp, h_fix]
     rw [map_sub, sub_eq_zero]
     exact (h1.trans h2).trans hz
-  exact hq.exists_smul_eq_of_push_eq_zero _ h_red
+  obtain ⟨y, hy⟩ := hq.exists_smul_eq_of_push_eq_zero _ h_red
+  exact ⟨y, by rw [← Nat.cast_pow]; exact hy⟩
 
 /-- Let `Y` be proper over `R` and charted over `Ω`, and `Gal(Ω/K)` the profinite Galois group of
 `Ω` over a field `K`, acting `R`-linearly. For a class `x` in `Vⁿ(Y) = ℚ_p ⊗ Hⁿ(Y_Ω, ℤ_p)` and a
@@ -556,34 +564,16 @@ lemma ellAdicCohom.continuous_galoisAction (n : ℕ) (K : Type*) [Field K] [Alge
     (x : (ellAdicCohom R Ω n).obj (Opposite.op Y)) {N : ℕ}
     (l : ellAdicCohom R Ω n ⟨Y⟩ →ₗ[ℚ_[p]] Fin N → PadicAlgCl p) :
     Continuous fun g : Gal(Ω/K) ↦ l (galoisAction R Ω Gal(Ω/K) Y n g x) := by
-  -- Reduce to a pure tensor `a ⊗ t` and to continuity at `g₀`: given a neighbourhood `U` of `0`,
-  -- find an open subgroup of `g` with `L (g t - t) ∈ U`, where `L y = l (g₀ (a ⊗ y))`. The image of
-  -- `L` is compact, so `p ^ k` maps it into `U`; and `g t - t` is divisible by `p ^ k` as soon as
-  -- `g` fixes the finitely many elements of `Ω` over which `t` modulo `p ^ k` is defined.
   let M := H (freeAb (testIncl ⋙ geomPoints R Ω Y)) ellAdicCoeff n
-  obtain ⟨S, hx⟩ : ∃ S : Finset (ℚ_[p] × M), x = ∑ i ∈ S, i.1 ⊗ₜ[ℤ_[p]] i.2 := x.exists_finset
-  -- `l` after the action of `g` is additive, so the map is a sum of maps `g ↦ l (g (a ⊗ t))`.
-  let toCohom : TensorProduct ℤ_[p] ℚ_[p] M →ₗ[ℚ_[p]] ellAdicCohom R Ω n ⟨Y⟩ := LinearMap.id
-  have hx' : x = ∑ i ∈ S, toCohom (i.1 ⊗ₜ[ℤ_[p]] i.2) :=
-    (congrArg toCohom hx).trans (map_sum toCohom _ S)
-  rw [hx']
-  simp_rw [map_sum]
-  refine continuous_finsetSum S fun ⟨a, t⟩ _ ↦ continuous_iff_continuousAt.2 fun g₀ ↦ ?_
-  refine tendsto_sub_nhds_zero_iff.1 fun U hU ↦ (map_mul_left_nhds_one _).ge (Filter.mem_map.2 ?_)
-  let L : M →ₗ[ℤ_[p]] Fin N → PadicAlgCl p :=
-    (l ∘ₗ galoisAction R Ω Gal(Ω/K) Y n g₀).restrictScalars ℤ_[p] ∘ₗ
-      TensorProduct.mk ℤ_[p] ℚ_[p] M a
-  obtain ⟨k, hk⟩ := exists_pow_smul_mapsTo_of_fg (finite_padic_cohomology n) L hU
-  filter_upwards [eventually_exists_pow_smul_eq_sub_of_galoisAction n K t k] with g ⟨y, hy⟩
-  simp only [Set.mem_preimage, map_mul]
-  -- `gt` is the integral class `g t`: the pullback of `t` along the automorphism `g` of `Y_Ω`.
-  let gt : M := galoisIntegralPullback (R := R) (Y := Y) g t
-  change L gt - L t ∈ U
-  -- apply `L` to `hy`; the scalar `p ^ k` of `ℤ_p` and that of `ℚ_p` both act as `p ^ k • ·`
-  have h_eq : L gt - L t = (p : ℚ_[p]) ^ k • L y := by
-    rw [← map_sub, ← hy, map_smul, Nat.cast_smul_eq_nsmul, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
-  rw [h_eq]
-  exact hk (Submodule.mem_map_of_mem Submodule.mem_top)
+  have : Module.Finite ℤ_[p] M := finite_padic_cohomology n
+  let : DistribMulAction Gal(Ω/K) M :=
+    DistribMulAction.compHom M (galoisIntegralAction (R := R) (Y := Y) n)
+  have : SMulCommClass Gal(Ω/K) ℤ_[p] M :=
+    ⟨fun g r t ↦ (galoisIntegralAction (R := R) (Y := Y) n g).map_smul r t⟩
+  let l' : TensorProduct ℤ_[p] ℚ_[p] M →ₗ[ℚ_[p]] Fin N → PadicAlgCl p := l
+  exact l'.continuous_linearMap_lTensor_smul_of_finite (fun r ↦ r.property) (π := (p : ℤ_[p]))
+    (by rw [map_natCast]; exact Padic.norm_p_lt_one)
+    (fun t k ↦ eventually_exists_pow_smul_eq_sub_of_galoisAction n K t k) x
 
 end New.Variety
 
