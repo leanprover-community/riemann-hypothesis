@@ -11,6 +11,7 @@ public import Lib.Shimura.ComplexTheta.AppellHumbertData
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Measure.HaarModulus
+import TauCeti.LinearAlgebra.Matrix.Reflection
 
 /-!
 # Adelic frames over a CM field, torsion classes, period lattices and period maps
@@ -188,10 +189,8 @@ def ratConj : Matrix n n ℂ := toConjAct (z.map (Φ v₀)) • J
 /-- Every conjugate of a reflection is a reflection. -/
 lemma IsReflection.conj {J : Matrix n n ℂ} (z : GL n ℂ) (hJ : IsReflection J) :
     IsReflection (z.val * J * z⁻¹.val) := by
-  obtain ⟨u, w, h_dot, rfl⟩ := hJ
   -- The new line is `z u` and the new form is `w z⁻¹`.
-  refine ⟨z.val *ᵥ u, w ᵥ* z⁻¹.val, by simpa [dotProduct_mulVec] using h_dot, ?_⟩
-  simp [mul_sub, sub_mul, mul_vecMulVec, vecMulVec_mul]
+  exact Matrix.isNegReflection_iff.mp ((Matrix.isNegReflection_iff.mpr hJ).conj z)
 
 /-- Changing the form `β` to `zᴴ β z`, for `z` in `GL_n(E)`, corresponds to multiplying the frame by
 `z` on the left. -/
@@ -578,14 +577,15 @@ abbrev BallBase : Type := Fin (card n - 1) → ℂ
 `v` of `E` other than `v₀`. -/
 abbrev BallFibre : Type _ := (ℂ × BallBase n) × ({v : InfinitePlace E // v ≠ v₀} → n → ℂ)
 
-variable {E n} {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
-  {ℓ : Matrix n n ℂ} {Q : RealVectors E n ≃L[ℝ] V}
-
 /-- Scaling by a complex number is scaling by its real part plus scaling by its imaginary part
 times `Complex.I`. -/
-lemma smul_eq_re_smul_add_im_smul (a : ℂ) (z : V) : a • z = a.re • z + a.im • Complex.I • z := by
+lemma smul_eq_re_smul_add_im_smul {V : Type*} [AddCommMonoid V] [Module ℝ V] [Module ℂ V]
+    [IsScalarTower ℝ ℂ V] (a : ℂ) (z : V) : a • z = a.re • z + a.im • Complex.I • z := by
   match_scalars
   simp
+
+variable {E n} {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
+  {ℓ : Matrix n n ℂ} {Q : RealVectors E n ≃L[ℝ] V}
 
 /-- If `(E ⊗ ℝ)ⁿ` is isomorphic over `ℝ` to the complex vector space `V`, the complex dimension of
 `V` is `abelianDim E n`, the number of indices times the number of infinite places of `E`. -/

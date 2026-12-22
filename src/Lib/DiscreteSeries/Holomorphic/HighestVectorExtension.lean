@@ -6,13 +6,14 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.Calculus.FDeriv.Rays
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
@@ -179,6 +180,14 @@ private lemma lowerLiePart_zero_eq (Z : Matrix n n ℂ) :
   change lowerMask ε' o Z - signMatrix ε * starL' ℝ (lowerMask ε' o Z) * signMatrix ε = _
   rw [starL'_apply, star_eq_conjTranspose]
 
+private lemma lowerLiePart_zero_eq_tauCeti (Z : Matrix n n ℂ) :
+    lowerLiePart ε ε' o 0 Z = TauCeti.DiscreteSeries.lowerLiePart ε ε' o 0 Z := by
+  have h_mask : lowerMask ε' o Z = TauCeti.DiscreteSeries.lowerMask ε' o Z := by
+    ext i j
+    rw [lowerMask_apply, TauCeti.DiscreteSeries.lowerMask_apply]
+  rw [lowerLiePart_zero_eq, TauCeti.DiscreteSeries.lowerLiePart_apply, h_mask]
+  simp [signMatrix, TauCeti.Fock.signMatrix_eq_diagonal]
+
 /-- A chart at `1` adapted to the triangular matrices. Let `E` send `0` to `1` with strict
 derivative the identity. Let `L` be real linear, with every `E (L Z)` block diagonal for `ε`, and
 let `L Z` and `Z` have the same entries below the diagonal inside the blocks (`lowerMask` keeps
@@ -271,27 +280,16 @@ private lemma diagChar_one (w : n → ℤ) : diagChar w (1 : Matrix n n ℂ) = 1
 private lemma isBorelMatrix_one : IsBorelMatrix o (1 : Matrix n n ℂ) :=
   ⟨blockTriangular_one, by rw [det_one]; exact one_ne_zero⟩
 
-/-- Let `D` be a continuous family of `ℂ`-linear maps from `E` to a Banach space `X`. If
+/-- Let `D` be a continuous family of `ℂ`-linear maps from `E` to `X`. If
 `t ↦ f (t • Y)` has derivative `D (t • Y) Y` at every real `t`, for all `Y`, then `f` is complex
 differentiable at `0` with derivative `D 0`. -/
-theorem hasFDerivAt_of_rays [CompleteSpace X]
+theorem hasFDerivAt_of_rays
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (f : E → X)
     (D : E → E →L[ℂ] X) (hD_cont : Continuous D)
     (h_ray : ∀ (Y : E) (t : ℝ), HasDerivAt (fun s : ℝ ↦ f (s • Y)) (D (t • Y) Y) t) :
-    HasFDerivAt f (D 0) 0 := by
-  -- `f Y - f 0` is the integral of the form `D` along the segment from `0` to `Y`.
-  have ftc (Y : E) : ∫ t in (0 : ℝ)..1, D (t • Y) Y = f ((1 : ℝ) • Y) - f ((0 : ℝ) • Y) :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ h_ray Y t)
-      (((hD_cont.comp (continuous_id.smul continuous_const)).clm_apply
-        continuous_const).intervalIntegrable 0 1)
-  have integral_eq (Y : E) : ∫ᶜ Z in .segment 0 Y, D Z = f Y - f 0 := by
-    rw [curveIntegral_segment]
-    simp only [AffineMap.lineMap_apply_module, smul_zero, zero_add, sub_zero, ftc, one_smul,
-      zero_smul]
-  have h := (HasFDerivAt.curveIntegral_segment_source (a := 0) hD_cont).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun Y ↦ (integral_eq Y).symm)
-  exact (h.add_const (f 0)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun Y ↦ (sub_add_cancel (f Y) (f 0)).symm)
+    HasFDerivAt f (D 0) 0 :=
+  HasFDerivAt.of_rays hD_cont.continuousAt <| Filter.Eventually.of_forall fun Y t _ ↦ by
+    simpa only [zero_add] using (h_ray Y t).hasDerivWithinAt
 
 /-- The product of principal minors `weightMinors w` is continuous along a continuous family of
 invertible matrices. -/
@@ -568,20 +566,13 @@ end CoeffMap
 
 end HCParam.IsKHighest
 
-variable [CompleteSpace X]
-
 /-- The exponential of `lowerLiePart ε ε' o 0 Z = N - J Nᴴ J` is block diagonal for `ε'`. Here
 `J = diag ε` and `N` is the part of `Z` below the diagonal for `o` inside the blocks of `ε'`. -/
 lemma exp_lowerLiePart_zero_mem_blockDiagAlg (Z : Matrix n n ℂ) :
     NormedSpace.exp (lowerLiePart ε ε' o 0 Z) ∈ blockDiagAlg ε' := by
-  have h_mem : lowerLiePart ε ε' o 0 Z ∈ blockDiagAlg ε' :=
-    mem_blockDiagAlg.2 fun i j h_sign ↦ by
-      rw [lowerLiePart_zero_eq, Matrix.sub_apply, signMatrix_mul_conjTranspose_mul_apply,
-        lowerMask_apply, lowerMask_apply]
-      simp only [h_sign, h_sign.symm, and_false, ↓reduceIte, map_zero, mul_zero, zero_mul,
-        sub_zero]
-  rw [mem_blockDiagAlg_iff_commute] at h_mem ⊢
-  exact h_mem.exp_right
+  rw [lowerLiePart_zero_eq_tauCeti, mem_blockDiagAlg]
+  exact TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.mp
+    (TauCeti.DiscreteSeries.exp_lowerLiePart_mem_blockDiagonalSubalgebra ε ε' o 0 Z)
 
 /-- Let `x` be highest of weight `u` for the order `-o` and the blocks of `ε'`, with `o` injective.
 Then `lowerLiePart ε ε' o 0 Y = N - J Nᴴ J` acts on `x` as `N = lowerMask ε' o Y`: the strictly
@@ -608,13 +599,10 @@ lemma HCParam.IsKHighest.apply_lowerLiePart_zero (ho : o.Injective) {ρ : GlModu
 inside the blocks of `ε'`. -/
 lemma lowerMask_lowerLiePart_zero (Z : Matrix n n ℂ) :
     lowerMask ε' o (lowerLiePart ε ε' o 0 Z) = lowerMask ε' o Z := by
+  rw [lowerLiePart_zero_eq_tauCeti]
   ext i j
-  rw [lowerMask_apply, lowerLiePart_zero_eq, Matrix.sub_apply,
-    signMatrix_mul_conjTranspose_mul_apply, lowerMask_apply, lowerMask_apply]
-  by_cases h_lower : o j < o i ∧ ε' i = ε' j
-  · simp only [h_lower, and_self, ↓reduceIte, h_lower.1.asymm, false_and, map_zero, mul_zero,
-      zero_mul, sub_zero]
-  · simp only [h_lower, ↓reduceIte]
+  simpa only [lowerMask_apply, TauCeti.DiscreteSeries.lowerMask_apply] using
+    congrFun₂ (TauCeti.DiscreteSeries.lowerMask_lowerLiePart ε ε' o 0 Z) i j
 
 /-- Let `x` be highest for the order `-o` and the blocks of `ε'`, with `o` injective, and let `c` be
 a continuous coefficient map for `ρ` (its derivative along `exp (s • Y)` is given by `ρ Y`). Write
@@ -729,10 +717,7 @@ private lemma HCParam.IsKHighest.differentiableAt_borelExtension (ho : o.Injecti
   -- Near `y` we have `extend = inChart ∘ ψ ∘ shift`, because `v Z` has zero diagonal.
   have tri_diag (Z : Matrix n n ℂ) (i : n) : tri Z i i = (1 + Z) i i := by
     dsimp only [tri, v]
-    rw [Matrix.add_apply, Matrix.add_apply, sub_apply, one_apply_eq_self, Matrix.sub_apply,
-      lowerLiePart_zero_eq, Matrix.sub_apply, signMatrix_mul_conjTranspose_mul_apply,
-      lowerMask_apply]
-    simp only [lt_irrefl, false_and, ↓reduceIte, map_zero, mul_zero, zero_mul, sub_zero]
+    simp [Matrix.add_apply, Matrix.sub_apply, lowerLiePart_zero_eq_tauCeti]
   refine (comp_diff.comp y shift.differentiableAt).congr_of_eventuallyEq (factor.mono ?_)
   rintro y' ⟨tri_borel, h_factor⟩
   change extend y' = inChart (ψ (shift y'))

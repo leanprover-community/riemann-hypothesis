@@ -289,7 +289,7 @@ lemma cupProduct_flip {R R' S Γ : Type} [CommRing R] [CommRing R'] [CommRing S]
   -- expand `b (x (g * h)) (y (g * h))` by the cocycle identities and `h_equivariant`
   have h_expand : b (x (g * h)) (y (g * h)) = b (x g) (y g) + b (x g) (N.ρ g (y h))
       + b (M.ρ g (x h)) (y g) + W.ρ g (b (x h) (y h)) := by
-    simp only [hx_mul, hy_mul, map_add, AddMonoidHom.add_apply, h_equivariant]
+    simp only [hx_mul, hy_mul, map_add, add_apply, h_equivariant]
     abel
   -- the coboundary condition at `(g, h)`, with both cup products written out
   change b.flip (y g) (M.ρ g (x h)) - -b (x g) (N.ρ g (y h))
@@ -713,7 +713,7 @@ lemma QZChar.cyclicClass_spec (χ : ↥(QZChar Γ)) :
     have h_zero : QZChar.comap (subgroupIncl U) χ = 0 :=
       Subtype.ext (funext fun u : U.toSubgroup ↦ u.property)
     rw [cyclicClass_corestrictH0 U χ y hy 0, smul_zero]
-    rw [h_zero, map_zero, map_zero, AddMonoidHom.zero_apply]
+    rw [h_zero, map_zero, map_zero, zero_apply]
 
 variable [IsAlgClosed Ω] [Module.Finite K L] [Algebra.IsSeparable K L]
 
@@ -729,11 +729,9 @@ lemma corestrictH0_ofBase_eq_norm (U : OpenSubgroup Γ) [IsProGalois U.toSubgrou
   have : MulAction.IsPretransitive Γ (L →ₐ[K] Ω) :=
     MulAction.isPretransitive_compHom (G := L →ₐ[K] Ω) (toAlgAut_surjective Γ)
   have h_stab : U.toSubgroup = MulAction.stabilizer Γ φ := by
-    rw [(eq_fixingSubgroup_of_isProGalois (L := L) (V := U.toSubgroup)).1]
-    ext g
-    rw [mem_fixingSubgroup_iff, MulAction.mem_stabilizer_iff]
-    exact ⟨fun h ↦ AlgHom.ext fun x ↦ h _ ⟨x, rfl⟩, fun h _ ⟨x, hx⟩ ↦
-      hx ▸ DFunLike.congr_fun h x⟩
+    exact (eq_fixingSubgroup_of_isProGalois (L := L) (V := U.toSubgroup)).1.trans <|
+      congrArg (Subgroup.comap (toAlgAut Γ K Ω))
+        (TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup φ).symm
   -- Cosets of the stabilizer of `φ` are the embeddings of `L` into `Ω`.
   let e := (Subgroup.quotientEquivOfEq h_stab).trans (TauCeti.quotientStabilizerEquiv Γ φ)
   have he (q : Γ ⧸ U.toSubgroup) : e q = q.out • φ := by

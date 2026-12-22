@@ -174,6 +174,21 @@ variable {p : ℕ} [ThePrime p]
 
 open Algebra Submodule Matrix IsScalarTower Finset Function NonarchimedeanGroup algebraMap
 
+/-- `coordAction` is semilinear with respect to `PadicAlgCl p`: scaling a vector by `a`
+moves `a` through the Galois action. -/
+private lemma coordAction_smul_padicAlgCl {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : Module.Basis ι ℤ_[p] T) (g : Γ) (a : PadicAlgCl p) (x : ι → BdR) :
+    coordAction ρ e g (a • x) = (toGp g • a) • coordAction ρ e g x := by
+  have h_a : toGp g • algebraMap (PadicAlgCl p) BdR a =
+      algebraMap (PadicAlgCl p) BdR (toGp g • a) :=
+    BdR.smul_algebraMap_padicAlgCl (toGp g) a
+  funext i
+  change ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • (a • x j) =
+    (toGp g • a) • ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • x j
+  rw [Algebra.smul_def, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Algebra.smul_def, smul_mul', h_a, mul_left_comm]
+
 /-- Galois descent for `coordAction`: any vector in `ι → BdR` fixed by `coordAction ρ e g` for
 all `g` near `1` lies in the `BdR`-span of the vectors fixed by all of `Γ`. -/
 private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -185,16 +200,8 @@ private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι]
   -- fixer of its fixed field in `PadicAlgCl p`, over which the descent takes place.
   obtain ⟨V, hV⟩ := is_nonarchimedean t ht_nhds
   have h_semilinear (g : Γ) (a : PadicAlgCl p) (x : ι → BdR) :
-      coordAction ρ e g (a • x) = (toGp g • a) • coordAction ρ e g x := by
-    have h_a : toGp g • algebraMap (PadicAlgCl p) BdR a =
-        algebraMap (PadicAlgCl p) BdR (toGp g • a) :=
-      BdR.smul_algebraMap_padicAlgCl (toGp g) a
-    funext i
-    change ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • (a • x j) =
-      (toGp g • a) • ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • x j
-    rw [Algebra.smul_def, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Algebra.smul_def, smul_mul', h_a, mul_left_comm]
+      coordAction ρ e g (a • x) = (toGp g • a) • coordAction ρ e g x :=
+    coordAction_smul_padicAlgCl (ρ := ρ) e g a x
   exact span_subset_span (PadicAlgCl p) BdR _ (mem_span_fixed toGp _ h_semilinear
     (fun g hg ↦ ht_sub (hV hg)) (InfiniteGalois.fixingSubgroup_fixedField ⟨_, V.isClosed⟩).le)
 
@@ -803,7 +810,7 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
   rw [Φ.rank_comap, hΦ_range, top_inf_eq, hΦ_ker,
     rank_range_of_injective _ (fun f₁ f₂ h ↦
       funext fun i ↦ (algebraMap ℚ_[p] Bmax).injective (congrFun h i)),
-    h_prod, rank_eq_of_surjective fst_surjective, ker_fst,
+    h_prod, rank_eq_of_surjective fst_surjective, ker_fst, ← range_inr,
     rank_range_of_injective _ inr_injective]
 
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in

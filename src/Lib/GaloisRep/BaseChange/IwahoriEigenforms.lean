@@ -117,8 +117,8 @@ structure IsIwahoriMatchingPolynomial (ι : F' →+* F) (s : Fin N → F'ˣ) (t 
 valuation, with `σ ^ p = 1` and `p > 0`. Let `ι : F' →+* F` be a map whose image holds the points
 fixed by `σ` (`h_range`), along which `v` restricts to a valuation equivalent to that of `F'`
 (`h_val`), and such that every `x` with `v (ι x - 1) < 1` has `ι x = ∏ i < p, σ ^ i y` for a unit
-`y` with `v (y - 1) < 1` (`h_norms`). Let `t` over `F` and `s` over `F'` have strictly increasing
-valuations, with `ι (diagGL s)` the twisted norm (`New.twistedNorm`) of `diagGL t`. Let `P` be the
+`y` with `v (y - 1) < 1` (`h_norms`). Let `t` over `F` have strictly increasing valuations
+and let `ι (diagGL s)` for `s` over `F'` be the twisted norm of `diagGL t`. Let `P` be the
 characteristic polynomial of `ι x` for `x` in `K' s K'`, or of the twisted norm of a point of
 `K t K` (`New.iwahoriDoubleCoset`, with `K`, `K'` the groups `New.proIwahori`). Then some polynomial
 `z` matches the two double cosets at `P` (`New.IsIwahoriMatchingPolynomial`): its twisted norm is
@@ -132,15 +132,11 @@ lemma proIwahori_doubleCoset_match [CompactSpace 𝒪[F]]
     (h_norms : ∀ x : F', v (ι x - 1) < 1 → ∃ y : Fˣ,
       v (y.val - 1) < 1 ∧ ∏ i ∈ range p, (σ ^ i) y = ι x)
     {t : Fin N → Fˣ} {s : Fin N → F'ˣ} (ht_mono : StrictMono fun i : Fin N ↦ v (t i).val)
-    (hs_mono : StrictMono fun i : Fin N ↦ v (s i).val)
     (hs_norm : (diagGL s).map ι = twistedNorm (GeneralLinearGroup.map σ) p (diagGL t)) (P : F[X])
     (hP : P ∈ (fun γ : GL (Fin N) F ↦ γ.val.charpoly) ''
       (GeneralLinearGroup.map ι '' iwahoriDoubleCoset s ∪
         twistedNorm (GeneralLinearGroup.map σ) p '' iwahoriDoubleCoset t)) :
     ∃ z : F[X], IsIwahoriMatchingPolynomial σ p ι s t P z := by
-  -- Convert the two double cosets and the twisted norm to Tau Ceti's conventions.
-  -- The matching theorem only needs strict monotonicity on the extension side.
-  have _ := hs_mono
   have htn : twistedNorm (GeneralLinearGroup.map (n := Fin N) σ) p =
       MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p :=
     (_root_.funext (MonoidHom.twistedNorm_eq_list_prod_iterate (GeneralLinearGroup.map σ) p)).symm
@@ -298,7 +294,7 @@ private lemma cocyclesSplit_comap_proIwahori {τ : Gal(E'/E)} (hτ : τ ≠ 1) (
   intro δ hδ h_cocycle
   set σ : LocField u →+* LocField u := locMap (τ : E' →+* E') hs
   obtain ⟨C, -, h_tame⟩ := exists_isTameAtLevel_intAdeleMap hτ
-  obtain ⟨-, ⟨c, hc_dvd⟩, -⟩ := h_tame 0 (by simp) (by simp)
+  obtain ⟨c, hc_dvd⟩ := (h_tame 0 (by simp) (by simp)).exists_dvd_sum_range_pow_sub_one
   have hc_sum : ∑ i ∈ range (Module.finrank E E'), (intAdeleMap (τ : E' →+* E') ^ i) c = 1 := by
     rwa [zero_dvd_iff, sub_eq_zero] at hc_dvd
   have h_trace : ∑ i ∈ range (Module.finrank E E'), (σ ^ i) (c.val u) = 1 := by
@@ -451,8 +447,6 @@ private lemma isMatchingPairAbove_proIwahori
     simp +contextual [hρ_gal, hσ_v, map_mem_proIwahori_iff_of_isometry,
       (isHeckeFunction_doubleCoset isOpen_proIwahori _).2]
   · rintro _ ⟨g, hg, rfl⟩ -
-    have hNt_mono : StrictMono fun i ↦ v ((localNorm E u ∘ t) i : LocField (u.below E)) := by
-      simpa [StrictMono, ← toNormedField.norm_lt_iff] using ht
     have h_Nm : (diagGL (localNorm E u ∘ t)).map ι =
         twistedNorm (.map σ) (Module.finrank E E') (diagGL t) :=
       Units.ext (by simp [ι, σ, locMap_localNorm_eq_prod hτ hs])
@@ -468,7 +462,7 @@ private lemma isMatchingPairAbove_proIwahori
       proIwahori_doubleCoset_match hσ_v (locMap_pow_finrank_eq_one hs) hμ.out.pos
         (fun x hx ↦ mem_range_locMap_of_locMap_eq_self h_unique hτ hs hx)
         (isEquiv_comap_locMap (algebraMap E E') rfl) (exists_local_norm_eq h_unique hτ hs) ht
-        hNt_mono h_Nm _ ⟨ρ g, hg_mem, hρ_charpoly g⟩
+        h_Nm _ ⟨ρ g, hg_mem, hρ_charpoly g⟩
     exact exists_normRoot_of_isIwahoriMatchingPolynomial hw h_unique hμ_loc hs hρ_gal hρ_val
       hρ_charpoly hρ_baseChange hz
 
