@@ -292,7 +292,7 @@ theorem casimirK_one_adTwist (g : GL n ℂ) : (ρ.adTwist g).casimirK 1 = ρ.cas
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- View a `GlModule` as a Lie algebra homomorphism `Matrix n n ℂ →ₗ⁅ℂ⁆ End ℂ M`. -/
-private def toLieHom (ρ : GlModule n M) : Matrix n n ℂ →ₗ⁅ℂ⁆ End ℂ M :=
+def toLieHom (ρ : GlModule n M) : Matrix n n ℂ →ₗ⁅ℂ⁆ End ℂ M :=
   { ρ.ρ with map_lie' := ρ.map_bracket _ _ }
 
 private lemma toLieHom_apply (X : Matrix n n ℂ) : ρ.toLieHom X = ρ X := rfl
@@ -311,6 +311,9 @@ private lemma glBlockCasimir_toLieHom :
   simp [TauCeti.glBlockCasimir_def, TauCeti.glRelationCasimir_def, casimirK, casimir,
     signToBool_eq_iff, toLieHom_apply]
 
+/-- Identifies `ρ.filtration ε x s` with `TauCeti.glBlockFiltration ρ.toLieHom (signToBool ε) x s`
+by induction on `s`: at `s = 0` both are the smallest `ρ`-invariant subspace containing the
+`ε`-block image of `x`, and each step applies the same Lie bracket iteration. -/
 private lemma filtration_eq_glBlockFiltration (s : ℕ) :
     ρ.filtration ε x s = TauCeti.glBlockFiltration ρ.toLieHom (signToBool ε) x s := by
   induction s with
