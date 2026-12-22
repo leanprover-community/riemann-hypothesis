@@ -98,9 +98,9 @@ lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
 /-! ### Splitting along a kernel -/
 
 /-- If the column span of `y` lies in the kernel of `A`, then `A * y = 0`. -/
-lemma mul_eq_zero_of_colSpan_le_ker [Field k] [Fintype τ] {y : Matrix P τ k} {A : Matrix σ P k}
-    (h_le : colSpan y ≤ A.mulVecLin.ker) : A * y = 0 := by
-  simpa [IsMemLE.le_iff_mem_imp_mem, ext_iff_mulVec] using h_le
+lemma mul_eq_zero_of_colSpan_le_ker [CommRing k] [Fintype τ] {y : Matrix P τ k} {A : Matrix σ P k}
+    (h_le : colSpan y ≤ A.mulVecLin.ker) : A * y = 0 :=
+  Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker.mpr h_le
 
 variable [Fintype σ] [DecidableEq σ] [Field k]
 
