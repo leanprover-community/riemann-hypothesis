@@ -88,7 +88,7 @@ lemma comap_torsionBy {R M P : Type*} [CommRing R] [AddCommGroup M]
 
 /-- A change of coefficient coordinates preserves the triangle inequalities and their two
 quotient lengths. -/
-private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing O] [LinearOrder J]
+lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing O] [LinearOrder J]
     [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B'] (e : B ≃ₗ[O] B')
     {Z : Submodule O (G → B)} {τ τ' φ φ' : J → G} {I : Finset J} {C : O} {b : ℕ∞}
     (h : Submodule.HasTriangleCost (Z.map (e.toLinearMap.compLeft G)) τ τ' φ φ' I C b) :
