@@ -97,8 +97,6 @@ lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ
       ∀ {P : Type*} [FinComplexSpace P] (γ : P →+ G), ContinuousAt γ 0 →
         DifferentiableAt ℂ (φ ∘ γ) 0 → ∃ F : P →L[ℂ] V, ∀ z : P, e (F z) = γ z := by
   have ψ_zero : ψ 0 = 0 := by rw [← h0]; exact h_left.self_of_nhds
-  -- Analyticity of addition in the chart, with `φ ∘ ψ = id` on both axes, gives the quadratic
-  -- remainder bound `‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖` needed for `TauCeti.chartExp`.
   have h_bound : ∃ C : ℝ, ∀ᶠ p : V × V in 𝓝 0,
       ‖φ (ψ p.1 + ψ p.2) - p.1 - p.2‖ ≤ C * ‖p.1‖ * ‖p.2‖ :=
     (h_add.contDiffAt.restrict_scalars ℝ).exists_norm_comp_add_sub_sub_le_mul_norm_mul_norm
