@@ -1,6 +1,7 @@
 module
 
 import TauCeti.GroupTheory.Index.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import Lib.SiegelWeil.RallisInner.SharpData
 public import New.Spanning.Multiplicities.HeckeEigensystems
 public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
@@ -112,7 +113,7 @@ noncomputable def DescentPair.thetaLift [Nonempty r] {l : NumberField.InfinitePl
     refine mem_levelSpace.2 fun k ↦ ?_
     have h_datum := O.omega_fockDatum_star 1 k (highestVector O.columnCount O.paramV)
     simp only [map_one, one_apply_eq_self, star_highestVector] at h_datum
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, ← toAlgForm_formRep,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← toAlgForm_formRep,
       hfit.isArrow_fockDatum.formRep_formLift_of_eq_smul h_datum, map_one, one_apply_eq_self,
       map_smul]
 
@@ -301,19 +302,14 @@ lemma card_isUnit_submatrix {R : Type} [CommRing R] (ι : r ↪ n) :
   classical
   let rows : r ⊕ {a : n // a ∉ Set.range ι} ≃ n :=
     (ι.toEquivRange.sumCongr (.refl _)).trans (Equiv.sumCompl fun a : n ↦ a ∈ Set.range ι)
-  let blocks : Matrix n r R ≃ Matrix r r R × ({a : n // a ∉ Set.range ι} → r → R) :=
-    (rows.symm.arrowCongr (.refl (r → R))).trans (Equiv.sumArrowEquivProdArrow r _ (r → R))
+  let reindex : Matrix n r R ≃ Matrix (r ⊕ {a : n // a ∉ Set.range ι}) r R :=
+    rows.symm.arrowCongr (Equiv.refl (r → R))
   have card_rows : Nat.card {a : n // a ∉ Set.range ι} = card n - card r := by
     rw [Nat.card_eq_fintype_card, card_subtype_compl, Set.card_range_of_injective ι.injective]
-  calc Nat.card {x : Matrix n r R // IsUnit (x.submatrix ι id)}
-      = Nat.card ({x' : Matrix r r R // IsUnit x'} × ({a : n // a ∉ Set.range ι} → r → R)) :=
-        Nat.card_congr ((blocks.subtypeEquiv fun _ ↦ Iff.rfl).trans
-          Equiv.prodSubtypeFstEquivSubtypeProd)
-    _ = Nat.card {x' : Matrix r r R // IsUnit x'} * Nat.card R ^ ((card n - card r) * card r) := by
-        rw [Nat.card_prod, Nat.card_fun, Nat.card_fun, card_rows, ← pow_mul, mul_comm (Nat.card r),
-          Nat.card_eq_fintype_card (α := r)]
-    _ = _ := congrArg (· * _)
-        (Nat.card_congr Submonoid.unitsTypeEquivIsUnitSubmonoid.toEquiv).symm
+  let invertibleTopBlock := reindex.subtypeEquiv
+    (p := fun x ↦ IsUnit (x.submatrix ι id)) (q := fun x ↦ IsUnit x.toRows₁) fun _ ↦ Iff.rfl
+  rw [Nat.card_congr invertibleTopBlock, Matrix.natCard_isUnit_toRows₁, card_rows,
+    Nat.card_eq_fintype_card (α := r), mul_comm (card r)]
 
 /-- The block datum as a function of `n × r` matrices `x` modulo `π_M Q = O.levelModulus 1`: with
 `x_w` the reduction of `x` at `w` (`levelResidueAt`), it is `0` unless at every chosen place `x_w`
