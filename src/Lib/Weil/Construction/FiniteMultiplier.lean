@@ -73,7 +73,6 @@ lemma New.eq_one_of_apply_apply_eq_neg {X : Type*} [AddCommGroup X] [Fintype X]
     (h_zero : F 0 = 1) (h_real : IsSelfAdjoint (∑ x : X, F x)) {r : ℤ} (hr : r ≡ 1 [ZMOD 4])
     {a b : ℕ} {c : ℂ} (hc : ‖c‖ = 1) (h_eq : c * r ^ a = (∑ x : X, F x) * r ^ b) :
     c = 1 :=
-  -- Values of finite order are algebraic integers, so the order-four orbit congruence applies.
   TauCeti.eq_one_of_apply_apply_eq_neg h_tors h_sq h_inv
     (fun x ↦ isIntegral (.orderOf (F x)) (h_order x).orderOf_pos) h_zero h_real hr hc h_eq
 
@@ -319,7 +318,6 @@ lemma selfDualAddChar_traceOne_dotProduct_eq_one {x y : ι → 𝔸f E}
 /-- On the standard lattice, the semicharacter squares to one. -/
 lemma semichar_mul_self {y : ι → 𝔸f E} (hy : y ∈ stdLattice E ι) :
     semichar y * semichar y = 1 := by
-  -- Apply `semichar_add` to `-y` and `y`: `semichar` is even and `β (-y) y = 1`.
   have h := semichar_add (-y) y
   rw [selfDualAddChar_traceOne_dotProduct_eq_one (neg_mem hy) hy, one_mul, neg_add_cancel,
     beta_neg_left, self_eq_one, mul_one, show semichar (-y) = semichar y by simp [semichar]] at h
@@ -361,7 +359,6 @@ private lemma mem_stdLattice_of_forall_beta_sq_eq_one {y : ι → 𝔸f E}
   refine mem_stdLattice_iff_selfDualAddChar.2 fun z hz ↦ ?_
   have h_sq : (finHeisenberg E ι).β z y ^ 2 = selfDualAddChar E (star y ⬝ᵥ z) := by
     simp [finHeisenberg, sq, ← map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half]
-  -- Swap `y` and `z` via conjugation: `ψ₀ (z* y) = ψ₀ (star (y* z)) = (ψ₀ (y* z))⁻¹`.
   have h_yz : selfDualAddChar E (star y ⬝ᵥ z) = 1 := h_sq.symm.trans (hy z hz)
   rw [← star_star (star z ⬝ᵥ y), selfDualAddChar_star, map_neg_eq_inv, star_dotProduct,
     star_star, h_yz, inv_one]
@@ -370,7 +367,6 @@ open scoped Classical in
 /-- The function `New.stdLattice.finVac` is a vacuum for the Heisenberg datum
 `New.stdLattice.finHeisenberg` with respect to the measure `New.latticeMeasure`. -/
 instance isVacuum_finVac : (finHeisenberg E ι).IsVacuum (latticeMeasure E ι) finVac := by
-  -- Package `finHeisenberg` as a `TauCeti.HeisenbergDatum` and apply the lattice-vacuum theorem.
   let H := finHeisenberg E ι
   let β : TauCeti.HeisenbergDatum (ι → 𝔸f E) :=
     ⟨H.β, H.add_left, H.add_right, H.self_eq_one, H.norm_eq_one, H.cont⟩
