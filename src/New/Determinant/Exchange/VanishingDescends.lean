@@ -55,19 +55,18 @@ lemma stdColDatum_one_one {n : Type} [Fintype n] [DecidableEq n] {μ : InfiniteP
 
 variable [WeilData E]
 
-/-- For a space `W` of rank zero, the operator `W.schrodingerOp 𝔠.ramifiedPlaces Φ` (a combination
-of Heisenberg operators at the ramified places `𝔠.ramifiedPlaces` that represents the function `Φ`
-of finite adelic vectors) sends the vacuum `W.vacElem` to `Φ 0` times the vacuum. -/
+/-- For a space `W` of rank zero and a set `S` of finite places disjoint from its conjugate, the
+operator `W.schrodingerOp S Φ` (a combination of Heisenberg operators at `S` representing `Φ`) sends
+the vacuum `W.vacElem` to `Φ 0` times the vacuum. -/
 lemma schrodingerOp_vacElem_of_isEmpty {n : Type} [Fintype n] [DecidableEq n] [IsEmpty n]
-    {s : n → ℤˣ} (W : Space E n s) {μ : InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ)
+    {s : n → ℤˣ} (W : Space E n s) {S : Set (FinPlace E)} (hS : S.IsConjDisjoint)
     (Φ : (n → 𝔸f E) → ℂ) :
-    W.schrodingerOp 𝔠.ramifiedPlaces Φ W.vacElem = Φ 0 • W.vacElem := by
+    W.schrodingerOp S Φ W.vacElem = Φ 0 • W.vacElem := by
   -- In rank zero `Φ` is a constant, so it is a multiple of the indicator function `boxIndicator`.
-  have hΦ : Φ = Φ 0 • boxIndicator n 𝔠.ramifiedPlaces := by
+  have hΦ : Φ = Φ 0 • boxIndicator n S := by
     funext x
     simp [Subsingleton.eq_zero x, boxIndicator_apply]
-  conv_lhs => rw [hΦ, map_smul, _root_.smul_apply,
-    schrodingerOp_boxIndicator 𝔠.readsAt.disjoint_star, projOn_vacElem]
+  conv_lhs => rw [hΦ, map_smul, _root_.smul_apply, schrodingerOp_boxIndicator hS, projOn_vacElem]
 
 section RankZero
 
@@ -96,7 +95,7 @@ lemma pairTheta_of_isEmpty {m : Type} [Fintype m] [DecidableEq m] {t : m → ℤ
   -- The space `H` of homomorphisms is `0`: the group acts trivially and `Φ` is read at `0`.
   set H : Space E (m × n) (homSigns s t) := W.hom V
   have h_datum : localDatum W V x Φ 𝔠.readsAt = H.integrated x (Φ 0 • H.vacElem) := by
-    rw [localDatum, schrodingerOp_vacElem_of_isEmpty,
+    rw [localDatum, schrodingerOp_vacElem_of_isEmpty _ 𝔠.readsAt.disjoint_star,
       congrArg Φ (Matrix.ext fun i j ↦ isEmptyElim (i, j))]
   rw [pairTheta, pairWeil_apply, Subsingleton.eq_one (G.onHom (g, h)), h_datum]
   simp [H, mul_assoc]
