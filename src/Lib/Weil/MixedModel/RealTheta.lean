@@ -340,7 +340,7 @@ omit [WeilData E] [DecidableEq n] in
 keeps the Gaussian `realVac`. -/
 lemma realVac_realMatrix_mulVec (y : InfinitePlace E × p → ℂ) :
     realVac (realMatrix A *ᵥ y) = realVac y := by
-  rw [realVac, realVac, star_mulVec_dotProduct, mulVec_mulVec,
+  rw [realVac, realVac, Matrix.star_mulVec_dotProduct, mulVec_mulVec,
     conjTranspose_realMatrix_mul_self A hA, one_mulVec]
 
 omit [DecidableEq n] [WeilData E] in
@@ -350,21 +350,9 @@ lemma measurePreserving_realMatrix_mulVec (h_card : card n = card p) :
     MeasurePreserving (realMatrix A *ᵥ ·) (normalizedVolume (InfinitePlace E × p))
       (normalizedVolume (InfinitePlace E × n)) := by
   classical
-  -- `realMatrix A` is a unitary matrix, so it keeps the Gaussian and hence
-  -- (`measurePreserving_equiv`) the measure.
-  have h_orth := conjTranspose_realMatrix_mul_self A hA
-  have h_orth' : realMatrix A * (realMatrix A)ᴴ = 1 :=
-    (mul_eq_one_comm_of_card_eq _ _ _ (by rw [card_prod, card_prod, h_card])).1 h_orth
-  let φ : (InfinitePlace E × p → ℂ) ≃ₜ+ (InfinitePlace E × n → ℂ) :=
-    { toFun := (realMatrix A *ᵥ ·)
-      invFun := ((realMatrix A)ᴴ *ᵥ ·)
-      left_inv y := by dsimp only; rw [mulVec_mulVec, h_orth, one_mulVec]
-      right_inv y := by dsimp only; rw [mulVec_mulVec, h_orth', one_mulVec]
-      map_add' := mulVec_add _
-      continuous_toFun := continuous_const.matrix_mulVec continuous_id
-      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
-  exact measurePreserving_equiv (realHeisenberg 1) (realHeisenberg 1) (φ := φ)
-    (realVac_realMatrix_mulVec A hA)
+  simpa only [measure_eq_normalizedVolume] using
+    TauCeti.Fock.measurePreserving_mulVec_of_conjTranspose_mul_self
+      (conjTranspose_realMatrix_mul_self A hA) (by rw [card_prod, card_prod, h_card])
 
 end
 
@@ -388,7 +376,7 @@ lemma beta_eq_coords (y y' : n → 𝔸 E) :
       star (D.lCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.kCoord *ᵥ y) +
       star (D.kCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.lCoord *ᵥ y) +
       star (D.iCoord *ᵥ y') ⬝ᵥ stdForm E s₀ *ᵥ (D.iCoord *ᵥ y) := by
-    simpa only [star_mulVec_dotProduct, mulVec_mulVec, Matrix.mul_assoc, add_mulVec,
+    simpa only [Matrix.star_mulVec_dotProduct, mulVec_mulVec, Matrix.mul_assoc, add_mulVec,
       dotProduct_add] using congrArg (fun A ↦ star y' ⬝ᵥ A *ᵥ y) h_form.symm
   simp only [adelicHeisenberg, h_dot, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul]
 
@@ -528,7 +516,7 @@ lemma IsMixedLaw.apply_omega_rho_frameAt_mulVec (hT : D.IsMixedLaw T) (g : G E s
       (adelicHeisenberg E 1).β (t.val⁻¹ᴴ *ᵥ u) (t.val *ᵥ v) = (adelicHeisenberg E 1).β u v := by
     dsimp only [adelicHeisenberg]
     congr 2
-    rw [stdForm_one, one_mulVec, one_mulVec, star_mulVec_dotProduct, mulVec_mulVec,
+    rw [stdForm_one, one_mulVec, one_mulVec, Matrix.star_mulVec_dotProduct, mulVec_mulVec,
       ← conjTranspose_mul, ← coe_units_inv, ← Units.val_mul, inv_mul_cancel, Units.val_one,
       conjTranspose_one, one_mulVec]
   rw [omega_rho, h_vec, hT]

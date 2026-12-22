@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
+import TauCeti.Algebra.Group.Units.Basic
 public import Lib.GaloisRep.Main.SelmerModules
 public import Lib.Weil.Construction.WeilData
 import Lib.Adelic.Adeles.LocalFactors
@@ -127,7 +128,7 @@ lemma exists_map_finAdeleIncl_eq_of_star_eq {t : (𝔸f L)ˣ} (ht : star t.val =
     · exact adeleMap_id _
     · exact (star_eq_adeleMap _).symm.trans (congrArg Units.val hu)
   have ht' : star t = t := Units.ext ht
-  exact exists_units_map_eq (finAdeleIncl (maximalRealSubfield L) L).toMonoidHom
+  exact TauCeti.exists_units_map_eq_of_mem_range (f := finAdeleIncl (maximalRealSubfield L) L)
     (adeleMap_injective _) (lift t ht') (lift t⁻¹ (by simp [ht']))
 
 /-- For an embedding of `L` in `Ω`, some character `χ` of `Gal(Ω/L⁺)` cuts out `L`: its kernel is
@@ -720,8 +721,8 @@ lemma New.nonempty_splittingChar {E : Type} [Field E] [CMType E] [HasEnoughRoots
     obtain ⟨⟨y, b⟩, hx_eq : Units.map toAdele.toMonoidHom y * (b * star b) = x⟩ := hR
     have h_phase : phase x = 1 := New.prod_div_norm_eq_one_of_mem_idelesUnitOff hE hx_eq hU
     exact Circle.ext (h_phase.trans Circle.coe_one.symm)
-  let h_divisible : DivisibleBy (Additive Circle) ℤ :=
-    Surjective.divisibleBy (fun t : ℝ ↦ .ofMul (exp t)) exp_surjective exp_zsmul
+  have : IsDivisibleBy (Additive Circle) ℕ := AddGroup.isDivisibleBy_int_iff_isDivisibleBy_nat.mp
+    (Surjective.isDivisibleBy (fun t : ℝ ↦ .ofMul (exp t)) exp_surjective exp_zsmul)
   obtain ⟨υ, hυR, hυ⟩ : ∃ υ : (𝔸 E)ˣ →* Circle, R ≤ υ.ker ∧ ∀ x : U, υ x = S x :=
     exists_monoidHom_extend U.subtype (S.domRestrict U) R fun x hR ↦ h_glue x x.property hR
   -- `υ` is continuous because it agrees with `S` on the open subgroup `U`.
@@ -761,9 +762,7 @@ lemma star_mem_placesDividing {T : ℕ} : star v ∈ placesDividing E T ↔ v �
 noncomputable def idOrConjInv (b : Bool) (g : Gal(Ω/E)) : Gal(Ω/E) := cond b g (conjGal g)⁻¹
 
 @[simp]
-lemma conjGal_conjGal : conjGal (conjGal g) = g := by
-  ext
-  simp [conjGal]
+lemma conjGal_conjGal : conjGal (conjGal g) = g := by ext; simp [conjGal]
 
 /-- The chosen complex conjugation `c` intertwines `g^c = c g c` with `g`: `c (g^c x) = g (c x)`. -/
 lemma cmConj_conjGal_smul (x : Ω) : cmConj.toRingHom (conjGal g • x) = g • cmConj.toRingHom x :=
@@ -792,9 +791,7 @@ noncomputable def conjPlace (A : ClosurePlace) : ValuationSubring Ω := A.comap 
 variable {g}
 
 @[simp]
-lemma conjPlace_conjPlace : conjPlace (conjPlace A) = A := by
-  ext
-  simp [conjPlace]
+lemma conjPlace_conjPlace : conjPlace (conjPlace A) = A := by ext; simp [conjPlace]
 
 /-- Let E be a CM field. If the valuation subring A of Ω lies over the finite place v of E, then
 the conjugate place of A under the chosen complex conjugation lies over the conjugate prime
