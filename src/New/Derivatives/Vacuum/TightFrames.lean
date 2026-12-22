@@ -1,11 +1,11 @@
 module
 
-import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.Analysis.HeisenbergModel.Fock.LineTaylor
+import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
-import TauCeti.RingTheory.MvPowerSeries.LineRestriction
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import New.Derivatives.Field.WeilData
 public import Lib.CM.ConjugateCurve
 public import Lib.ClassField.Places.ValuationSubrings
@@ -377,7 +377,6 @@ lemma iteratedDeriv_integral_exp_mul_realVac (f : 𝒮 V) (L : (InfinitePlace E 
         exp (t * L w) * (realVac w * f (realVec w)) ∂normalizedVolume (InfinitePlace E × n)) 0 =
       ∫ w : InfinitePlace E × n → ℂ,
         L w ^ k * (realVac w * f (realVec w)) ∂normalizedVolume (InfinitePlace E × n) := by
-  -- Express the conjugate-linear form `L` in coordinates and apply the Fock line-Taylor formula.
   have hL (w : InfinitePlace E × n → ℂ) : L w = ∑ p, L (Pi.single p 1) * starRingEnd ℂ (w p) := by
     conv_lhs => rw [pi_eq_sum_univ' w]
     simp [map_sum, map_smulₛₗ, mul_comm]
@@ -451,12 +450,11 @@ lemma taylor_line_eq_subst_jetSeries (hf : f ∈ V.finitePart) (a : ℂ)
   rw [taylorAtZero, PowerSeries.coeff_mk, funext h_line, iteratedDeriv_integral_exp_mul_realVac,
     ← h_jet, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 k.factorial_ne_zero)]
 
-/-- Restricting a series to the line through `v` via `linearSeries` equals `substLine v`. -/
-private lemma subst_linearSeries_eq_substLine {σ : Type*} [Fintype σ] (v : σ → ℂ)
-    (U : MvPowerSeries σ ℂ) :
-    (U.subst fun p ↦ linearSeries fun _ : Unit ↦ v p) = substLine v U := by
-  rw [substLine_eq_subst]
-  congr 1; funext p; simp [linearSeries, PowerSeries.X]
+/-- Substituting `v p • X` for each variable `X p` restricts a series to the line through `v`.
+The linear forms have zero constant term, so this substitution is defined. -/
+private lemma hasSubst_line {σ : Type*} [Fintype σ] (v : σ → ℂ) :
+    HasSubst fun p ↦ linearSeries fun _ : Unit ↦ v p :=
+  hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries _
 
 /-- For `V : Space E n 1` (all signs `1`), `f` in `V.finitePart` and `a ≠ 0`: if `V.jetSeries a f`,
 the Taylor series at `0` of `z ↦ V.entireTheta f (a • z)`, vanishes, then `f = 0`. -/
@@ -466,7 +464,8 @@ lemma eq_zero_of_jetSeries_eq_zero (hf : f ∈ V.finitePart) {a : ℂ} (ha : a �
   -- vanishes; and `f` is determined by its values at the vectors `realVec y`.
   refine eq_zero_of_apply_realVec_eq_zero fun y ↦ ?_
   have h_taylor : taylorAtZero (fun t : ℂ ↦ entireTheta f (a • t • y)) = taylorAtZero 0 := by
-    rw [taylor_line_eq_subst_jetSeries hf a y, subst_linearSeries_eq_substLine, h_jet, map_zero]
+    rw [taylor_line_eq_subst_jetSeries hf a y, h_jet,
+      ← coe_substAlgHom (hasSubst_line y), map_zero]
     exact PowerSeries.ext fun k ↦ by simp [taylorAtZero]
   have h_line : (fun t : ℂ ↦ entireTheta f (a • t • y)) = 0 :=
     eq_of_taylorAtZero_eq (by fun_prop (disch := simp [hf])) differentiable_zero h_taylor
@@ -486,6 +485,28 @@ lemma _root_.New.taylorAtZero_prod_comp_mul {I : Type*} {G : I → ℂ → ℂ}
   | cons j t _ ih =>
     simp (disch := fun_prop) [ih, taylorAtZero_comp_mul, PowerSeries.rescale_eq_subst]
 
+/-- Two power series over `ℂ` in finitely many variables are equal if their restrictions
+`rename (fun _ ↦ ()) (rescale v S)` to the line spanned by `v` agree for every vector `v`. -/
+lemma _root_.New.mvPowerSeries_eq_of_forall_line {σ : Type*} [Fintype σ] {S T : MvPowerSeries σ ℂ}
+    (h_line : ∀ v : σ → ℂ, rename (fun _ : σ ↦ ()) (rescale v S) =
+      rename (fun _ : σ ↦ ()) (rescale v T)) : S = T := by
+  -- The homogeneous component of degree `|α|`, evaluated at `v`, is a coefficient of the
+  -- restriction to the line; a polynomial over `ℂ` is determined by its values.
+  ext α
+  let deg : (σ →₀ ℕ) → Unit →₀ ℕ := Finsupp.mapDomain fun _ ↦ ()
+  -- The exponents of the same total degree as `α`.
+  let A : Finset (σ →₀ ℕ) :=
+    (Filter.TendstoCofinite.finite_preimage_singleton deg (deg α)).toFinset
+  have hα : α ∈ A := by simp [A]
+  have h_eval (v : σ → ℂ) (U : MvPowerSeries σ ℂ) : (U.truncFinset ℂ A).eval v =
+      (rename (fun _ : σ ↦ ()) (rescale v U)).coeff (deg α) := by
+    simp only [truncFinset, LinearMap.coe_mk, AddHom.coe_mk, map_sum, coeff_rename]
+    refine sum_congr rfl fun d _ ↦ ?_
+    rw [MvPolynomial.eval_monomial, coeff_rescale, mul_comm]
+  have h_trunc : S.truncFinset ℂ A = T.truncFinset ℂ A :=
+    MvPolynomial.funext fun v ↦ by rw [h_eval, h_eval, h_line]
+  rw [← coeff_truncFinset_of_mem S hα, ← coeff_truncFinset_of_mem T hα, h_trunc]
+
 /-- At `z = 0`, the Gaussian exponential factor in `entireTheta` becomes `1`, so `entireTheta f 0`
 reduces to the theta functional `V.θ f`. -/
 lemma entireTheta_zero {ε : n → ℤˣ} {V : Space E n ε} (f : 𝒮 V) : entireTheta f 0 = V.θ f := by
@@ -504,21 +525,30 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
     V.jetSeries c f = ∏ i : I, (taylorAtZero (G i)).subst (linearSeries (μ i)) := by
   -- Two series agree if their restrictions to all lines through `0` agree. On the line spanned
   -- by `v` both sides are the Taylor series of `x ↦ ∏ i, G i (μ i ⬝ᵥ v * x)`.
-  refine ext_of_forall_substLine_eq fun v ↦ ?_
+  refine mvPowerSeries_eq_of_forall_line fun v ↦ ?_
+  let line : MvPowerSeries (InfinitePlace E × n) ℂ →ₐ[ℂ] PowerSeries ℂ :=
+    substAlgHom (hasSubst_line v)
+  have h_line (U : MvPowerSeries (InfinitePlace E × n) ℂ) :
+      rename (fun _ ↦ ()) (rescale v U) = line U := by
+    rw [rename_eq_subst, substAlgHom_apply, subst_rescale v U (.X_comp _)]
+    simp only [linearSeries, Fintype.sum_unique]
+    rfl
+  rw [h_line, h_line]
   -- Restricting to the line turns the linear form `μ i` into `(μ i ⬝ᵥ v) • X`.
-  have h_factor (i : I) : substLine v ((taylorAtZero (G i)).subst (linearSeries (μ i))) =
+  have h_factor (i : I) : line ((taylorAtZero (G i)).subst (linearSeries (μ i))) =
       (taylorAtZero (G i)).subst ((μ i ⬝ᵥ v) • (PowerSeries.X : PowerSeries ℂ)) := by
-    have h_form : substLine v (linearSeries (μ i)) = (μ i ⬝ᵥ v) • PowerSeries.X := by
-      simp [linearSeries, dotProduct, smul_smul, ← sum_smul]
-    rw [← h_form, substLine_eq_subst, substLine_eq_subst]
-    exact subst_comp_subst_apply (hasSubst_linearSeries (μ i)).const
-      (hasSubst_of_constantCoeff_zero fun _ ↦ by simp [PowerSeries.X]) _
-  calc substLine v (V.jetSeries c f)
+    have h_form : line (linearSeries (μ i)) = (μ i ⬝ᵥ v) • PowerSeries.X := by
+      rw [linearSeries, map_sum]
+      simp only [map_smul, line, substAlgHom_apply, subst_X (hasSubst_line v)]
+      simp only [linearSeries, Fintype.sum_unique, smul_smul, ← sum_smul, dotProduct, PowerSeries.X]
+    rw [← h_form, substAlgHom_apply, substAlgHom_apply]
+    exact subst_comp_subst_apply (hasSubst_linearSeries (μ i)).const (hasSubst_line v) _
+  calc line (V.jetSeries c f)
     _ = taylorAtZero fun t : ℂ ↦ entireTheta f (c • t • v) := by
-      rw [← subst_linearSeries_eq_substLine, taylor_line_eq_subst_jetSeries hf]
+      rw [substAlgHom_apply, taylor_line_eq_subst_jetSeries hf]
     _ = taylorAtZero fun x : ℂ ↦ ∏ i, G i (μ i ⬝ᵥ v * x) := by
       simp only [h_prod, dotProduct_smul, smul_eq_mul, mul_comm]
-    _ = substLine v (∏ i, (taylorAtZero (G i)).subst (linearSeries (μ i))) := by
+    _ = line (∏ i, (taylorAtZero (G i)).subst (linearSeries (μ i))) := by
       rw [taylorAtZero_prod_comp_mul hG, map_prod]
       simp only [h_factor]
 
@@ -884,11 +914,7 @@ private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {m : I
     rw [← hx]
     exact thetaShift_of_mem (C.monomialSection_mem (x i)) hl
   have hS_diff : Differentiable ℂ (∏ i : I × n, C.monomialSection (x i) ∘ A i) := by
-    have hS : (∏ i : I × n, C.monomialSection (x i) ∘ A i) =
-        fun z ↦ ∏ i : I × n, C.monomialSection (x i) (A i z) := by
-      ext z
-      simp
-    rw [hS]
+    simp only [Finset.prod_fn, Function.comp_apply]
     fun_prop
   have h_form : fockForm (InfinitePlace (P.E s) × n) = sumPullForm C m A :=
     ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ (hB u v).symm
