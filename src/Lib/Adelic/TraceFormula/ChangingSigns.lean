@@ -165,7 +165,6 @@ private lemma hasSignType_iff_matrix_hasSignType (ε : InfinitePlace E → n →
       y.val.HasSignType x (toTauCetiCMType E)
         (fun w i ↦ SignType.sign (ε w (rootPerm y.val.charpoly w i) : ℤ)) ν F := by
   let := IsCMField.instStarRingFiniteAdeleRing (E := E)
-  -- Both star structures on `𝔸f E` are the unique continuous extension of conjugation on `E`.
   have h_conj : @conjTranspose _ _ _ New.instStarRing𝔸f.toStar x.val = x.valᴴ :=
     Matrix.ext fun i j ↦ congrFun (adeleMap_eq_of_continuous (starRingEnd E) star
       (hf := fun a ↦ (IsDedekindDomain.FiniteAdeleRing.algebraMap_complexConj a).symm)) (x.val j i)
@@ -182,8 +181,6 @@ private lemma hasSignType_iff_matrix_hasSignType (ε : InfinitePlace E → n →
   rw [h_ell, h_conj]
   refine and_congr_right fun h ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦ ?_
   rw [(toTauCetiCMType E).embedding_eq_iff.2 ⟨hΦ w, mk_Φ w⟩]
-  -- Both `numberedRoots` and `rootEnumeration` list the distinct complex roots under `Φ w`, so
-  -- reindexing by `rootPerm` identifies the two Lagrange sign polynomials.
   let r₁ : n ↪ ℂ := numberedRoots (Φ w) y.val.charpoly
   have hsep := h.separable_charpoly
   have hπ : (y.val.charpoly.map (Φ w)).rootEnumeration ℂ n = r₁ ∘ rootPerm y.val.charpoly w :=
