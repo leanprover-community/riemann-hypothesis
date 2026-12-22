@@ -2,9 +2,7 @@ module
 
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
-import TauCeti.NumberTheory.Padics.Complex.HodgeTate.CocycleRank
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.CocycleReduction
-import TauCeti.RingTheory.QuotSMulTop
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import Lib.PadicHodge.Crystalline.HodgeTateJumps
 public import Lib.ClassField.GaloisCohomology.ShapiroCorestriction
@@ -168,6 +166,21 @@ variable {p : ℕ} [ThePrime p]
 
 open Algebra Submodule Matrix IsScalarTower Finset Function NonarchimedeanGroup algebraMap
 
+/-- `coordAction` is semilinear with respect to `PadicAlgCl p`: scaling a vector by `a`
+moves `a` through the Galois action. -/
+private lemma coordAction_smul_padicAlgCl {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : Module.Basis ι ℤ_[p] T) (g : Γ) (a : PadicAlgCl p) (x : ι → BdR) :
+    coordAction ρ e g (a • x) = (toGp g • a) • coordAction ρ e g x := by
+  have h_a : toGp g • algebraMap (PadicAlgCl p) BdR a =
+      algebraMap (PadicAlgCl p) BdR (toGp g • a) :=
+    BdR.smul_algebraMap_padicAlgCl (toGp g) a
+  funext i
+  change ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • (a • x j) =
+    (toGp g • a) • ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • x j
+  rw [Algebra.smul_def, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Algebra.smul_def, smul_mul', h_a, mul_left_comm]
+
 /-- Galois descent for `coordAction`: any vector in `ι → BdR` fixed by `coordAction ρ e g` for
 all `g` near `1` lies in the `BdR`-span of the vectors fixed by all of `Γ`. -/
 private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -179,16 +192,8 @@ private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι]
   -- fixer of its fixed field in `PadicAlgCl p`, over which the descent takes place.
   obtain ⟨V, hV⟩ := is_nonarchimedean t ht_nhds
   have h_semilinear (g : Γ) (a : PadicAlgCl p) (x : ι → BdR) :
-      coordAction ρ e g (a • x) = (toGp g • a) • coordAction ρ e g x := by
-    have h_a : toGp g • algebraMap (PadicAlgCl p) BdR a =
-        algebraMap (PadicAlgCl p) BdR (toGp g • a) :=
-      BdR.smul_algebraMap_padicAlgCl (toGp g) a
-    funext i
-    change ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • (a • x j) =
-      (toGp g • a) • ∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ e g i j) * toGp g • x j
-    rw [Algebra.smul_def, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Algebra.smul_def, smul_mul', h_a, mul_left_comm]
+      coordAction ρ e g (a • x) = (toGp g • a) • coordAction ρ e g x :=
+    coordAction_smul_padicAlgCl (ρ := ρ) e g a x
   exact span_subset_span (PadicAlgCl p) BdR _ (mem_span_fixed toGp _ h_semilinear
     (fun g hg ↦ ht_sub (hV hg)) (InfiniteGalois.fixingSubgroup_fixedField ⟨_, V.isClosed⟩).le)
 
@@ -299,14 +304,21 @@ This is one inequality of the additivity of Hodge–Tate weights in exact sequen
 lemma jump_extensionRep_le [Module.Finite R T] {γ : R →ₐ[ℤ_[p]] ℂ_[p]} {u : ℤ} (hu : u ≠ 0) :
     jump (extensionRep a) γ u ≤ jump ρ γ u := by
   -- Restriction of forms from `T × C` to `T` is injective in weight `u ≠ 0`.
-  rw [jump, hodgeTateMaps_eq_tauceti (ρ := extensionRep a), ← PadicComplex.hodgeTateJump_def,
-    jump, hodgeTateMaps_eq_tauceti (ρ := ρ), ← PadicComplex.hodgeTateJump_def]
-  have : Module.Finite (PadicAlgCl p) (PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ γ u) :=
-    hodgeTateMaps_eq_tauceti (ρ := ρ) (γ := γ) u ▸ inferInstance
-  exact PadicComplex.hodgeTateJump_le_of_trivial_quotient
-    ((OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem _)) hu
-    (i := inl R T C) (fun _ ↦ .of_forall fun _ ↦ by simp)
-    fun y ↦ .of_forall fun g ↦ ⟨(extensionRep a g y - y).fst, by ext <;> simp⟩
+  let res : hodgeTateMaps (extensionRep a) γ u →ₗ[PadicAlgCl p] hodgeTateMaps ρ γ u :=
+    hodgeTateMaps.pull (inl R T C) (by simp)
+  refine finrank_le_finrank_of_injective (f := res) ((injective_iff_map_eq_zero _).2 fun f hf ↦ ?_)
+  ext y
+  -- The map `res f` is `f` composed with `inl`, so `f` vanishes on `T`. The difference `g y - y`
+  -- lies in `T`, so `f y = χ(g) ^ (-u) • g • f y` near `1`, and by Tate's theorem `f y = 0`.
+  have h_vanish (t : T) : f.val (inl R T C t) = 0 :=
+    LinearMap.congr_fun (congrArg Subtype.val hf) t
+  have h_fix (g : Γ) : f.val (extensionRep a g y) = f.val y := by
+    have h_diff : extensionRep a g y - y = inl R T C (extensionRep a g y - y).fst := by
+      ext <;> simp
+    rw [← sub_eq_zero, ← map_sub, h_diff, h_vanish]
+  -- Near `1`, `f y` is therefore fixed by the twisted Galois action of weight `u`.
+  exact eq_zero_of_twist_fixed_nearOne Γ (neg_ne_zero.2 hu)
+    ((f.prop y).mono fun g hg ↦ hg.symm.trans (h_fix g))
 
 /-- Let `ρ` be a potentially crystalline representation of `Γ` on `T`, with `T` finite free over
 ℤ_p, and let `c : Γ → T` lie in `crysCocycles ρ`, i.e. become a coboundary in `Bmax ⊗ T`. Then for
@@ -353,10 +365,17 @@ abbrev pPowMultiples (m : ℕ) : AddSubgroup T := (lsmul ℤ_[p] T (p ^ m)).rang
 /-- If T is free of rank d over ℤ_p, the subgroup p^m T has index p^(md). -/
 @[simp]
 lemma index_pPowMultiples (m : ℕ) : (pPowMultiples T m).index = (p ^ m) ^ finrank ℤ_[p] T := by
-  -- `T / p ^ m T` reduces to `(ℤ_[p] / p ^ m) ^ (finrank T)`.
-  rw [index_eq_card, pPowMultiples, range_eq_map]
-  exact (QuotSMulTop.natCard_eq_pow_finrank ((p : ℤ_[p]) ^ m) T).trans <| by
+  -- `T / p ^ m T` is the base change of `T` to `ℤ_[p] / p ^ m`, a ring with `p ^ m` elements.
+  have h_card_quot : Nat.card (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ m}) = p ^ m := by
     rw [card_congr (quotientSpanPowEquivZMod (p := p) m).toEquiv, Nat.card_zmod]
+  have h_sub : pPowMultiples T m =
+      (Submodule.map (lsmul ℤ_[p] T ((p : ℤ_[p]) ^ m)) ⊤).toAddSubgroup := by
+    rw [pPowMultiples, range_eq_map]
+  rw [index_eq_card, h_sub]
+  change Nat.card (QuotSMulTop ((p : ℤ_[p]) ^ m) T) = _
+  rw [card_congr (QuotSMulTop.equivQuotTensor ((p : ℤ_[p]) ^ m) T).toEquiv,
+    card_congr ((finBasis ℤ_[p] T).baseChange _).equivFun.toEquiv, card_pi]
+  simp only [h_card_quot, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 /-- The additive homomorphism from ℤ_p/p^m to the multiplicative group of Q̄_p, written additively,
 that sends the class of a to ζ^a, where ζ is the primitive p^m-th root of unity chosen in
@@ -683,11 +702,13 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
       Submodule.Quotient.eq,
       N.symm_apply_eq, funext_iff] using! fun i ↦ fundamental_sequence_surjective (c i) (N.symm b i)
   have hΦ_ker : Φ.ker = ((toAlgHom ℤ_[p] ℚ_[p] Bmax).toLinearMap.compLeft ι).range := by
+    have h_coord (z : Bmax) :
+        ((Multiplicative.ofAdd 1, (1 : Gp p)) • z = z ∧ ∃ x : BdRPlus, (x : BdR) = (z : BdR)) ↔
+          ∃ c : ℚ_[p], (c : Bmax) = z :=
+      ⟨fun ⟨h_phi, x, hx⟩ ↦ exists_padic_eq_of_frobEnd_fixed h_phi hx.symm,
+        fun ⟨c, hc⟩ ↦ ⟨by simp [← hc], c, by simp [← hc, ← IsScalarTower.algebraMap_apply]⟩⟩
     ext y
-    simp [Φ, P, u, range_comp, range_compLeft, ← forall_and, sub_eq_zero, funext_iff]
-    refine forall_congr' fun i ↦ ⟨fun ⟨h_phi, x, hx⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
-    · exact exists_padic_eq_of_frobEnd_fixed h_phi hx.symm
-    · exact ⟨by simp [← hc], c, by simp [← hc, ← IsScalarTower.algebraMap_apply]⟩
+    simp [Φ, P, u, range_comp, range_compLeft, ← forall_and, sub_eq_zero, funext_iff, h_coord]
   -- Modulo `P`, the map `w` remembers exactly the coordinates with a negative jump.
   let neg : Z × (ι → localFieldOf Γ) →ₗ[ℤ_[p]] Z × ({i // k i < 0} → localFieldOf Γ) :=
     id.prodMap (funLeft _ _ Subtype.val)
@@ -708,7 +729,7 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
   rw [Φ.rank_comap, hΦ_range, top_inf_eq, hΦ_ker,
     rank_range_of_injective _ (fun f₁ f₂ h ↦
       funext fun i ↦ (algebraMap ℚ_[p] Bmax).injective (congrFun h i)),
-    h_prod, rank_eq_of_surjective fst_surjective, ker_fst,
+    h_prod, rank_eq_of_surjective fst_surjective, ker_fst, ← range_inr,
     rank_range_of_injective _ inr_injective]
 
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
@@ -948,23 +969,34 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
   -- There are no negative jumps, so `crysCocycles ρ` has the rank of `T`. The coboundary map `d` is
   -- injective, so its image has the same rank and the quotient is torsion.
   change IsPotentiallyCrystalline (overZp ρ) at h
-  obtain ⟨-, k, -, hJ, b, hb, -⟩ := h.exists_isHodgeTateFrame (finBasis ℤ_[p] T) (ofId ..)
+  obtain ⟨J, -, hJ⟩ := h.exists_hasJumps (ofId ℤ_[p] ℂ_[p])
   obtain ⟨h_fin, h_rank⟩ := finrank_eq h hJ
-  have h_nonneg : (Finset.univ.val.map k).countP (· < 0) = 0 := by simp_all [HasJumps, le_of_lt]
-  have hinj := PadicComplex.coboundary_injective_of_hodgeTateJump_eq_zero_of_span
-    (γ := (ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p]))
-    ((OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem _))
-    (FaithfulSMul.algebraMap_injective ℤ_[p] ℂ_[p])
-    (fun i ↦ hodgeTateMaps_eq_tauceti (ρ := overZp ρ) (γ := ofId ..) (k i) ▸ hb i)
-    b.span_eq.ge (by
-      rw [PadicComplex.hodgeTateJump_def, ← hodgeTateMaps_eq_tauceti (ρ := overZp ρ) (γ := ofId ..)]
-      exact not_ne_iff.mp fun h0 ↦ (h_pos 0 h0).false)
-  have hcob (x : T) : (overZp ρ).coboundary x = fun g : Γ ↦ ρ g x - x :=
-    funext ((overZp ρ).coboundary_apply x)
-  obtain ⟨t, ht, x, hx⟩ := (overZp ρ).exists_coboundary_eq_smul_of_rank_eq hinj
-    (Z := crysCocycles (overZp ρ)) (fun x ↦ (hcob x).symm ▸ coboundary_mem x) (rank_lt_aleph0 _ _)
-    (by rw [← finrank_eq_rank, ← finrank_eq_rank, h_rank, h_nonneg, mul_zero, add_zero]) hc
-  exact ⟨t, ht, x, (hcob x).symm.trans hx⟩
+  have h_nonneg : J.countP (· < 0) = 0 := by simp_all [HasJumps, countP_eq_zero, le_of_lt]
+  let d : T →ₗ[ℤ_[p]] crysCocycles (overZp ρ) :=
+    (coboundaryMap (overZp ρ)).codRestrict _ coboundary_mem
+  have hd : Function.Injective d := by
+    refine (injective_iff_map_eq_zero d).2 fun x hx ↦ ?_
+    by_contra hx_ne
+    -- A nonzero invariant `x` embeds the trivial representation: its jump `0` violates `h_pos`.
+    have h_jump : ∃ _ : Unit, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) 0 ≠ 0 :=
+      exists_jump_of_jointly_injective (fun _ ↦ h) (ρ := 1) (γ := ofId ..) (u := 0)
+        (fun () ↦ toSpanSingleton _ _ x) ?_ ?_ ?_
+    · exact h_jump.elim fun _ h_jump_zero ↦ (h_pos 0 h_jump_zero).false
+    · -- `x` is invariant, so `a ↦ a • x` is equivariant from the trivial representation
+      intro () g a
+      have hx_fix : overZp ρ g x = x := sub_eq_zero.mp (congrFun (congrArg Subtype.val hx) g)
+      change a • x = overZp ρ g (a • x)
+      rw [map_smul, hx_fix]
+    · -- `T` is torsion free and `x ≠ 0`
+      exact fun a ha ↦ (smul_eq_zero.mp (ha ())).resolve_right hx_ne
+    · -- the trivial representation has the jump `0`
+      simp [hasJumps_of_cyclotomicGp_zpow 0 ..]
+  have h_quot : finrank ℤ_[p] (crysCocycles (overZp ρ) ⧸ d.range) = 0 := by
+    simp [finrank_quotient, finrank_range_of_inj hd, h_rank, h_nonneg]
+  -- The quotient by the image of `d` has rank `0`, so the class of `c` is torsion.
+  have h_torsion : ∃ t ≠ (0 : ℤ_[p]), t • d.range.mkQ ⟨c, hc⟩ = 0 :=
+    finrank_eq_zero_iff.1 h_quot (d.range.mkQ ⟨c, hc⟩)
+  simpa [← Quotient.mk_smul, Subtype.ext_iff] using! h_torsion
 
 /-- Let `x ∈ Ainf` and `y ∈ Bmax` with `p ^ n y - x` equal to a `p`-adic number `r`, and let
 `g ∈ Gp p` move `y` by `t ∈ ℤ_[p]`. Then `g` moves `x` by `p ^ n t`, in `Ainf`. -/
