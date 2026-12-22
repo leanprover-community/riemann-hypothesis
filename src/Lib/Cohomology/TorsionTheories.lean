@@ -8,6 +8,8 @@ public import Lib.General.Algebra.CohomologyBaseChange
 import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.Cohomology.LerayHirsch
 import Lib.PadicComparison.HodgeTate.ExtCocycles
+import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Class
 
 /-!
 # Tensoring degree-two classes; cohomology theories with ℓ-torsion coefficients
@@ -131,59 +133,15 @@ structure IsTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2)
     (E : Type 1) [Category.{0} E] (ψ : E ⥤ D) :
     map (restrictAlong ψ) (h D φ S).toTotalH = (h E (ψ ⋙ φ) (ψ ⋙ S)).toTotalH
 
-/-- Let `y₀`, `y₁` pass the degree-one classes `e₀`, `e₁` to `e₀'`, `e₁'` up to the sign
-`(-1) ^ a`, and let `y₂` pass `homClass v` to `homClass v'`. Then `y₀` passes the product of `e₀`,
-`e₁` and `v` to that of `e₀'`, `e₁'` and `v'`, ending at `y₃`: the two signs cancel. It is stated
-for arbitrary classes because, with the actual extension classes, every rewriting step is slow to
-check. -/
-private lemma comp_comp_mk₀_comm_of_sign_comm {D : Type 1} [Category.{0} D] {a : ℕ}
-    {A₀ A₁ A₂ A₃ B₀ B₁ B₂ B₃ : AbFunctor D} {y₀ : TotalH A₀ B₀} {y₁ : TotalH A₁ B₁}
-    {y₂ : TotalH A₂ B₂} {y₃ : TotalH A₃ B₃} {e₀ : H A₀ A₁ 1} {e₁ : H A₁ A₂ 1} {v : A₂ ⟶ A₃}
-    {e₀' : H B₀ B₁ 1} {e₁' : H B₁ B₂ 1} {v' : B₂ ⟶ B₃}
-    (h₀ : comp y₀ e₀'.toTotalH = (-1 : ℤ) ^ a • comp e₀.toTotalH y₁)
-    (h₁ : comp y₁ e₁'.toTotalH = (-1 : ℤ) ^ a • comp e₁.toTotalH y₂)
-    (h₂ : comp y₂ (homClass v') = comp (homClass v) y₃) :
-    comp y₀ (e₀'.comp (e₁'.comp (.mk₀ v') rfl) rfl).toTotalH =
-      comp (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH y₃ := by
-  have h_split {A₀ A₁ A₂ A₃ : AbFunctor D} (e₀ : H A₀ A₁ 1) (e₁ : H A₁ A₂ 1) (v : A₂ ⟶ A₃) :
-      (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH =
-        comp e₀.toTotalH (comp e₁.toTotalH (homClass v)) := by
-    rw [comp_of _ _ (rfl : 1 + 0 = 1), comp_of _ _ (rfl : 1 + 1 = 2)]
-  have h_zsmul (n : ℤ) {A B B' : AbFunctor D} (x : TotalH A B) (z : TotalH B B') :
-      comp (n • x) z = n • comp x z := by
-    rw [map_zsmul]
-    rfl
-  rw [h_split e₀ e₁ v, h_split e₀' e₁' v', comp_assoc, comp_assoc, comp_assoc_of_eq h₀,
-    h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
-    ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
+private lemma totalH_comp_eq_totalExt_comp {D : Type 1} [Category.{0} D] {M N F : AbFunctor D} :
+    (TotalH.comp : TotalH M N →+ TotalH N F →+ TotalH M F) = TotalExt.comp :=
+  DirectSum.addHom_ext fun _ x ↦ DirectSum.addHom_ext fun _ y ↦
+    (TotalH.comp_of x y rfl).trans (TotalExt.comp_of_of x y rfl).symm
 
-/-- Restricting a short exact kernel complex with a flat target along `φ` and tensoring pointwise
-with any functor `S` preserves short exactness. -/
-private lemma shortExact_abTensor_restrictAlong {D : Type 1} [Category.{0} D] (φ : D ⥤ C)
-    {M E : AbFunctor C} [HasFlatValues M] {p : E ⟶ M} (hp : (kerComplex p).ShortExact)
-    (S : AbFunctor D) :
-    (ShortComplex.mk
-      ((abTensor.flip.map (φ.whiskerLeft (kerComplex p).f)).app S)
-      ((abTensor.flip.map (φ.whiskerLeft p)).app S)
-      (((kerComplex p).map (restrictAlong φ)).map (abTensor.obj S)).zero).ShortExact :=
-  abTensor_shortExact (G := φ ⋙ M) (G' := φ ⋙ (kerComplex p).X₁)
-    (hp.map_of_exact (restrictAlong φ)) S
-
-/-- An exact functor `Φ` sends the triple Yoneda product of two extension classes and a degree-zero
-morphism `u` to the triple product of the mapped extension classes and `Φ.map u`. -/
-private lemma map_extClass_comp_comp_mk₀ {D : Type 1} [Category.{0} D]
-    (Φ : AbFunctor C ⥤ AbFunctor D) [IsExactFunctor Φ]
-    {A₀ A₁ A₂ A₃ E₁ E₂ : AbFunctor C}
-    {f₁ : A₁ ⟶ E₁} {g₁ : E₁ ⟶ A₀} {z₁ : f₁ ≫ g₁ = 0}
-    {f₂ : A₂ ⟶ E₂} {g₂ : E₂ ⟶ A₁} {z₂ : f₂ ≫ g₂ = 0}
-    (h₁ : (ShortComplex.mk f₁ g₁ z₁).ShortExact) (h₂ : (ShortComplex.mk f₂ g₂ z₂).ShortExact)
-    (u : A₂ ⟶ A₃) :
-    map Φ (h₁.extClass.comp (h₂.extClass.comp (.mk₀ u) rfl) rfl).toTotalH =
-      ((h₁.map_of_exact Φ).extClass.comp
-        ((h₂.map_of_exact Φ).extClass.comp (.mk₀ (Φ.map u)) rfl) rfl).toTotalH := by
-  rw [TotalH.map_of]
-  congr 1
-  simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
+private lemma totalH_map_eq_totalExt_map {D E : Type 1} [Category.{0} D] [Category.{0} E]
+    (Φ : AbFunctor D ⥤ AbFunctor E) [IsExactFunctor Φ] {N F : AbFunctor D} :
+    (TotalH.map Φ : TotalH N F →+ TotalH (Φ.obj N) (Φ.obj F)) = TotalExt.map Φ :=
+  DirectSum.addHom_ext fun _ x ↦ (TotalH.map_of x).trans (TotalExt.map_of Φ x).symm
 
 /-- Let `N` and `K` be functors with flat values and `ξ` a class in `Ext² (N, K)`. Then `ξ` can
 be tensored with every functor, flat or not, compatibly: there is a family of classes in
@@ -192,47 +150,19 @@ with classes between the `S`, is the restricted and tensored `ξ` for `S` with f
 compatible with restriction (`New.Variety.IsTensorClass`). -/
 lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
     ∃ h : TensorClassFamily N K, IsTensorClass ξ h := by
-  -- Cover N twice by sums of representables: ξ is the product of two extension classes and a map u.
-  -- The two sequences stay exact after restricting and tensoring, which defines the new classes.
-  -- `g` is the cover of `N`; its extension class maps Extⁿ(ker, F) onto Extⁿ⁺¹(N, F) (`h_onto`).
-  -- `g₁` is the cover of the kernel `N₁` of `g`, with `h_onto₁`.
-  -- (Two `obtain`s: choosing a cover of every functor with `choose` is slow in the kernel.)
-  obtain ⟨ι, c, g, h_exact, h_onto⟩ := exists_acyclic_cover N
-  let N₁ : AbFunctor C := (kerComplex g).X₁
-  obtain ⟨ι₁, c₁, g₁, h_exact₁, h_onto₁⟩ := exists_acyclic_cover N₁
-  -- the values of the kernel of a cover are subgroups of free groups, so flat
-  have h_flat_ker {J : Type 1} {d : J → C} {M : AbFunctor C}
-      (p : freeAb.obj (sigma fun i ↦ reprBy (d i)) ⟶ M) : HasFlatValues (kerComplex p).X₁ :=
-    ⟨fun A ↦
-      have := HasFlatValues.flat A (F := freeAb.obj (sigma fun i ↦ reprBy (d i)))
-      inferInstanceAs (Module.Flat ℤ (p.app A).hom.toIntLinearMap.ker)⟩
-  -- ξ comes from degree 1 on the kernel N₁ and that from degree 0, so from a map u (`h_onto`)
-  obtain ⟨u, rfl⟩ : ∃ u : (kerComplex g₁).X₁ ⟶ K,
-      h_exact.extClass.comp (h_exact₁.extClass.comp (.mk₀ u) rfl) rfl = ξ :=
-    (h_onto K 1).comp ((h_onto₁ K 0).comp (Ext.mk₀_bijective _ K).surjective) ξ
-  refine ⟨fun D _ φ S ↦ (shortExact_abTensor_restrictAlong φ h_exact S).extClass.comp
-      ((shortExact_abTensor_restrictAlong φ h_exact₁ S).extClass.comp
-        (.mk₀ ((abTensor.flip.map (φ.whiskerLeft u)).app S)) rfl) rfl,
-    { comm := ?_, eq_of_flat := ?_, restrict := ?_ }⟩
-  · intro D instD φ S S' y
-    induction y using DirectSum.induction_on with
-    | of a y =>
-      -- y passes each extension class with the sign (-1) ^ a (`extClass_sign_comm`), and the two
-      -- signs cancel (`comp_comp_mk₀_comm_of_sign_comm`); it passes the map induced by u by
-      -- `naturality`.
-      exact comp_comp_mk₀_comm_of_sign_comm
-        (extClass_sign_comm (shortExact_abTensor_restrictAlong φ h_exact) y)
-        (extClass_sign_comm (shortExact_abTensor_restrictAlong φ h_exact₁) y)
-        (naturality (abTensor.flip.map (φ.whiskerLeft u)) (DirectSum.of _ a y))
-    | zero => simp only [map_zero, _root_.zero_apply]
-    | add y y' hy hy' => simp only [map_add, add_apply, hy, hy']
-  · intro D instD φ S instS
-    rw [TotalH.map_map]
-    exact (map_extClass_comp_comp_mk₀ (restrictAlong φ ⋙ abTensor.obj S) h_exact h_exact₁ u).symm
-  · intro D instD φ S E instE ψ
-    exact map_extClass_comp_comp_mk₀ (restrictAlong ψ)
-      (shortExact_abTensor_restrictAlong φ h_exact S)
-      (shortExact_abTensor_restrictAlong φ h_exact₁ S) _
+  have : N.HasFlatValues := ⟨HasFlatValues.flat⟩
+  have : K.HasFlatValues := ⟨HasFlatValues.flat⟩
+  obtain ⟨h, hh⟩ := Abelian.exists_isTensorClass.{2, 0} ξ
+  refine ⟨fun D _ φ S ↦ h D φ S,
+    { comm := fun D _ φ S S' y ↦ by
+        simp only [totalH_comp_eq_totalExt_comp, totalH_map_eq_totalExt_map]
+        exact hh.comm D φ S S' y
+      eq_of_flat := fun D _ φ S _ ↦ by
+        have : S.HasFlatValues := ⟨HasFlatValues.flat⟩
+        simp only [totalH_map_eq_totalExt_map]
+        exact hh.totalExt_eq_of_flat D φ S
+      restrict := fun D _ φ S E _ ψ ↦
+        (TotalH.map_of _).trans (congrArg (DirectSum.of _ 2) (hh.restrict D φ S E ψ)) }⟩
 
 end TensoringClasses
 
