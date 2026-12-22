@@ -140,6 +140,24 @@ lemma exists_dvd_prime_pow_succ {ℓ : ℕ} [ThePrime ℓ] {b : EllAdicIntegers}
   have coe_eq (a : EllAdicIntegers) : a.val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) a := rfl
   exact ⟨ν, dvd_iff_ellVal_le.mpr (hν.le.trans (by simp [coe_eq]))⟩
 
+/-- Given nonzero `ℓ`-adic integers `value k`, the auxiliary constant
+`(2 * (#n)!) * ((∏ k, value k) * D.chosenGroupOrder ^ 2) ^ (#J + 1)` divides `ℓ ^ (ν + 1)` for some
+natural number `ν`. -/
+private lemma exists_dvd_prime_pow_bound {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
+    (n J : Type) [Fintype n] [Fintype J] {K : Type} [Fintype K] {value : K → EllAdicIntegers}
+    (h_value_ne : ∀ k : K, value k ≠ 0) :
+    ∃ ν : ℕ, ((2 * (card n).factorial : ℕ) *
+        ((∏ k : K, value k) * D.chosenGroupOrder ^ 2) ^ (card J + 1) : EllAdicIntegers) ∣
+      (ℓ : EllAdicIntegers) ^ (ν + 1) := by
+  let bound : EllAdicIntegers := (2 * (card n).factorial : ℕ) *
+    ((∏ k : K, value k) * D.chosenGroupOrder ^ 2) ^ (card J + 1)
+  have h_bound_ne : bound.val ≠ 0 := by
+    have coe_eq (a : EllAdicIntegers) : a.val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) a := rfl
+    have h_prod : ∏ k : K, (value k).val ≠ 0 :=
+      Finset.prod_ne_zero_iff.2 fun k _ h_zero ↦ h_value_ne k (Subtype.ext h_zero)
+    simpa [bound, NeZero.ne, coe_eq, map_ofNat] using h_prod
+  exact exists_dvd_prime_pow_succ h_bound_ne
+
 section LiftSpan
 
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
@@ -205,6 +223,15 @@ lemma exists_isCommonRibetElement_ellVal_le {r n : Type} [Fintype r] [DecidableE
     _ = ellVal d + 2 * padicValNat ℓ D.chosenGroupOrder := by
         rw [ellVal_pow, ellVal_natCast (NeZero.ne _), add_comm, Nat.cast_ofNat]
     _ ≤ liftValuationBound ℓ O ram sel := hd_le
+
+/-- Every eigensystem appearing at base level `![]` also appears at any finite level `L`. -/
+private lemma mem_eigensystem_of_base {n : Type} [Fintype n] [DecidableEq n]
+    {κ : NumberField.InfinitePlace D.E → ℕ → ℕ} {e : NumberField.InfinitePlace D.E → ℤ} {M : ℕ}
+    {B : BaseLevel (stdSpace D.E n) (κ, e) M} {J : Type} [Finite J] {L : J → FinPlace D.E}
+    {x : Isotypic (stdSpace D.E n) (κ, e)} (hx : x ∈ B.Eigensystem ![]) :
+    x ∈ B.Eigensystem L := by
+  obtain ⟨f, ⟨hf_sys, hf_level⟩, hf_ne⟩ := hx
+  exact ⟨f, ⟨hf_sys, B.formsOfLevel_base_le L hf_level⟩, hf_ne⟩
 
 /-- The operator at a base system `x₀ ∈ 𝓧`. Let the types `c` form a lift setting for the pair `O`
 and the twist `ϑ`, of ramification at most `ram`. Let each system in `𝓧` lift a row with a twisted
@@ -274,14 +301,7 @@ lemma exists_ellVal_le_and_diagOp_mem_ellIntegralForms {r n : Type} [Fintype r] 
   choose τ₀ R₀ hR₀ h_trace₀ _ using h_lift x₀ hx₀
   choose J _ _ exponent h_places using
     exists_taylorWilesPlaces_hasRootChain hc hϑ B h_int_base hR₀ h_trace₀ h_small hg₁_gen hg₁_dvd
-  let bound : EllAdicIntegers := (2 * (card n).factorial : ℕ) *
-    ((∏ k : K, value k) * D.chosenGroupOrder ^ 2) ^ (card J + 1)
-  have h_bound_ne : bound.val ≠ 0 := by
-    have coe_eq (a : EllAdicIntegers) : a.val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) a := rfl
-    have h_prod : ∏ k : K, (value k).val ≠ 0 :=
-      Finset.prod_ne_zero_iff.2 fun k _ h_zero ↦ h_value_ne k (Subtype.ext h_zero)
-    simpa [bound, NeZero.ne, coe_eq, map_ofNat] using h_prod
-  choose ν h_dvd using exists_dvd_prime_pow_succ h_bound_ne
+  choose ν h_dvd using exists_dvd_prime_pow_bound (D := D) (ℓ := ℓ) n J h_value_ne
   choose Q h_tri h_good h_offLevel e he h_string using h_places (ν + 1) ν.succ_pos
   -- `N x` is the twist of `x.galRep` by `normalizingAvatar O`, which is continuous, so integral.
   let a : AbsGal D →* EllAdicIntegers :=
@@ -292,11 +312,8 @@ lemma exists_ellVal_le_and_diagOp_mem_ellIntegralForms {r n : Type} [Fintype r] 
   have h_tame (j : J) : a (Q.frobData j).isPlaceOver.tameGenerator = 1 := by
     obtain ⟨h_notMem, -⟩ := h_tri.isTameGeneratorFamily j
     exact Subtype.ext (normalizingAvatar_tameGenerator O (Q.frobData j).isPlaceOver h_notMem)
-  have hx₀Q : x₀ ∈ B.Eigensystem Q.place := by
-    obtain ⟨f, ⟨hf_sys, hf_level⟩, hf_ne⟩ := hx₀B
-    exact ⟨f, ⟨hf_sys, B.formsOfLevel_base_le Q.place hf_level⟩, hf_ne⟩
   let 𝓨 : Set (B.Eigensystem Q.place) := Subtype.val ⁻¹' 𝓧
-  let x₁ : 𝓨 := ⟨⟨x₀, hx₀Q⟩, hx₀⟩
+  let x₁ : 𝓨 := ⟨⟨x₀, mem_eigensystem_of_base hx₀B⟩, hx₀⟩
   -- A base system at which `δ₀` does not vanish is a weak lift.
   have h_string' (j : J) (x : B.Eigensystem Q.place) (hx : x.val ∈ B.Eigensystem ![])
       (h_ne : ∏ k : K, (algebraMap EllAdicIntegers (PadicAlgCl ℓ) (value k) -
