@@ -156,6 +156,9 @@ structure HasDeepLevelSizes (D : Data P) (n : Type) [Fintype n] (A L N : ℕ)
 
 namespace HasDeepLevelSizes
 omit [Nonempty n]
+
+section
+
 omit [DecidableEq n]
 
 lemma sixteen_le (h_size : HasDeepLevelSizes D n A L N β m) : 16 ≤ β :=
@@ -174,6 +177,28 @@ lemma beta_le_m (h_size : HasDeepLevelSizes D n A L N β m) :
   have one_le : 1 ≤ β := by linarith [h_size.sixteen_le]
   have hA : N < A := h_size.exponent_lt
   exact (le_self_pow₀ one_le (by lia)).trans h_size.pow_le
+
+end
+
+/-- Under the size conditions `HasDeepLevelSizes`, `D.M * κ²` is at most `β ≤ m`. Here
+`κ = cuspConst D.E n D.cyclotomicConductor` is the constant of the cusp estimate
+`IsForm.norm_le_of_firstMinimum_lt`. So where `V.firstMinimum` is at least the threshold
+`(m⁻² / (D.M κ²)) ^ card n` of that estimate, `m² ≤ m ^ (3 card n + 2) * V.firstMinimum`. -/
+lemma sq_le_pow_mul_firstMinimum (h_size : HasDeepLevelSizes D n A L N β m)
+    (h_large : (m⁻¹ ^ 2 / (D.M * cuspConst D.E n D.cyclotomicConductor ^ 2)) ^ card n ≤
+      V.firstMinimum) :
+    m ^ 2 ≤ m ^ (3 * card n + 2) * V.firstMinimum := by
+  have m_ge : 16 ≤ m := h_size.sixteen_le.trans h_size.beta_le_m
+  have const_le : D.M * cuspConst D.E n D.cyclotomicConductor ^ 2 ≤ m :=
+    h_size.cuspConst_sq_le.trans h_size.beta_le_m
+  have const_pos : 0 < D.M * cuspConst D.E n D.cyclotomicConductor ^ 2 := by
+    grw [← one_le_cuspConst]
+    simp [NeZero.pos]
+  calc m ^ 2
+    _ = m ^ (3 * card n + 2) * (m⁻¹ ^ 2 / m) ^ card n := by
+      rw [show m⁻¹ ^ 2 / m = (m ^ 3)⁻¹ by field, inv_pow, ← pow_mul, pow_add]
+      field
+    _ ≤ m ^ (3 * card n + 2) * V.firstMinimum := by grw [← h_large, const_le]
 
 end HasDeepLevelSizes
 
@@ -543,16 +568,11 @@ lemma norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlace D.E → HCP
     (measure_ball_ne_top_of_isProperMap volume .monoidHom_id 1)
   have cusp : IsCuspKernel (4 * A) (typeKernel l s) := isCuspKernel_typeKernel h_gap
   obtain ⟨major_int, integral_major⟩ := integral_typeKernelMajorant_le h_size h_gap hl
-  -- Outside the cusp threshold, `D.M * κ² ≤ β ≤ m` gives `m² ≤ m ^ (3 card n + 2) * firstMinimum`.
-  have h_depth : m ^ 2 ≤ m ^ (3 * card n + 2) * (V.move x).firstMinimum :=
-    TauCeti.sq_le_mul_of_pow_le_of_inv_pow_le
-      (by have := one_le_cuspConst D.E n D.cyclotomicConductor; positivity [NeZero.pos D.M])
-      (h_size.cuspConst_sq_le.trans h_size.beta_le_m) le_rfl
-      (by rwa [mul_inv, ← div_eq_mul_inv, ← inv_pow])
   have conv_bound (α : GInf D.E (s ⊕ᵥ 1)) : Integrable (translatedSlice l' α ω) ∧
       ‖realConv (translatedSlice l' α ω) y x‖ ≤
         (∏ w, localGrowth A α ω w * (16 ^ A * v)) * S * (10 / m) :=
-    norm_realConv_translatedCoeff_le h_size h_gap' hy.toIsAutomorphic hy_level h_orth hS h_depth α
+    norm_realConv_translatedCoeff_le h_size h_gap' hy.toIsAutomorphic hy_level h_orth hS
+      (h_size.sq_le_pow_mul_firstMinimum h_large) α
   -- Fubini, then the rank one formula `realConv_translate`.
   let η : ℂ := ∫ z, translatedSlice l' ω ω z * (conj (typeKernel l s z) / typeKernel l s 1)
   have average :
