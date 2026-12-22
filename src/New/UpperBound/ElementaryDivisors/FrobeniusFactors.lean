@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.LeviConjugation
 public import New.UpperBound.ElementaryDivisors.RootLemma
 
 /-!
@@ -141,56 +142,6 @@ def entryWeight (ℓ : ℕ) (a a' : Fin k) (i : ZMod N) (v : ZMod N × Fin k × 
   else T.scaledIndexWeight ℓ a a' (v.1 - i).val v.2.1 - T.scaledIndexWeight ℓ a a' (v.1 - i).val
     v.2.2
 
-/-- The adjugate commutes with conjugation: if `A B = 1`, then `B adj(A M B) A = adj(M)`. -/
-lemma _root_.New.mul_adjugate_conj_mul {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
-    {A B : Matrix ι ι R} (hAB : A * B = 1) (M : Matrix ι ι R) :
-    B * (A * M * B).adjugate * A = M.adjugate := by
-  rw [adjugate_mul_mul_of_mul_eq_one hAB, ← mul_assoc, ← mul_assoc,
-    mul_eq_one_comm.1 hAB, one_mul, mul_assoc, mul_eq_one_comm.1 hAB, mul_one]
-
-section
-
-omit [NeZero N]
-
-variable {h : GL (Fin k) W} {s : ZMod N} {r : ℕ}
-
-/-- Let `T` be a Frobenius cycle, with ring maps `ι = T.embedding s : W → O` for the letters
-`s : ZMod N`, each even or odd, and let `h` be in `GL_k(W)`. For even `s`, `T.parityCofactor s M`
-is `M` and `T.letterMatrix s h` is `ι(h)`; for odd `s` they are the transposed adjugate of `M` and
-the inverse transpose of `ι(h)`. Conjugation by `T.letterMatrix s h` undoes the conjugation
-`T.letterConj h s M = ι(h) M ι(h)⁻¹` inside `T.parityCofactor s`. -/
-lemma letterMatrix_mul_parityCofactor_letterConj_mul (M : Matrix (Fin k) (Fin k) O) :
-    T.letterMatrix s h⁻¹ * T.parityCofactor s (T.letterConj h s M) * T.letterMatrix s h =
-      T.parityCofactor s M := by
-  let A : Matrix (Fin k) (Fin k) O := h.val.map (T.embedding s)
-  let B : Matrix (Fin k) (Fin k) O := h⁻¹.val.map (T.embedding s)
-  have hAB : A * B = 1 := by simp [A, B]
-  rw [show T.letterConj h s M = A * M * B from rfl, parityCofactor, parityCofactor,
-    letterMatrix_apply, letterMatrix_apply, inv_inv]
-  split_ifs
-  · calc B * (A * M * B) * A = B * A * M * (B * A) := by simp only [mul_assoc]
-      _ = M := by rw [mul_eq_one_comm.1 hAB, one_mul, mul_one]
-  · calc Aᵀ * (A * M * B).adjugateᵀ * Bᵀ = (B * (A * M * B).adjugate * A)ᵀ := by
-          simp only [transpose_mul, mul_assoc]
-      _ = M.adjugateᵀ := by rw [mul_adjugate_conj_mul hAB]
-
-/-- The map `T.parityCofactor s` commutes with applying a ring map to all entries. -/
-lemma parityCofactor_map (χ : R →+* O) (M : Matrix (Fin k) (Fin k) R) :
-    (T.parityCofactor s M).map χ = T.parityCofactor s (M.map χ) := by
-  unfold parityCofactor
-  split_ifs
-  exacts [rfl, congrArg Matrix.transpose (χ.map_adjugate M)]
-
-/-- If `h` is block diagonal with blocks cut at `r`, then `T.letterMatrix s h⁻¹` mixes row `b` only
-with the rows `x` for which `(x, s)` has the same depth `T.deepIndicator r` as `(b, s)`. -/
-lemma letterMatrix_inv_apply_eq_zero (h_levi : h ∈ levi W (twoBlock k r)) {b x : Fin k}
-    (h_depth : T.deepIndicator r (b, s) ≠ T.deepIndicator r (x, s)) :
-    T.letterMatrix s h⁻¹ b x = 0 := by
-  have h_ne : twoBlock k r b ≠ twoBlock k r x := by grind [deepIndicator, twoBlock]
-  exact T.letterMatrix_eq_zero_of_mem_levi (inv_mem h_levi) s h_ne
-
-end
-
 section
 
 variable {h : GL (Fin k) W} {r ℓ n : ℕ} {ψ : ZMod N → ℕ → Matrix (Fin k) (Fin k) R}
@@ -209,28 +160,33 @@ lemma substitutionLetterMatrix_map (χ : R →+* O) (h_levi : h ∈ levi W (twoB
         T.substitutionLetterMatrix r ℓ
           (fun (t : ZMod N) (d : ℕ) ↦ T.letterConj h t ((ψ t d).map χ)) s *
         T.letterMatrix s h := by
-  -- The length of the product in row `b` depends only on `T.deepIndicator r (b, s)`, and
-  -- `T.letterMatrix s h⁻¹` mixes only rows with the same value of it.
-  have h_prod (m : ℕ) : (T.parityCofactor s ((range m).map (ψ s)).reverse.prod).map χ =
-      T.letterMatrix s h⁻¹ *
-        T.parityCofactor s
-          ((range m).map fun d : ℕ ↦ T.letterConj h s ((ψ s d).map χ)).reverse.prod *
-        T.letterMatrix s h := by
-    rw [parityCofactor_map, ← RingHom.mapMatrix_apply,
-      ← letterMatrix_mul_parityCofactor_letterConj_mul (h := h)]
-    simp only [map_list_prod, List.map_reverse, List.map_map, comp_def, RingHom.mapMatrix_apply]
-  have h_row (ψ' : ZMod N → ℕ → Matrix (Fin k) (Fin k) O) (b y : Fin k) :
-      (T.letterMatrix s h⁻¹ * T.substitutionLetterMatrix r ℓ ψ' s) b y =
-        (T.letterMatrix s h⁻¹ * T.parityCofactor s
-          ((range (ℓ + T.deepIndicator r (b, s))).map (ψ' s)).reverse.prod) b y := by
-    simp only [Matrix.mul_apply, substitutionLetterMatrix, of_apply]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    by_cases h_depth : T.deepIndicator r (b, s) = T.deepIndicator r (x, s)
-    · rw [h_depth]
-    · simp [T.letterMatrix_inv_apply_eq_zero h_levi h_depth]
-  ext b c
-  rw [map_apply, substitutionLetterMatrix, of_apply, ← map_apply (f := χ), h_prod]
-  simp only [Matrix.mul_apply (M := _ * _), h_row]
+  let L (t : ℕ) : List ℕ := (range (ℓ + if T.isEven s ↔ t = 1 then 1 else 0)).reverse
+  have hL (b : Fin k) : L (twoBlock k r b) = (range (ℓ + T.deepIndicator r (b, s))).reverse := by
+    grind [deepIndicator, twoBlock]
+  have h_letter : (T.toTauCeti.letterMatrix s h).map (RingHom.id O) = T.letterMatrix s h := by
+    cases hs : T.isEven s <;> simp [toTauCeti, hs, letterMatrix_apply]
+  have h_intertwine : T.letterMatrix s h * (T.substitutionLetterMatrix r ℓ ψ s).map χ =
+      T.substitutionLetterMatrix r ℓ
+        (fun (t : ZMod N) (d : ℕ) ↦ T.letterConj h t ((ψ t d).map χ)) s * T.letterMatrix s h := by
+    rw [← h_letter]
+    convert T.toTauCeti.letterMatrix_map_mul_of_eq_of_mul_letterMatrix_map (RingHom.id O)
+      ((TauCeti.mem_leviSubgroup _).2 h_levi) s L (fun d ↦ (ψ s d).map χ) using 2
+    · ext b c
+      rw [Matrix.map_apply, substitutionLetterMatrix, of_apply, of_apply, parityCofactor,
+        ← List.map_reverse, ← hL b]
+      have h_prod : ((L (twoBlock k r b)).map (ψ s)).prod.map χ =
+          ((L (twoBlock k r b)).map fun d ↦ (ψ s d).map χ).prod := by
+        rw [← RingHom.mapMatrix_apply, map_list_prod, List.map_map]; rfl
+      cases hs : T.isEven s
+      · simp only [toTauCeti, hs, Bool.false_eq_true, ↓reduceIte, ← h_prod, transpose_apply]
+        exact congrFun₂ (χ.map_adjugate _) c b
+      · simp only [toTauCeti, hs, ↓reduceIte, ← h_prod, Matrix.map_apply]
+    · ext b c
+      rw [substitutionLetterMatrix, of_apply, of_apply, parityCofactor, ← List.map_reverse, ← hL b]
+      simp only [toTauCeti, RingHom.id_comp, GeneralLinearGroup.val_map_apply]
+      rfl
+  rw [Matrix.mul_assoc, ← h_intertwine, ← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one,
+    Matrix.one_mul]
 
 /-- Apply a ring map `χ` to all entries, and let `h` be block diagonal with blocks cut at `r`.
 Conjugating each factor `ψ s d` by `h` through `T.embedding s` conjugates `T.substitutionOperator`
