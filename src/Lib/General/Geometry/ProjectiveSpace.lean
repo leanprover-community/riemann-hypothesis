@@ -504,8 +504,9 @@ lemma exists_hom_isHomogeneousCoords_of_cover [Finite κ] {s : κ → ι → Poi
 
 /-- Let `s j` (`j : κ`) be sections of the line bundle `L` on `X`, where `s j i` is the function of
 `s j` on the chart `L.opens i`. Suppose that they have no common zero at the field-valued points
-that factor through a surjective `p : Y ⟶ X`. Then the opens of the `L.opens i` where `s j i` is a
-unit cover `X`; the cover is given as that of a line bundle `C` indexed by the pairs `(i, j)`. -/
+that factor through a surjective `p : Y ⟶ X`. Then there is a line bundle `C` on `X`, indexed by
+the pairs `a = (i, j) : ι × κ`, such that an affine point `t : Spec A ⟶ X` lands in `C.opens a`
+if and only if `t` lands in `L.opens i` and `s j i A t` is a unit. -/
 lemma exists_landsIn_opens_iff_isUnit (p : Y ⟶ X) [hp : Surjective p] {s : κ → ι → PointFn X}
     (hs : ∀ j : κ, L.IsSection (s j))
     (h_nz : ∀ (i : ι) (K : Type) [Field K] (t : Spec (of K) ⟶ Y),
