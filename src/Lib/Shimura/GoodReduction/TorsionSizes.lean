@@ -4,6 +4,7 @@ import Mathlib.Tactic.Linarith.NNRealPreprocessor -- shake: keep (`nlinarith` ov
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Algebra.Module.ZLattice.TorsionPoints
 public import TauCeti.Algebra.Module.Torsion.Int
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Topology
@@ -27,7 +28,6 @@ have valuation `1`, so sizes are periodic and do not see these multipliers.
 * `New.ThetaTori.mul_shift_mem_sizes`: products of sizes with torsion translates of sizes are sizes.
 * `New.ThetaTori.bddAbove_of_mem_sizes`, `New.ThetaTori.IsAmpleType.thetaNorm_pos`: sizes are
   bounded, and the sup norm of `f ≠ 0` is positive.
-* `New.ThetaTori.dense_torsionPoints`: the vectors torsion modulo a full-rank lattice are dense.
 * `New.ThetaTori.LatticeForm.HasShiftBound`: the bound `φ ^ 2 ≤ C * ⨆ x, φ x * φ (x + w)`. It passes
   from `B` to `B'` when the Riemann form of `B - B'` is positive
   (`New.ThetaTori.LatticeForm.HasShiftBound.of_isPosRiemann_sub`), and with `C = 1` it compares
@@ -123,6 +123,14 @@ open LatticeForm
 
 variable {v : Valuation ℂ ℝ≥0} {B B' : LatticeForm L} {χ g : V → ℂ}
   {φ ψ : ↥(torsionPoints L) → ℝ≥0} {C : ℝ≥0} {n : ℕ} {f : V → ℂ} {x y w : torsionPoints L}
+
+/-- The exponent killing the multiplier on the lattice also kills the bundled semicharacter. -/
+lemma IsAmpleType.exists_semichar_pow_eq_one (h_ample : IsAmpleType B χ) :
+    ∃ n : ℕ, 0 < n ∧ h_ample.isAppellHumbert.toAppellHumbertData.semichar ^ n = 1 := by
+  obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
+  refine ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦ Subtype.ext ?_⟩
+  rw [Pi.pow_apply, Circle.coe_pow, Pi.one_apply, Circle.coe_one]
+  exact hχ l l.property
 
 /-! ### Products, translates and periodicity of sizes -/
 
@@ -226,6 +234,16 @@ lemma mul_shift_mem_sizes (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v) (w 
     TauCeti.AppellHumbertData.mul_shift_mem_thetaSizes
       (mem_sizes_iff_mem_thetaSizes.mp hφ) (mem_sizes_iff_mem_thetaSizes.mp hψ) w
 
+/-- If `(B, χ)` and `(B', ζ)` satisfy `New.ThetaTori.IsAmpleType` and the Riemann form of
+`B + -B'` is positive, then `(B + -B', χ * ζ⁻¹)` satisfies `IsAmpleType`. -/
+lemma IsAmpleType.add_neg {ζ : V → ℂ} (h_ample : IsAmpleType B χ) (h_ample' : IsAmpleType B' ζ)
+    (h_pos : IsPosRiemann (B + -B')) : IsAmpleType (B + -B') (χ * ζ⁻¹) := by
+  obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
+  obtain ⟨m, hm, hζ⟩ := h_ample'.finite_order
+  refine ⟨h_ample.add h_ample'.isAppellHumbert.neg, h_pos, n * m, mul_ne_zero hn hm, fun l hl ↦ ?_⟩
+  simp only [Pi.mul_apply, Pi.inv_apply, mul_pow, inv_pow]
+  rw [pow_mul, hχ l hl, one_pow, one_mul, mul_comm n m, pow_mul, hζ l hl, one_pow, inv_one]
+
 variable [IsFullRankLattice L]
 
 /-! ### Finiteness and density of torsion points -/
@@ -274,22 +292,6 @@ lemma eq_zero_of_small_mesh (hf : Continuous f)
     f = 0 :=
   Continuous.ext_on (dense_of_small_mesh (s := {y | f y = 0}) h_small) hf continuous_const
     (fun _ hy ↦ hy)
-
-/-- The vectors in `V` that are torsion modulo the full-rank lattice `L` are dense. -/
-lemma dense_torsionPoints : Dense (torsionPoints L : Set V) := by
-  -- The torsion points contain the lattices `n⁻¹ L`, of mesh tending to zero.
-  have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) :=
-    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _
-  -- For `d = n⁻¹ • 1`, the map `c = n • 1` is a left inverse.
-  refine dense_of_small_mesh (L := L) <|
-    h_mesh.frequently ((eventually_ne_atTop 0).frequently.mono fun n hn ↦ ?_)
-  refine ⟨n, fun y ↦ ?_, fun _ hy ↦ mem_torsionPoints_iff.mpr ⟨n, hn, hy⟩⟩
-  simp [← smul_assoc, hn]
-
-/-- A continuous function that vanishes on the torsion points is zero. -/
-lemma eq_zero_of_torsionPoints (hf : Continuous f) (h_zero : ∀ x : torsionPoints L, f x = 0) :
-    f = 0 :=
-  Continuous.ext_on dense_torsionPoints hf continuous_const fun x hx ↦ h_zero ⟨x, hx⟩
 
 section SizeBounds
 
@@ -379,16 +381,10 @@ lemma LatticeForm.HasShiftBound.of_isPosRiemann_sub (h_ample : IsAmpleType B χ)
       B.sizeAt v f y ^ 2 ≤
         C * ⨆ x : ↥(torsionPoints L), B.sizeAt v f x * B.sizeAt v f (x + w)) :
     B'.HasShiftBound v w C := by
-  -- Pass to the bundled Appell–Humbert datum `D` and delegate to Tau Ceti's shift-bound transfer.
   let D := h_ample.isAppellHumbert.toAppellHumbertData
   have hD : D.IsAmpleType :=
-    { isPositive := h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann
-      isOfFinOrder_semichar := by
-        obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
-        refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦
-          Subtype.ext ?_⟩
-        rw [Pi.pow_apply, Circle.coe_pow, Pi.one_apply, Circle.coe_one]
-        exact hχ l l.property }
+    ⟨h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann,
+      isOfFinOrder_iff_pow_eq_one.mpr h_ample.exists_semichar_pow_eq_one⟩
   have h_pos' : (D.form - B').HasPositiveRiemannForm :=
     ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
       rw [sub_eq_add_neg, ContinuousLinearMap.riemannForm_apply]
