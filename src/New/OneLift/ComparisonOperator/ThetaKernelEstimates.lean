@@ -79,7 +79,6 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
       ‖(σ : Matrix ι ι ℂ)‖ ^ (card ι + 2 * n) * (fockInner v v).re * (4 * (A + n)) ^ n *
         ‖toLp 2 y‖⁻¹ ^ (2 * n) := by
   subst hv
-  -- Scaling by `2` separates the homogeneous components of `P`.
   have hP_hom : P.IsHomogeneous d :=
     isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq (t := (2 : ℂ))
       (fun a b h ↦ Nat.pow_right_injective le_rfl
@@ -89,7 +88,6 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
           RingHom.ext eval_C, show (fun i ↦ eval x (C ((2 : ℂ) ^ (1 : ι → ℕ) i) * X i)) =
           (2 : ℝ) • x by funext i; simp, map_mul, eval_C]
         exact (hP 2 x).trans (by rw [Complex.ofReal_ofNat]))
-  -- Identify our polynomial vector, inner product, and Weil matrix coefficient with Tau Ceti's.
   let w := TauCeti.Fock.polyVector ε P
   let σ' := toTauCetiUnitary σ
   have hw (z : ι → ℂ) : w z = polyVector ε P z := by
@@ -116,7 +114,6 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
     rfl
   have h_self : fockInner (polyVector ε P) (polyVector ε P) = innerSL w w := by
     simp only [modelInner_self, innerSL_self, measure_eq_normalizedVolume, hw]
-  -- Apply Tau Ceti's matrix-coefficient decay bound and divide by `‖toLp 2 y‖ ^ (2 * n)`.
   have h_decay :=
     TauCeti.Fock.norm_toLp_pow_mul_norm_innerSL_heisenbergRep_weilRep_le hP_hom σ' y hA n
   rw [← h_coeff, ← h_self] at h_decay
