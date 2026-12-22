@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.RingTheory.Etale.StandardEtale
-public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
