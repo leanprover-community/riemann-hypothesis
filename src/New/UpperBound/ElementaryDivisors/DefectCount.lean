@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.DegreeSlab
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -824,61 +825,6 @@ open TauCeti (pieriStepMap pieriStepMap_apply pieriCone mem_pieriCone degreeSlab
 variable {N k : ℕ}
   {W K : Type} [NeZero N] [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
 
-/-- The slab of nonnegative vectors in `ℝ ^ (n + 1)` with sum in `[d - 1, d]`, where `d ≤ D`, has
-volume at most `|Dⁿ / n!|`. -/
-lemma volume_sum_mem_Icc_le {n : ℕ} {d D : ℝ} (hd : d ≤ D) :
-    volume {y : Fin n.succ → ℝ | (∀ b : Fin n.succ, 0 ≤ y b) ∧ univ.sum y ∈ Set.Icc (d - 1) d} ≤
-      ‖D ^ n / n !‖ₑ := by
-  -- Push forward the positive orthant by `∑ b, y b`, then bound the density by `|D ^ n / n !|`.
-  have hmeas : Measurable fun y : Fin n.succ → ℝ ↦ ∑ b, y b := by fun_prop
-  have h_eq : {y : Fin n.succ → ℝ | (∀ b : Fin n.succ, 0 ≤ y b) ∧ univ.sum y ∈ Icc (d - 1) d} =
-      (fun y : Fin n.succ → ℝ ↦ ∑ b, y b) ⁻¹' Icc (d - 1) d ∩ Set.univ.pi fun _ ↦ Ici 0 :=
-    Set.ext fun _ ↦
-      ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, fun b _ ↦ h1 b⟩, fun ⟨h2, h1⟩ ↦ ⟨fun b ↦ h1 b (Set.mem_univ b), h2⟩⟩
-  rw [h_eq, ← Measure.restrict_apply (measurableSet_Icc.preimage hmeas),
-    ← Measure.map_apply hmeas measurableSet_Icc, TauCeti.map_volume_restrict_pi_Ici_sum,
-    withDensity_apply _ measurableSet_Icc, Measure.restrict_restrict measurableSet_Icc]
-  simp_rw [show Fintype.card (Fin n.succ) - 1 = n by rw [Fintype.card_fin]; rfl]
-  calc ∫⁻ s in Icc (d - 1) d ∩ Ici 0, ENNReal.ofReal (s ^ n / n !)
-      ≤ ∫⁻ _ in Icc (d - 1) d ∩ Ici 0, ENNReal.ofReal |D ^ n / n !| := by
-        refine setLIntegral_mono' (measurableSet_Icc.inter measurableSet_Ici)
-          fun s ⟨hs, hs0⟩ ↦ ENNReal.ofReal_le_ofReal ?_
-        exact (div_le_div_of_nonneg_right
-          (pow_le_pow_left₀ hs0 (hs.2.trans hd) n) (Nat.cast_nonneg _)).trans (le_abs_self _)
-    _ = ‖D ^ n / n !‖ₑ * volume (Icc (d - 1) d ∩ Ici 0) := by
-        rw [setLIntegral_const, Real.eNorm_eq_ofReal_abs]
-    _ ≤ ‖D ^ n / n !‖ₑ * 1 := by
-        grw [measure_mono inter_subset_left]
-        rw [Real.volume_Icc, sub_sub_cancel, ENNReal.ofReal_one]
-    _ = ‖D ^ n / n !‖ₑ := mul_one _
-
-/-- If `D s ≤ B` for all `N` letters `s`, then the slab of nonnegative vectors with `k + 1` entries
-in each letter and degree in `[D s - 1, D s]` has volume at most `|B ^ k / k !| ^ N`. -/
-lemma volume_degreeSlab_le {D : ZMod N → ℝ} {B : ℝ} (h_deg : ∀ s : ZMod N, D s ≤ B) :
-    volume (degreeSlab (k + 1) D) ≤ ‖B ^ k / k !‖ₑ ^ N := by
-  let block (s : ZMod N) : Set (Fin k.succ → ℝ) :=
-    {y | (∀ b, 0 ≤ y b) ∧ univ.sum y ∈ Icc (D s - 1) (D s)}
-  calc
-    volume (degreeSlab (k + 1) D) ≤ volume (Set.univ.pi block) := by
-      have h_subset : degreeSlab (k + 1) D ⊆ (fun β s b ↦ β (b, s)) ⁻¹' Set.univ.pi block :=
-        fun β hβ s _ ↦ ⟨fun b ↦ (mem_degreeSlab.1 hβ).1 (b, s), (mem_degreeSlab.1 hβ).2 s⟩
-      have h_curry :=
-        TauCeti.measurePreserving_curry (fun (_ : Fin k.succ) (_ : ZMod N) ↦ (volume : Measure ℝ))
-      exact (measure_mono h_subset).trans
-        ((measurePreserving_flip.comp h_curry).measure_preimage_le _)
-    _ = ∏ s : ZMod N, volume (block s) := volume_pi_pi block
-    _ ≤ ∏ _s : ZMod N, ‖B ^ k / k !‖ₑ :=
-        prod_le_prod fun s _ ↦ volume_sum_mem_Icc_le (h_deg s)
-    _ = ‖B ^ k / k !‖ₑ ^ N := by simp
-
-/-- There are at least `n ^ k / k !` monomials of degree `n` in `k + 1` variables. -/
-lemma pow_div_factorial_le_card_monomials (k n : ℕ) :
-    (n ^ k / k ! : ℝ) ≤ Fintype.card (Monomials (Fin (k + 1)) n) := by
-  calc (n ^ k / k ! : ℝ) ≤ ((n + k + 1 - k : ℕ) : ℝ) ^ k / k ! := by gcongr; lia
-    _ ≤ ((n + k).choose k : ℝ) := pow_le_choose k (n + k)
-    _ = Fintype.card (Monomials (Fin (k + 1)) n) := by
-        simp [card_finsuppAntidiag_nat_eq_choose, ← choose_symm_add, add_comm]
-
 omit [NeZero N] in
 /-- Let `q = T.P ^ N` be the number of elements of the residue field of the local ring `W`; the
 Frobenius cycle `T` enters only through this number. The index in `GL_k(W)` of the parahoric
@@ -959,23 +905,13 @@ lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
   set E : ℝ := 4 * t * T.P ^ (2 * a'.val)
   have hE_le : 2 * N * k * E ≤ θ * n := by linarith
   have hE : 0 ≤ E := by positivity
-  have hn_real : (0 : ℝ) < n := cast_pos.2 hn
-  have h_deg (s : ZMod N) : D s ≤ rexp (E / n) * n :=
-    calc D s ≤ (E / n + 1) * n := (hD s).2.trans_eq (by field)
-      _ ≤ rexp (E / n) * n := mul_le_mul_of_nonneg_right (add_one_le_exp _) hn_real.le
-  clear_value E -- the estimates below treat `E` as an atom
   obtain _ | k' := k
   · exact a.elim0
-  let x : ℝ := N * (k' * (E / n))
-  have h_exp : rexp x ≤ 1 + θ := by
-    have hx_le : 2 * x ≤ θ :=
-      calc 2 * x = 2 * N * k' * E / n := by ring
-        _ ≤ 2 * N * (k' + 1 : ℕ) * E / n := by gcongr; exact k'.le_succ
-        _ ≤ θ := (div_le_iff₀ hn_real).2 hE_le
-    have h_bound : rexp x ≤ 1 + x * 2 := by
-      simpa [one_add_one_eq_two] using
-        exp_bound' (show 0 ≤ x by positivity) (show x ≤ 1 by linarith) one_pos
-    linarith
+  have hE_le : 2 * (Fintype.card (ZMod N) : ℝ) * k' * E ≤ θ * n := by
+    rw [ZMod.card]
+    calc 2 * (N : ℝ) * k' * E
+        ≤ 2 * (N : ℝ) * (k' + 1 : ℕ) * E := by gcongr; exact_mod_cast k'.le_succ
+      _ ≤ θ * n := hE_le
   calc ((parahoric W (twoBlock (k' + 1) a')).index *
           finrank K (T.defectConditions n a a' ⊥ (3 * t)) : ℝ)
       ≤ (parahoric W (twoBlock (k' + 1) a')).index *
@@ -983,16 +919,10 @@ lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
           volume.real (T.defectCone a 0 ∩ degreeSlab (k' + 1) D) := by grw [h_flags, mul_assoc]
     _ ≤ volume.real (degreeSlab (k' + 1) D) := by
         grw [T.index_mul_relIndex_le, T.prod_mul_volume_defectCone_inter_degreeSlab]
-    _ ≤ rexp x * (n ^ k' / k' !) ^ N := by
-        refine (ENNReal.toReal_le_of_le_ofReal (b := ((rexp (E / n) * n) ^ k' / k' !) ^ N)
-          (by positivity) ?_).trans_eq ?_
-        · rw [ENNReal.ofReal_pow (by positivity), ← eNorm_of_nonneg (by positivity)]
-          exact volume_degreeSlab_le h_deg
-        · rw [mul_pow, mul_div_assoc, mul_pow, ← exp_natCast_mul, ← exp_natCast_mul]
-    _ ≤ (1 + θ) * Fintype.card (Monomials (Fin (k' + 1)) n) ^ N := by
-        gcongr
-        · exact (exp_pos _).le.trans h_exp
-        · exact pow_div_factorial_le_card_monomials k' n
+    _ ≤ (1 + θ) * ((n + k').choose k' : ℝ) ^ Fintype.card (ZMod N) :=
+        TauCeti.volume_real_degreeSlab_le_choose_pow hn hE hθ (fun s ↦ (hD s).2) hE_le
+    _ = (1 + θ) * Fintype.card (Monomials (Fin (k' + 1)) n) ^ N := by
+        simp [card_finsuppAntidiag_nat_eq_choose, ← choose_symm_add, add_comm]
 
 end New
 
