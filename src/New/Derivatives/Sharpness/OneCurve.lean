@@ -1,10 +1,10 @@
 module
 
-import TauCeti.NumberTheory.Padics.DerivativeGrowth
+import TauCeti.Analysis.Submultiplicative
+import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
 import TauCeti.RingTheory.PowerSeries.MaxDerivNorm
 public import Lib.CM.FormalGroup.FormalParameter
-import Lib.General.Algebra.SeriesBounds
 import New.Derivatives.FormalGroup.ThetaProducts
 
 /-!
@@ -100,7 +100,63 @@ namespace New
 variable {p : ℕ} [Fact p.Prime]
 
 namespace CMLattice
-variable {d : ℕ} (C : CMLattice d) [PadicPlace p] [PrimeSevenModEight d]
+variable {d : ℕ} (C : CMLattice d) [PadicPlace p]
+
+/-- The greatest norm of `g⁽ⁿ⁾(0) = n! · coeff n g` for `g` in `𝒪[[y]] = C.integralSeriesRing`; it
+is `p ^ (-v)` for the least valuation `v` of these derivatives. -/
+noncomputable def maxDerivNorm (n : ℕ) : ℝ :=
+  sSup ((fun g : ℂ_[p]⟦X⟧ ↦ ‖n ! * coeff n g‖) '' C.integralSeriesRing)
+
+/-- Tau Ceti's finite maximum over powers of `y` is the greatest derivative norm among all
+integral series in `y`. -/
+private lemma isGreatest_maxDerivNorm (n : ℕ) : IsGreatest
+    ((fun g : ℂ_[p]⟦X⟧ ↦ ‖n ! * coeff n g‖) '' C.integralSeriesRing)
+    (PowerSeries.maxDerivNorm (taylorVia ιₚ C.translatedY) n) := by
+  let y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
+  obtain ⟨i, -, hi⟩ := y.exists_maxDerivNorm_eq n
+  refine ⟨?_, Set.forall_mem_image.2 fun g hg ↦ ?_⟩
+  · rw [hi]
+    exact Set.mem_image_of_mem _ (pow_mem C.isSeriesGenerator_translatedY.generator_mem i)
+  · obtain ⟨G, rfl⟩ := C.mem_integralSeriesRing.1 hg
+    exact y.norm_factorial_mul_coeff_subst_le_maxDerivNorm (by simp [y]) _ n
+      (fun j _ ↦ mem_range_seriesToCp.1 ⟨G, rfl⟩ j)
+
+/-- The supremum over integral series equals Tau Ceti's finite maximum over powers of `y`. -/
+private lemma maxDerivNorm_eq_finiteMax (n : ℕ) :
+    C.maxDerivNorm (p := p) n = PowerSeries.maxDerivNorm (taylorVia ιₚ C.translatedY) n :=
+  (C.isGreatest_maxDerivNorm n).csSup_eq
+
+/-- The greatest norm `C.maxDerivNorm n` of `g⁽ⁿ⁾(0) = n! · coeff n g` is attained by some `g` in
+`𝒪[[y]] = C.integralSeriesRing`. -/
+lemma exists_norm_deriv_eq_maxDerivNorm (n : ℕ) :
+    ∃ g ∈ C.integralSeriesRing, ‖n ! * coeff n g‖ = C.maxDerivNorm (p := p) n := by
+  rw [C.maxDerivNorm_eq_finiteMax]
+  exact (C.isGreatest_maxDerivNorm n).1
+
+variable {C} in
+/-- For `g` in `𝒪[[y]] = C.integralSeriesRing`, the norm of `g⁽ⁿ⁾(0) = n! · coeff n g` is at most
+`C.maxDerivNorm n`. -/
+lemma norm_deriv_le_maxDerivNorm {g : ℂ_[p]⟦X⟧} (hg : g ∈ C.integralSeriesRing) (n : ℕ) :
+    ‖n ! * coeff n g‖ ≤ C.maxDerivNorm n := by
+  rw [C.maxDerivNorm_eq_finiteMax]
+  exact (C.isGreatest_maxDerivNorm n).2 (Set.mem_image_of_mem _ hg)
+
+/-- The greatest norm `C.maxDerivNorm n` of the `n`-th derivatives at `0` is nonnegative. -/
+lemma maxDerivNorm_nonneg (n : ℕ) : 0 ≤ C.maxDerivNorm (p := p) n :=
+  (norm_nonneg _).trans (norm_deriv_le_maxDerivNorm (zero_mem C.integralSeriesRing) n)
+
+variable [PrimeSevenModEight d]
+
+/-- The greatest norm `C.maxDerivNorm n` of `g⁽ⁿ⁾(0)`, for `g` a power series in `y` over the
+valuation ring of `ℂ_p`, is submultiplicative in `n`: the least valuation is superadditive. -/
+lemma maxDerivNorm_add_le (m n : ℕ) :
+    C.maxDerivNorm (p := p) (m + n) ≤ C.maxDerivNorm (p := p) m * C.maxDerivNorm (p := p) n := by
+  let y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
+  -- The addition law in the coordinate `y` has integral coefficients.
+  obtain ⟨G, hadd⟩ := C.exists_translatedY_add (p := p)
+  rw [C.maxDerivNorm_eq_finiteMax, C.maxDerivNorm_eq_finiteMax,
+    C.maxDerivNorm_eq_finiteMax]
+  exact y.maxDerivNorm_add_le (by simp [y]) _ (fun e ↦ (G.coeff e).property) hadd m n
 
 /-- Let `π_p` be `√-d` if `p = d` and `p` otherwise, and let `piPrimeInt d` be its image under the
 map `ιₚ : ℂ →+* ℂ_[p]` of `PadicPlace p`, an integer of norm less than `1`. An integer of `ℂ_p`
@@ -110,50 +166,70 @@ lemma norm_eq_one_of_piPrimeInt_dvd_sub_one {x : valRingCp p} (hx : piPrimeInt d
   TauCeti.norm_eq_one_of_norm_one_sub_lt_one <| by
     simpa [norm_sub_rev] using (valRingCp.dvd_iff_norm_le.1 hx).trans_lt (norm_piPrime_lt_one d)
 
-/-- The maximum derivative norms of `y = taylorVia ιₚ C.translatedY` are submultiplicative,
-because the formal group addition law in the coordinate `y` has integral coefficients. -/
-private lemma submultiplicative_maxDerivNorm :
-    Submultiplicative (PowerSeries.maxDerivNorm (taylorVia ιₚ C.translatedY : ℂ_[p]⟦X⟧)) := by
-  obtain ⟨G, hadd⟩ := C.exists_translatedY_add (p := p)
-  exact fun m n ↦ (taylorVia ιₚ C.translatedY).maxDerivNorm_add_le
-    C.isSeriesGenerator_translatedY.constantCoeff_eq_zero _
-    (fun e ↦ (G.coeff e).property) hadd m n
+section PrimeNormPow
 
-/-- The maximum `n`-th derivative norm `(taylorVia ιₚ C.translatedY).maxDerivNorm n` is at least
-`(p ^ (-γ_p)) ^ n`, obtained from the scaled formal parameter at powers of `primeNorm d p` and
+variable {n j : ℕ} (hn : n + 1 = primeNorm d p ^ j)
+include hn
+
+/-- Let `q = primeNorm d p` be the norm of a prime of `ℚ(√-d)` above `p`. If `n + 1` is a power of
+`q`, then the coefficient of `z ^ (n + 1)` in `C.formalParam`, the part of `y` in degrees `≡ 1` mod
+`q - 1`, has valuation `-n ρ_p`. -/
+lemma norm_coeff_formalParam_of_eq_primeNorm_pow :
+    ‖coeff (n + 1) C.formalParam‖ = ((p : ℝ) ^ varpiValuation d p) ^ n := by
+  -- Take `ϖ` of valuation `ρ_p`. The series `Y(z) = C.formalParam(ϖ z) / ϖ` is integral, and its
+  -- coefficient of `z ^ (n + 1)` is `1` modulo `piPrimeInt d`, which has norm less than `1`.
+  have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
+  obtain ⟨ϖ, Y, hϖ, h_scale, -, h_coeff⟩ := C.exists_scaled_formalParam
+  have h_dvd : piPrimeInt d ∣ coeff (n + 1) Y - 1 := by
+    simpa only [ite_eq_left (⟨j, hn⟩ : ∃ i : ℕ, n + 1 = primeNorm d p ^ i)] using h_coeff (n + 1)
+  have h_eq : ϖ ^ (n + 1) * coeff (n + 1) C.formalParam = ϖ * (coeff (n + 1) Y : valRingCp p) := by
+    rw [← coeff_rescale, h_scale, coeff_smul, coeff_seriesToCp, smul_eq_mul]
+  have h_norm : ‖ϖ‖ * (‖ϖ‖ ^ n * ‖coeff (n + 1) C.formalParam‖) = ‖ϖ‖ * 1 := by
+    rw [← norm_eq_one_of_piPrimeInt_dvd_sub_one h_dvd, ← norm_mul ϖ, ← h_eq, norm_mul, norm_pow]
+    ring
+  calc ‖coeff (n + 1) C.formalParam‖ = (‖ϖ‖ ^ n)⁻¹ := eq_inv_of_mul_eq_one_right
+        (mul_left_cancel₀ (hϖ.trans_ne (Real.rpow_pos_of_pos hp _).ne') h_norm)
+    _ = ((p : ℝ) ^ varpiValuation d p) ^ n := by rw [hϖ, Real.rpow_neg hp.le, inv_pow, inv_inv]
+
+/-- Let `q = primeNorm d p` be the norm of a prime of `ℚ(√-d)` above `p`. If `n + 1` is a power of
+`q`, then the greatest norm `C.maxDerivNorm (n + 1)` of `g⁽ⁿ⁺¹⁾(0)`, for `g` a power series in `y`
+over the valuation ring of `ℂ_p`, is at least `p ^ (-n γ_p)`. -/
+lemma pow_le_maxDerivNorm_of_eq_primeNorm_pow :
+    ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ C.maxDerivNorm (p := p) (n + 1) := by
+  have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
+  calc ((p : ℝ) ^ (-gammaPrime d p)) ^ n
+      = TauCeti.amiceRadius p 0 ^ n * ((p : ℝ) ^ varpiValuation d p) ^ n := by
+        rw [TauCeti.amiceRadius_def, pow_zero, mul_one, ← mul_pow, ← Real.rpow_add hp,
+          neg_add_eq_sub, gammaPrime, neg_sub]
+    _ ≤ ‖(n + 1)! * coeff (n + 1) C.formalParam‖ := by
+        rw [norm_mul, C.norm_coeff_formalParam_of_eq_primeNorm_pow hn]
+        exact mul_le_mul_of_nonneg_right (by simpa using
+          TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial (L := ℂ_[p]) n.succ_ne_zero)
+          (by positivity)
+    _ ≤ C.maxDerivNorm (n + 1) :=
+        norm_deriv_le_maxDerivNorm C.isSeriesGenerator_formalParam.generator_mem _
+
+end PrimeNormPow
+
+/-- The supremum `C.maxDerivNorm n` of `‖n! · coeff n f‖` over `C.integralSeriesRing` is at least
+`(p ^ (-γ_p)) ^ n`, obtained by propagating the bound from powers of `primeNorm d p` via
 submultiplicativity. -/
 private lemma pow_le_maxDerivNorm (n : ℕ) :
-    ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤
-      (taylorVia ιₚ C.translatedY : ℂ_[p]⟦X⟧).maxDerivNorm n := by
-  let y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
-  have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
-  -- Take `ϖ` of valuation `ρ_p`. The series `Y(z) = C.formalParam(ϖ z) / ϖ` is integral, and its
-  -- coefficient of `z ^ (q ^ j)` is `1` modulo `piPrimeInt d`, hence a unit.
-  obtain ⟨ϖ, Y, hϖ, h_scale, -, h_coeff⟩ := C.exists_scaled_formalParam (p := p)
-  obtain ⟨e, he, hqe⟩ := exists_primeNorm_eq_pow d p
-  have hϖ₀ : ϖ ≠ 0 := norm_pos_iff.1 (hϖ.trans_gt (Real.rpow_pos_of_pos hp _))
-  have hcoeff (j : ℕ) : ‖ϖ‖ ≤ ‖(C.formalParam.rescale ϖ).coeff (p ^ (e * j))‖ := by
-    have h_dvd : piPrimeInt d ∣ coeff (p ^ (e * j)) Y - 1 := by
-      have h := h_coeff (p ^ (e * j))
-      rwa [ite_eq_left (⟨j, by rw [pow_mul, hqe]⟩ : ∃ i, p ^ (e * j) = primeNorm d p ^ i)] at h
-    rw [h_scale, coeff_smul, coeff_seriesToCp, smul_eq_mul, norm_mul,
-      norm_eq_one_of_piPrimeInt_dvd_sub_one h_dvd, mul_one]
-  -- Since `C.formalParam ∈ C.integralSeriesRing`, its derivative norms lie below `y.maxDerivNorm`.
-  obtain ⟨F, hF⟩ := C.mem_integralSeriesRing.1 C.isSeriesGenerator_formalParam.generator_mem
-  have hderiv (j : ℕ) :
-      ‖((p ^ (e * j))! : ℂ_[p]) * C.formalParam.coeff (p ^ (e * j))‖ ≤
-        y.maxDerivNorm (p ^ (e * j)) := by
-    rw [hF]
-    exact y.norm_factorial_mul_coeff_subst_le_maxDerivNorm
-      C.isSeriesGenerator_translatedY.constantCoeff_eq_zero _ _
-      fun k _ ↦ mem_range_seriesToCp.1 ⟨F, rfl⟩ k
-  have hrate : (p : ℝ) ^ (-1 / ((p : ℝ) - 1)) / ‖ϖ‖ = (p : ℝ) ^ (-gammaPrime d p) := by
-    rw [hϖ, ← Real.rpow_sub hp, gammaPrime]
-    congr 1
-    ring
-  rw [← hrate]
-  exact C.submultiplicative_maxDerivNorm.pow_le_of_padic_rescale_coeff p C.formalParam hϖ₀
-    (Nat.pos_of_ne_zero he) hcoeff hderiv n
+    ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ C.maxDerivNorm n := by
+  have hp : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
+  set b : ℝ := p ^ (-gammaPrime d p)
+  have hb_pos : 0 < b := by positivity
+  have hb_le : b ≤ 1 :=
+    Real.rpow_le_one_of_one_le_of_nonpos hp.le (neg_nonpos.2 (gammaPrime_nonneg d p))
+  have h_large (M : ℕ) : ∃ q ≥ M, b ^ q ≤ C.maxDerivNorm q := by
+    have hM : M < primeNorm d p ^ M := Nat.lt_pow_self (one_lt_primeNorm d p)
+    obtain ⟨m, hm⟩ : ∃ m : ℕ, m + 1 = primeNorm d p ^ M := Nat.exists_add_one_eq.2 hM.pos
+    refine ⟨m + 1, hM.le.trans hm.ge, ?_⟩
+    calc b ^ (m + 1) ≤ b ^ m := pow_le_pow_of_le_one hb_pos.le hb_le m.le_succ
+      _ ≤ C.maxDerivNorm (m + 1) := C.pow_le_maxDerivNorm_of_eq_primeNorm_pow hm
+  have hsub : Submultiplicative (C.maxDerivNorm (p := p)) := C.maxDerivNorm_add_le
+  refine hsub.pow_le_of_frequently_ge_mul_pow (C.maxDerivNorm_nonneg 1) one_pos hb_pos ?_ n
+  simpa only [one_mul] using Filter.frequently_atTop.mpr h_large
 
 /-- The limit on Katz's divisibility of derivatives: no divisibility better than the rate `γ_p`
 holds for all series.
@@ -162,10 +238,9 @@ For every `n` there is `f` in `C.integralSeriesRing`, the power series in `y` ov
 ring of `ℂ_p`, whose derivative `f⁽ⁿ⁾(0) = n! · coeff n f` has norm at least `p ^ (-n γ_p)`. -/
 lemma katz_divisibility_limit (n : ℕ) : ∃ f ∈ C.integralSeriesRing (p := p),
     ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ ‖n ! * coeff n f‖ := by
-  obtain ⟨i, -, hi⟩ := (taylorVia ιₚ C.translatedY : ℂ_[p]⟦X⟧).exists_maxDerivNorm_eq n
-  exact ⟨taylorVia ιₚ C.translatedY ^ i,
-    pow_mem C.isSeriesGenerator_translatedY.generator_mem i,
-    (C.pow_le_maxDerivNorm n).trans hi.le⟩
+  obtain ⟨f, hf, h_eq⟩ : ∃ f ∈ C.integralSeriesRing (p := p),
+      ‖n ! * coeff n f‖ = C.maxDerivNorm n := C.exists_norm_deriv_eq_maxDerivNorm n
+  exact ⟨f, hf, (C.pow_le_maxDerivNorm n).trans h_eq.ge⟩
 
 end CMLattice
 
