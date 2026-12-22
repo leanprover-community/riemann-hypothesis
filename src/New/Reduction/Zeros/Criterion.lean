@@ -3,6 +3,7 @@ module
 public import New.Reduction.Zeros.PrimeError
 import Lib.Analytic.Landau
 import Lib.Analytic.QuadraticTwist
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 
 /-!
 # The one-sided criterion for a zero-free half-plane
@@ -11,13 +12,13 @@ import Lib.Analytic.QuadraticTwist
 the remainder of a sum over prime powers `≡ 1` mod `q` with weights depending on a prime `d`, for
 all `d` of a suitable class, excludes zeros `s ≠ 1` of the `L(s, ψ)`, `ψ` mod `q`, in `re s > β`.
 
-For a fixed odd prime, `New.sum_entireL_orders_eq_twisted_of_primeRemainder_le` first
+For a fixed odd prime, `New.sum_entireLFunction_orders_eq_twisted_of_primeRemainder_le` first
 compares the twisted and untwisted zero multiplicities in the half-plane.
 
 Notions from other files:
 * `primeRemainder d q x`: the remainder `R_q(x) = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q) - c_q`,
   where `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q` and `0` otherwise, and `c_q` is a constant.
-* `entireL ψ`: the entire function `L(s, ψ)`, times `s - 1` if `ψ` is principal.
+* `ψ.entireLFunction` (Tau Ceti): the entire function `L(s, ψ)`, times `s - 1` if `ψ` is principal.
 * `ψ.legendreTwist d`: the product of `ψ` and the Legendre symbol `(·/d)`.
 * `IsPolar E r`: the transform `∫₀^∞ E(v) e^{(1-s)v} dv` continues meromorphically, with at most
   simple poles in `re s > 0` and residues `r`.
@@ -36,10 +37,10 @@ Chebyshev's conjecture, arXiv 2411.07436, 2024; Montgomery–Vaughan, Multiplica
 open Complex Filter Nat Real Set MeasureTheory Topology
 
 /-- A zero-free family has total order zero, since each order vanishes separately. -/
-private lemma New.sum_analyticOrderNatAt_entireL_eq_zero {ι : Type*} [Fintype ι] {q : ℕ} [NeZero q]
-    (f : ι → DirichletCharacter ℂ q) {s : ℂ} (h : ∀ i, entireL (f i) s ≠ 0) :
-    ∑ i : ι, analyticOrderNatAt (entireL (f i)) s = 0 :=
-  Finset.sum_eq_zero fun i _ ↦ (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (h i)
+private lemma New.sum_analyticOrderNatAt_entireLFunction_eq_zero {ι : Type*} [Fintype ι] {q : ℕ}
+    [NeZero q] (f : ι → DirichletCharacter ℂ q) {s : ℂ} (h : ∀ i, (f i).entireLFunction s ≠ 0) :
+    ∑ i : ι, analyticOrderNatAt (f i).entireLFunction s = 0 :=
+  Finset.sum_eq_zero fun i _ ↦ (analyticOrderNatAt_entireLFunction_eq_zero_iff _ s).2 (h i)
 
 /-- Passing from `x → ∞` to `x = exp v` turns a power bound `g x ≤ A * x ^ c` into an exponential
 bound `g (exp v) ≤ A * exp (c * v)`. -/
@@ -71,23 +72,26 @@ The congruence `d ≡ 7` modulo `8` enters later, when choosing a twist with no 
 
 The proof uses [Suzuki, *On variants of Chebyshev's conjecture*
 (§2.4, Proposition 1, p. 11)][suzuki2024]. -/
-theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
+theorem New.sum_entireLFunction_orders_eq_twisted_of_primeRemainder_le
     {q d : ℕ} [NeZero q] [Fact d.Prime] (hd : d ≠ 2) (hcop : q.Coprime d)
     {A β : ℝ} (hβ : 0 ≤ β)
     (hbound : ∀ᶠ x : ℝ in atTop, primeRemainder d q x ≤ A * x ^ (β - 1))
     (hreal : ∀ x : ℝ, β < x → x < 1 →
-      (∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL (χ.legendreTwist d)) x) ≤
-        ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL χ) x)
+      (∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (χ.legendreTwist d).entireLFunction x) ≤
+        ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt χ.entireLFunction x)
     {ρ : ℂ} (hρ : β < ρ.re) :
-    (∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL χ) ρ) =
-      ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL (χ.legendreTwist d)) ρ := by
-  let untwisted (s : ℂ) := ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL χ) s
+    (∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt χ.entireLFunction ρ) =
+      ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (χ.legendreTwist d).entireLFunction ρ := by
+  let untwisted (s : ℂ) := ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt χ.entireLFunction s
   let twisted (s : ℂ) :=
-    ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL (χ.legendreTwist d)) s
-  -- No `entireL` vanishes on the closed half-plane `re s ≥ 1`, so both totals are `0` there.
+    ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (χ.legendreTwist d).entireLFunction s
+  -- No `entireLFunction` vanishes on the closed half-plane `re s ≥ 1`, so both totals are `0`
+  -- there.
   have vanish (s : ℂ) (hs : 1 ≤ s.re) : untwisted s = 0 ∧ twisted s = 0 :=
-    ⟨sum_analyticOrderNatAt_entireL_eq_zero id fun χ ↦ entireL_ne_zero χ hs,
-      sum_analyticOrderNatAt_entireL_eq_zero _ fun _ ↦ entireL_ne_zero _ hs⟩
+    ⟨sum_analyticOrderNatAt_entireLFunction_eq_zero id fun χ ↦
+        DirichletCharacter.entireLFunction_ne_zero_of_one_le_re χ hs,
+      sum_analyticOrderNatAt_entireLFunction_eq_zero _ fun _ ↦
+        DirichletCharacter.entireLFunction_ne_zero_of_one_le_re _ hs⟩
   obtain rfl | hρ₁ := eq_or_ne ρ 1
   · exact (vanish 1 le_rfl).1.trans (vanish 1 le_rfl).2.symm
   -- The difference of orders gives a nonnegative residue for real x > β. Landau's lemma
@@ -125,22 +129,24 @@ theorem New.LFunction_ne_zero_of_primeRemainder_le {q₀ : ℕ} [NeZero q₀] (h
     exact ⟨h_mod_eight.trans hd₀_mod, Coprime.symm ((h_mod d hd).gcd_eq.trans hd₀_cop)⟩
   obtain ⟨d, hd, h_twist⟩ : ∃ d : Primes, ((d : ℕ) : ZMod q₀) = d₀ ∧
       ∀ (χ : DirichletCharacter ℂ q₀) (s : ℂ),
-        β ≤ re s → |im s| ≤ |ρ.im| → entireL (χ.legendreTwist d) s ≠ 0 :=
-    exists_entireL_legendreTwist_ne_zero |ρ.im| hβ ((ZMod.isUnit_iff_coprime d₀ q₀).2 hd₀_cop)
-      h_class
+        β ≤ re s → |im s| ≤ |ρ.im| → (χ.legendreTwist d).entireLFunction s ≠ 0 :=
+    exists_entireLFunction_legendreTwist_ne_zero |ρ.im| hβ
+      ((ZMod.isUnit_iff_coprime d₀ q₀).2 hd₀_cop) h_class
   obtain ⟨hd_mod, hd_cop⟩ := h_class d hd
   -- The upper bound compares the total zero orders at this fixed prime. The chosen twists
   -- contribute zero throughout the box, including its real points and the target ρ.
   have twisted_order (s : ℂ) (hs : β ≤ s.re) (him : |s.im| ≤ |ρ.im|) :
-      (∑ χ : DirichletCharacter ℂ q₀, analyticOrderNatAt (entireL (χ.legendreTwist d)) s) = 0 :=
-    sum_analyticOrderNatAt_entireL_eq_zero _ fun χ ↦ h_twist χ s hs him
+      (∑ χ : DirichletCharacter ℂ q₀, analyticOrderNatAt (χ.legendreTwist d).entireLFunction s) =
+        0 :=
+    sum_analyticOrderNatAt_entireLFunction_eq_zero _ fun χ ↦ h_twist χ s hs him
   obtain ⟨A, hA⟩ := h_bound d (h_mod d hd)
   have hd_ne : (d : ℕ) ≠ 2 := by omega
-  have counts := sum_entireL_orders_eq_twisted_of_primeRemainder_le hd_ne hd_cop
+  have counts := sum_entireLFunction_orders_eq_twisted_of_primeRemainder_le hd_ne hd_cop
     (by linarith : 0 ≤ β) hA (fun x hx _ ↦ by
       rw [twisted_order x hx.le (by simp)]
       exact Nat.zero_le _) hρ_re
   rw [twisted_order ρ hρ_re.le le_rfl] at counts
-  have h_entire : entireL ψ ρ ≠ 0 := (analyticOrderNatAt_entireL_eq_zero_iff ψ ρ).1
-    (Finset.sum_eq_zero_iff.1 counts ψ (Finset.mem_univ ψ))
-  exact (entireL_ne_zero_iff ψ hρ_ne).1 h_entire
+  have h_entire : ψ.entireLFunction ρ ≠ 0 :=
+    (analyticOrderNatAt_entireLFunction_eq_zero_iff ψ ρ).1
+      (Finset.sum_eq_zero_iff.1 counts ψ (Finset.mem_univ ψ))
+  exact (entireLFunction_ne_zero_iff ψ hρ_ne).1 h_entire

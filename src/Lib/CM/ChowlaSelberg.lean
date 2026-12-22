@@ -405,8 +405,8 @@ lemma CMLattice.sum_kronecker_terms {E : ClassGroup (𝓞 (QuadField d)) → CML
     rw [← Real.log_div (div_ne_zero (area_pos _).ne' pi_ne_zero) (by positivity)]
     congr 1; field_simp
   simp only [ofReal_re, sub_re, one_mul, hlog, sum_sub_distrib, sum_add_distrib, sum_const,
-    Finset.card_univ, nsmul_eq_mul, classNumber, chowlaSelbergConst, entireL, ite_eq_right hχ,
-    logDeriv_apply] at hmean ⊢
+    Finset.card_univ, nsmul_eq_mul, classNumber, chowlaSelbergConst,
+    DirichletCharacter.entireLFunction_of_ne_one hχ, logDeriv_apply] at hmean ⊢
   rw [div_eq_iff (Nat.cast_ne_zero.2 Fintype.card_ne_zero)] at hmean
   linarith
 

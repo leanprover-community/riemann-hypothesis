@@ -39,12 +39,8 @@ variable {d : ℕ} [Fact d.Prime] {q : ℕ} [NeZero q]
 /-- `New.logDerivMean d q` agrees with Tau Ceti's `TauCeti.OneSidedBound.logDerivMean d q`. -/
 private lemma logDerivMean_eq_tauCeti (s : ℂ) :
     logDerivMean d q s = TauCeti.OneSidedBound.logDerivMean d q s := by
-  have h_eq {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) : entireL χ = χ.entireLFunction := by
-    by_cases hχ : χ = 1
-    · subst hχ; simp [entireL]
-    · simp [entireL, DirichletCharacter.entireLFunction_of_ne_one, hχ]
   simp only [logDerivMean, TauCeti.OneSidedBound.logDerivMean_def,
-    TauCeti.OneSidedBound.quadraticTwist_eq_legendreTwist, h_eq]
+    TauCeti.OneSidedBound.quadraticTwist_eq_legendreTwist]
 
 /-- `New.primeRemainder d q` agrees with Tau Ceti's `TauCeti.OneSidedBound.primeRemainder d q`. -/
 private lemma primeRemainder_eq_tauCeti (y : ℝ) :
