@@ -4,10 +4,8 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.RingTheory.ZMod.Torsion
 import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
 public import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
-public import Lib.Cyclotomic.Stickelberger
 public import Lib.Cyclotomic.Voronoi
 import Lib.Adelic.Adeles.LocalFactors
-import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.Chebotarev
@@ -586,7 +584,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   -- Extend by divisibility, then apply Hilbert 90 to `L i ∘ κ`.
   let μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val
   have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
-    simpa [DFunLike.ext_iff] using (Module.Baer.of_divisible _).extension_property_addMonoidHom
+    simpa [DFunLike.ext_iff] using (Module.Baer.of_isDivisibleBy _).extension_property_addMonoidHom
       (O ∙ κ τ).subtype.toAddMonoidHom Subtype.val_injective (μ.comp (b.coord i))
   choose L hL using extend
   have kummer i : ∃ r, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
@@ -722,8 +720,7 @@ private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^
   simp only [twistedCharSum, floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div,
     mod_eq_of_lt, val_lt, Int.fract_div_natCast_eq_div_natCast_mod]
   norm_cast
-  simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
-    two_mul]
+  simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, two_mul]
   have h_neg (x : ZMod (N * l ^ n)) : Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) ((-x).cast : O) =
       -Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) (x.cast : O) := by
     simp only [ZMod.cast_eq_val, map_natCast]
