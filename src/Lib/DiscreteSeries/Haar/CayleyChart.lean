@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Chart
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Real
@@ -671,16 +672,10 @@ private lemma ae_exists_measurableSet_isUnit_circleScalar_mul_add_one [Measurabl
       IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1) := by
   have hΦ_meas : AEMeasurable (fun p ↦ (Φ p : Matrix n n ℂ)) (μ.restrict A) :=
     (continuousOn_of_forall_continuousAt fun p hp ↦ (hΦ_diff p hp).continuousAt).aemeasurable hA
-  -- Fubini for null sets, against the image of the measure on `A` in the space of matrices
-  have h_meas : MeasurableSet {z : Matrix n n ℂ × ℝ |
-      IsUnit (((circleScalar z.2 : U J) : Matrix n n ℂ) * z.1 + 1)} := by
-    simp only [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, circleScalar, U.val_of_coe]
-    exact (by fun_prop : Continuous _).isOpen_support.measurableSet
-  have h_swap : ∀ᵐ t, ∀ᵐ x ∂(μ.restrict A).map fun p ↦ (Φ p : Matrix n n ℂ),
-      IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * x + 1) :=
-    (ae_ae_comm h_meas).1 (.of_forall ae_isUnit_circleScalar_mul_add_one)
-  filter_upwards [h_swap] with t ht
-  exact ((ae_restrict_mem hA).and (ae_of_ae_map hΦ_meas ht)).exists_measurable_mem
+  filter_upwards [Matrix.ae_ae_isUnit_one_add_circleMap_smul hΦ_meas] with t ht
+  apply Filter.Eventually.exists_measurable_mem
+  filter_upwards [ae_restrict_mem hA, ht] with p hp hu
+  exact ⟨hp, by simpa [circleScalar, U.val_of_coe, circleMap, add_comm] using hu⟩
 
 /-- The Cayley-chart pull-back `p ↦ cayleyChartInv (c * Φ p)` of a rotated map into `U J`. -/
 private noncomputable abbrev rotatedCayleyInv (c : U J) (Φ : V → U J) (p : V) : Matrix n n ℝ :=
