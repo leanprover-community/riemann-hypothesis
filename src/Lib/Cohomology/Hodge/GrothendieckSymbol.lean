@@ -219,12 +219,20 @@ lemma sum_minor_eq_mul_det {A : Type*} [CommRing A] (t : Matrix (Fin (d + 1)) (F
 def detCocycle : abCoker (boundary (jouanolouRel f) d) ⟶ hodgeCoeff :=
   abCoker.desc (detCochain ω) <|
     freeAb.hom_ext fun c ⟨⟨v, l⟩, hl_one⟩ ↦ by
-      -- The boundary of `(v, l)` goes to the alternating sum of the `d × d` minors of `l`,
-      -- which vanishes since every row has dot product `1` with `f̄(v)`.
+      -- The boundary of `(v, l)` goes to the alternating sum of the `d × d` minors of `l`. Border
+      -- `l` with a zero column and apply `sum_minor_eq_mul_det` there: the right side is `0`.
+      have h_rows (j : Fin (d + 1)) :
+          vecCons 0 (l j).down ⬝ᵥ vecCons 0 (TrivSqZeroExt.fst ∘ (f.app c v).down) = 1 := by
+        have h_row : (l j).down ⬝ᵥ TrivSqZeroExt.fst ∘ (f.app c v).down = 1 := hl_one j
+        simpa using h_row
+      -- The minors of the bordered matrix without its new column are the minors of `l`.
+      have h_minor (j : Fin (d + 1)) :
+          (submatrix (fun j ↦ vecCons 0 (l j).down) j.succAbove succ).det =
+            det fun i ↦ (l (j.succAbove i)).down :=
+        rfl
       have h_sum :
-          ∑ j : Fin (d + 1), (-1) ^ (j : ℕ) * (det fun i ↦ (l (j.succAbove i)).down) = 0 :=
-        sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one
-          (fun j ↦ (l j).down) (TrivSqZeroExt.fst ∘ (f.app c v).down) hl_one
+          ∑ j : Fin (d + 1), (-1) ^ (j : ℕ) * (det fun i ↦ (l (j.succAbove i)).down) = 0 := by
+        simpa [h_minor] using sum_minor_eq_mul_det (fun j ↦ vecCons 0 (l j).down) _ 0 h_rows
       -- `NatTrans.app_sum` is left out so that `sum_app_apply` evaluates the sum at the generator
       simpa [boundary, sum_app_apply, -NatTrans.app_sum, ← smul_assoc, sum_smul, reindexWitness]
         using congrArg (· • ω.app c (.of v)) h_sum
