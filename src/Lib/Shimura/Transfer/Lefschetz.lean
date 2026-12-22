@@ -80,8 +80,8 @@ private lemma det_realVecAction (B : Matrix n n E) :
         (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ)).det =
       ∏ v : InfinitePlace E, Φ v B.det := by
   rw [det_restrictScalars]
-  change Algebra.norm ℂ ((Matrix.toLin' (B.map cmEmbedding)).det) = _
-  rw [det_toLin', ← RingHom.mapMatrix_apply, ← cmEmbedding.map_det]
+  change Algebra.norm ℂ ((B.map cmEmbedding).mulVecLin.det) = _
+  rw [det_mulVecLin, ← RingHom.mapMatrix_apply, ← cmEmbedding.map_det]
   simp [TauCeti.Algebra.norm_pi]
 
 omit [Field E] [CMBase E] [Fintype n] [DecidableEq n] in
@@ -308,7 +308,7 @@ private lemma eval_one_localTerm {α : Fin ν → 𝓞 E} (ht : IsFixedPair b α
   simp [frameLattice_le_solutionLattice_and_card ht.heckeCosetFn_ne_zero, lieRoots, apply_ite,
     RingHom.map_det, localTerm,
     (numberedRoots _ _).injective, eval_prod, eval_multiset_prod, Nat.card_pi, Matrix.map_sub,
-    map_smul', det_one_sub_smul_eq_prod_roots, charpoly_map]
+    map_smul', det_one_sub_smul_eq_prod_roots_of_isAlgClosed, charpoly_map]
 
 /-- For `γ` with representative in `GUPlus E n`, the point `p · (γ, 2 α)` is isomorphic to `p` by
 `z` exactly when `invAutInFrame z p.frame` lies in the coset `γ`, `z` fixes the reflection of `p`,

@@ -365,7 +365,7 @@ lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : LocallyIntegrable F (
       C + (stdLattice E n : Set (n → 𝔸f E)) := by
     rintro x ⟨hx_box, hx⟩
     -- `x` is its part at `S`, in `C`, plus its part off `S`, in the lattice.
-    have h_split : idem S • x + idem Sᶜ • x = x := by aesop (add simp idem_apply)
+    have h_split : idem S • x + idem Sᶜ • x = x := idem_smul_add_compl_smul S x
     exact ⟨idem S • x, h_supp x (right_ne_zero_of_mul hx), idem Sᶜ • x, hx_box, h_split⟩
   exact .of_inter_support isOpen_integralBox.measurableSet (h_int.mono_set h_subset)
 
@@ -511,10 +511,9 @@ lemma schrodingerAct_boxIndicator {y : n → 𝔸f E} (hy : y ∈ integralBox n 
       boxIndicator n S := by
   -- Translation by `y` preserves the box, and on the box the phase of
   -- `semichar_smul_schrodingerAct` is `selfDualAddChar E` of an integral element.
-  have h_idem : idem S.conjClosure * idem S = idem S := by
-    rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
   have hyS : idem S • y ∈ stdLattice E n := by
-    simpa [smul_smul, mul_comm (idem S), h_idem] using smul_mem_stdLattice (idem_mem_Ô S) hy
+    simpa [smul_smul, mul_comm (idem S), idem_conjClosure_mul_idem] using
+      smul_mem_stdLattice (idem_mem_Ô S) hy
   have h_phase (x : n → 𝔸f E) (hx : idem S • x ∈ stdLattice E n) :
       selfDualAddChar E (star y ⬝ᵥ idem S • (x + (traceOneAdele : 𝔸f E) • y)) = 1 := by
     have h_vec : idem S • (x + (traceOneAdele : 𝔸f E) • y) ∈ stdLattice E n := by
@@ -523,7 +522,7 @@ lemma schrodingerAct_boxIndicator {y : n → 𝔸f E} (hy : y ∈ integralBox n 
     have h_int : star (idem S.conjClosure • y) ⬝ᵥ idem S • (x + (traceOneAdele : 𝔸f E) • y) ∈
         Ô E := star_dotProduct_mem h_vec hy
     rw [star_smul, smul_dotProduct, ← dotProduct_smul, smul_smul, star_idem_conjClosure,
-      h_idem] at h_int
+      idem_conjClosure_mul_idem] at h_int
     exact selfDualAddChar_eq_one_of_mem h_int
   rw [semichar_smul_schrodingerAct hS]
   ext x

@@ -1,5 +1,8 @@
 module
 
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Sign
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Range
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
@@ -10,18 +13,15 @@ import TauCeti.RingTheory.PolynomialLaw.Determinant
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.LinearAlgebra.PID
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Finiteness.Nilpotent
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.TotallySplit
 public import Lib.General.Groups.CongruenceSubgroups
 
 /-!
-# Eigenvalues: traces of powers, common eigenvectors, Amitsur's theorem, Sylvester's law
+# Eigenvalues: traces of powers, common eigenvectors, Sylvester's law
 
 This file collects linear algebra on eigenvalues and characteristic polynomials. It compares
 characteristic polynomials using traces of powers and expresses determinants such as
@@ -35,22 +35,10 @@ characteristic polynomials using traces of powers and expresses determinants suc
   proportional to traces of a commuting family `A`, a generalised eigensystem of `A` on which one
   operator has non-zero trace extends to an eigensystem of `A'` that is invariant under the twist.
   This holds over any algebraically closed field.
-* `New.amitsur_charpoly_mem_of_span` (Amitsur): for an algebra map to matrices, it suffices to check
-  on a spanning set that the coefficients of the characteristic polynomials lie in the base ring.
-  The proof works with det (1 - t ρ(w)) modulo a power of t and factors 1 - t ρ(w) step by step.
 * `New.isConj_diagonal_of_isRoot_charpoly`: a complex square matrix whose characteristic polynomial
   vanishes at pairwise distinct numbers x_i, one for each index i, is conjugate to the diagonal
   matrix with entries x_i.
 * `New.sylvester_law_of_inertia`: Sylvester's law of inertia for sign matrices.
-
-## Relation to the literature
-
-Known result: Amitsur's theorem that integral characteristic polynomials on a spanning set give them
-on the whole algebra. It is a consequence of Amitsur's formula for the characteristic polynomial of
-a sum of matrices. Source: S. A. Amitsur, On the characteristic polynomial of a sum of matrices,
-Linear and Multilinear Algebra 8 (1980), no. 3, 177-182; G. Chenevier, The p-adic analytic space of
-pseudocharacters of a profinite group and pseudorepresentations over arbitrary rings, LMS Lecture
-Note Ser. 414 (2014), (1.5).
 -/
 
 @[expose] public section
@@ -101,13 +89,6 @@ lemma New.det_one_sub_smul_eq_prod_roots_of_isAlgClosed {k ι : Type*} [Field k]
     (1 - c • N).det = (N.charpoly.roots.map fun x : k ↦ 1 - c * x).prod := by
   simpa using (Matrix.det_aeval_eq_prod_roots_charpoly N (1 - c • Polynomial.X) :)
 
-/-- For a complex square matrix N and a complex number c, det (1 − c N) is the product of 1 − c x
-over the roots x of the characteristic polynomial of N, counted with multiplicity. -/
-lemma New.det_one_sub_smul_eq_prod_roots {ι : Type*} [Fintype ι] [DecidableEq ι] (N : Matrix ι ι ℂ)
-    (c : ℂ) :
-    (1 - c • N).det = (N.charpoly.roots.map fun x : ℂ ↦ 1 - c * x).prod :=
-  det_one_sub_smul_eq_prod_roots_of_isAlgClosed N c
-
 /-! ## Sorting by adjacent swaps and common eigenvectors -/
 
 section CommonEigenvectors
@@ -119,28 +100,19 @@ lemma New.exists_antitone_of_swap {α : Type*} {N : ℕ} [LinearOrder α] (f : F
     (P : Equiv.Perm (Fin N) → Prop) (h_exists : ∃ σ : Equiv.Perm (Fin N), P σ)
     (h_swap : ∀ (σ : Equiv.Perm (Fin N)) (i j : Fin N), i ⋖ j → f (σ i) < f (σ j) → P σ →
       P (σ * Equiv.swap i j)) :
-    ∃ σ : Equiv.Perm (Fin N), P σ ∧ Antitone (f ∘ σ) := by
-  -- Among the permutations with `P` take one for which `f ∘ σ` is lexicographically largest.
-  obtain ⟨τ, hτ, τ_max⟩ : ∃ τ, P τ ∧ ∀ σ, P σ → toLex (f ∘ σ) ≤ toLex (f ∘ τ) :=
-    Set.exists_max_image {σ | P σ} _ Subtype.finite h_exists
-  refine ⟨τ, hτ, (antitone_iff_forall_covBy _).2 fun i j hij ↦ le_of_not_gt fun hlt ↦ ?_⟩
-  -- Swapping an increasing pair of neighbours `i`, `j` would give a larger one: the two agree
-  -- before `i`.
-  have larger : toLex (f ∘ τ) < toLex (f ∘ ⇑(τ * Equiv.swap i j)) :=
-    ⟨i, fun r hr ↦ by simp [Equiv.swap_apply_of_ne_of_ne hr.ne (hr.trans hij.lt).ne],
-      by simpa using hlt⟩
-  exact (τ_max _ (h_swap τ i j hij hlt hτ)).not_gt larger
+    ∃ σ : Equiv.Perm (Fin N), P σ ∧ Antitone (f ∘ σ) :=
+  TauCeti.exists_antitone_of_covBy_swap f P h_exists h_swap
 
 open Finsupp LieModule LieSubalgebra Module Submodule LinearMap
 
-variable {k W : Type*} {ι : Sort*} [Field k] [IsAlgClosed k] [AddCommGroup W] [Module k W]
+variable {k W : Type*} {ι : Sort*} [Field k] [AddCommGroup W] [Module k W]
   (φ : ι → End k W) {S : Submodule k W} [Module.Finite k S]
 
 /-- Let the endomorphisms `φ m` preserve the finite-dimensional subspace `S` and commute on it,
 over an algebraically closed field, and let `U : Submodule k S` be proper. Then there are scalars
 `χ m` whose joint generalised eigenspace in `S` is not contained in `U` and which are the
 eigenvalues of a common non-zero eigenvector in `S`. -/
-lemma New.exists_eigenvector_of_commute (hS : ∀ m : ι, ∀ x ∈ S, φ m x ∈ S)
+lemma New.exists_eigenvector_of_commute [IsAlgClosed k] (hS : ∀ m : ι, ∀ x ∈ S, φ m x ∈ S)
     (h_comm : ∀ m n : ι, ∀ x ∈ S, φ m (φ n x) = φ n (φ m x)) {U : Submodule k S} (hU_ne : U ≠ ⊤) :
     ∃ χ : ι → k,
       -- (a) the joint generalised eigenspace of `χ` in `S` is not contained in `U`
@@ -171,29 +143,21 @@ lemma New.exists_eigenvector_of_commute (hS : ∀ m : ι, ∀ x ∈ S, φ m x �
   · -- The bracket of `f m` with `x` is the value of `φ m` at `x`.
     exact congrArg Subtype.val (h_eigen (f m))
 
-/-- Let the `φ m` preserve the finite-dimensional subspace `S` and commute on it, over an
-algebraically closed field. If a linear form `l`, non-zero on `S`, satisfies `l ∘ φ m = η m • l`,
-then `S` contains a non-zero common eigenvector with eigenvalues `η m`. -/
+/-- Let the `φ m` preserve the finite-dimensional subspace `S` and commute on it, over any field.
+If a linear form `l`, non-zero on `S`, satisfies `l ∘ φ m = η m • l`, then `S` contains a non-zero
+common eigenvector with eigenvalues `η m`. -/
 lemma New.exists_eigenvector_of_functional (hS : ∀ m : ι, ∀ x ∈ S, φ m x ∈ S)
     (h_comm : ∀ m n : ι, ∀ x ∈ S, φ m (φ n x) = φ n (φ m x)) {η : ι → k} (l : W →ₗ[k] k)
     (hl_ne : ¬S ≤ l.ker) (hl : ∀ (m : ι) (x : W), l (φ m x) = η m * l x) :
     ∃ x ∈ S, x ≠ 0 ∧ ∀ m : ι, φ m x = η m • x := by
-  -- Take a joint generalised eigenspace, of a character `χ`, on which `l` does not vanish.
-  have ker_ne : l.ker.comap S.subtype ≠ ⊤ := by simpa using hl_ne
-  obtain ⟨χ, not_le, eigenvector⟩ := exists_eigenvector_of_commute φ hS h_comm ker_ne
-  suffices η_eq : η = χ by rwa [η_eq]
-  refine funext fun m ↦ by_contra fun h_ne ↦ ?_
-  -- The functional intertwines the restriction with the scalar operator of eigenvalue `η m`.
-  let L := l.comp S.subtype
-  let T : End k k := η m • 1
-  have hL : T.comp L = L.comp ((φ m).restrict (hS m)) :=
-    LinearMap.ext fun x ↦ (hl m x).symm
-  refine not_le (iInf_le_of_le m fun x hx ↦ ?_)
-  exact Submodule.disjoint_def.mp (T.disjoint_genEigenspace h_ne 1 ⊤) (L x)
-    (End.mem_eigenspace_iff.mpr rfl) (End.mapsTo_genEigenspace_of_comp L hL _ ⊤ hx)
+  obtain ⟨x, hx, hne, heig⟩ := TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap
+    (f := fun m : PLift ι ↦ φ m.down) (η := fun m : PLift ι ↦ η m.down) (L := l)
+    (fun m ↦ hS m.down) (fun m n ↦ h_comm m.down n.down)
+    (not_le_iff_exists_mem_notMem.1 hl_ne) fun m x _ ↦ hl m.down x
+  exact ⟨x, hx, hne, fun m ↦ heig ⟨m⟩⟩
 
-/-- Let Φ map words (lists of letters s) to endomorphisms of a finite-dimensional space over an
-algebraically closed field, with Φ[s]Φ(L) = Φ(Ls). Suppose that the Φ[s] commute and have no
+/-- Let Φ map words (lists of letters s) to endomorphisms of a finite-dimensional space over any
+field, with Φ[s]Φ(L) = Φ(Ls). Suppose that the Φ[s] commute and have no
 non-zero joint eigenvector with eigenvalues η_s. Then some finitely supported family of scalars
 (c_L) has ∑ c_L ∏_{s∈L} η_s = 1 and ∑ c_L Φ(L) = 0. -/
 lemma New.Variety.exists_words_comb_eq_zero [Module.Finite k W] {α : Type*}
@@ -228,25 +192,13 @@ lemma New.Variety.exists_words_comb_eq_zero [Module.Finite k W] {α : Type*}
 /-- A representation `ρ` of a commutative monoid over an algebraically closed field has a common
 eigenvector in every non-zero finite-dimensional invariant subspace `S`, and its eigenvalues form
 a character. -/
-lemma New.exists_eigencharacter_of_ne_bot {M : Type*} [CommMonoid M] (ρ : M →* End k W)
-    (hS : ∀ m : M, ∀ x ∈ S, ρ m x ∈ S) (hS_ne : S ≠ ⊥) :
-    ∃ χ : M →* k, ∃ x ∈ S, x ≠ 0 ∧ ∀ m : M, ρ m x = χ m • x := by
-  have comm (m n : M) : ∀ x ∈ S, ρ m (ρ n x) = ρ n (ρ m x) := by
-    simp [← mul_apply_eq_comp, ← map_mul, mul_comm]
-  have : Nontrivial S := Submodule.nontrivial_iff_ne_bot.2 hS_ne
-  obtain ⟨χ, -, x, x_mem, x_ne, eigen⟩ := exists_eigenvector_of_commute ρ hS comm bot_ne_top
-  -- The eigenvalues are multiplicative, since scalars are determined by their action on `x ≠ 0`.
-  have χ_mul (m n : M) : χ (m * n) = χ m * χ n := by
-    simpa [smul_left_inj, x_ne, eigen, smul_smul, mul_comm, eq_comm] using eigen (m * n)
-  exact ⟨{ toFun := χ, map_one' := (smul_left_inj x_ne).1 (by simp [← eigen]), map_mul' := χ_mul },
-    x, x_mem, x_ne, eigen⟩
-
-/-- The form of `New.exists_eigencharacter_of_ne_bot` for a subspace `S` that is not contained in
-the zero subspace. -/
-lemma New.exists_eigencharacter {M : Type*} [CommMonoid M] (ρ : M →* End k W)
+lemma New.exists_eigencharacter [IsAlgClosed k] {M : Type*} [CommMonoid M] (ρ : M →* End k W)
     (hS : ∀ m : M, ∀ x ∈ S, ρ m x ∈ S) (hS_ne : ¬S ≤ ⊥) :
-    ∃ χ : M →* k, ∃ x ∈ S, x ≠ 0 ∧ ∀ m : M, ρ m x = χ m • x :=
-  exists_eigencharacter_of_ne_bot ρ hS (mt le_of_eq hS_ne)
+    ∃ χ : M →* k, ∃ x ∈ S, x ≠ 0 ∧ ∀ m : M, ρ m x = χ m • x := by
+  obtain ⟨x, hxS, hx⟩ := not_le_iff_exists_mem_notMem.1 hS_ne
+  obtain ⟨χ, y, hyS, hy, heig, -⟩ := ρ.exists_jointEigenvector_mem_of_apply_eq_smul
+    (fun m n ↦ (Commute.all m n).map ρ) S (fun m _ ↦ hS m _) (ι := Empty) nofun nofun hxS hx nofun
+  exact ⟨χ, y, hyS, hy, heig⟩
 
 end CommonEigenvectors
 
@@ -308,7 +260,7 @@ lemma exists_pow_sub_smul_mul_eq_zero_of_commute [IsAlgClosed K] {R : Type*} {κ
     (exists_eigenvector_of_commute L hG_maps hL_comm hτ).imp fun _ hχ ↦ hχ.left
   obtain ⟨z, hz, hτ_ne⟩ :
       ∃ z ∈ ⨅ a : κ, maxGenEigenspace ((L a).restrict (hG_maps a)) (χ a), τ z ≠ 0 :=
-    IsConcreteLE.not_le_iff_exists.1 h_not_le
+    not_le_iff_exists_mem_notMem.1 h_not_le
   refine ⟨χ, z, hτ_ne, fun a ↦ ?_⟩
   have h_mem : (z : R) ∈ maxGenEigenspace (L a) (χ a) :=
     (genEigenspace_restrict (L a) S ⊤ (χ a) (hG_maps a)).le ((mem_iInf _).1 hz a)
@@ -676,121 +628,14 @@ end New
 end EigensystemTransfer
 
 /-!
-## Amitsur's theorem on integral characteristic polynomials
-
-Let ρ be a B-algebra map from a ring Λ to n × n matrices over a commutative B-algebra A. The
-question is when the characteristic polynomials of the ρ(w) have coefficients in the image of B, the
-range of `algebraMap B A`.
+## Coefficients of the characteristic polynomial of a multiple
 -/
 
 namespace New
 
-variable {B A n Λ : Type*} [CommRing B] [CommRing A] [Fintype n] [DecidableEq n] [Algebra B A]
-  [Ring Λ] [Algebra B Λ] (ρ : Λ →ₐ[B] Matrix n n A)
+variable {A n : Type*} [CommRing A] [Fintype n] [DecidableEq n]
 
-open Polynomial Submodule AdjoinRoot Matrix Finset Fintype Algebra Function
-
-/-- Let ρ be a B-algebra map from Λ to square matrices over a commutative B-algebra A. If all
-characteristic polynomials of the ρ(w) have coefficients in the image of B, then for each w there
-are F in B with det ρ(w) = F and v in Λ with ρ(v) ρ(w) = ρ(w) ρ(v) = F • 1.
-
-This is a consequence of the Cayley–Hamilton theorem for ρ(w): when the characteristic polynomial
-has coefficients from B, the determinant of ρ(w) is ρ(v) ρ(w) with v in Λ. -/
-lemma exists_adjugate_of_charpoly_mem
-    (h_coeff : ∀ (w : Λ) (k : ℕ), (ρ w).charpoly.coeff k ∈ (algebraMap B A).range) (w : Λ) :
-    ∃ (v : Λ) (F : B), (ρ w).det = algebraMap B A F ∧ ρ v * ρ w = F • 1 ∧ ρ w * ρ v = F • 1 := by
-  -- Let `Q` over `B` lift the characteristic polynomial of `ρ (-w)`, and write
-  -- `Q = divX Q * X + C (Q.coeff 0)`. Then `Q.coeff 0` maps to `det (ρ w)`, and by Cayley–Hamilton
-  -- `divX Q` at `-w` is the required adjugate.
-  obtain ⟨Q, hQ⟩ : ∃ Q : B[X], Q.map (algebraMap B A) = (ρ (-w)).charpoly :=
-    (lifts_iff_coeff_lifts _).2 (h_coeff (-w))
-  let v : Λ := Q.divX.aeval (-w)
-  have det_eq : (ρ w).det = algebraMap B A (Q.coeff 0) := by
-    simpa [eval_charpoly, eval_map] using congrArg (Polynomial.eval 0) hQ.symm
-  have cayley_hamilton : ρ v * ρ w = Q.coeff 0 • 1 := by
-    have vanish : aeval (ρ (-w)) ((Q.divX * X + C (Q.coeff 0)).map (algebraMap B A)) = 0 := by
-      rw [Q.divX_mul_X_add, hQ, aeval_self_charpoly]
-    simpa [v, ← aeval_algHom_apply, neg_add_eq_zero, algebraMap_eq_smul_one] using vanish
-  have comm : ρ w * ρ v = ρ v * ρ w := by
-    simpa [v, ← aeval_algHom_apply] using congrArg (aeval (-ρ w)) (X_mul (p := Q.divX))
-  exact ⟨v, Q.coeff 0, det_eq, cayley_hamilton, comm.trans cayley_hamilton⟩
-
-/-- For a nilpotent element `t` of a `B`-subalgebra `R` of a commutative `B`-algebra `C` with
-`t ^ e = 0`, an `R`-algebra homomorphism `f : M →ₐ[R] Matrix n n C`, and an `R`-spanning set `T`
-of `M` on which `det (1 - c • f s) ∈ R` for all `c : R`, adding `t ^ j • γ` (with `j ≤ e`) to
-`β` preserves membership of `det (1 - t • f β)` in `R`. -/
-private lemma det_one_sub_smul_add_pow_smul_mem
-    {C M : Type*} [CommRing C] [Algebra B C] {R : Subalgebra B C}
-    [Ring M] [Algebra R M] (f : M →ₐ[R] Matrix n n C)
-    {t : R} {e : ℕ} (ht : t ^ e = 0) {T : Set M}
-    (hT_span : ∀ γ : M, γ ∈ span R T)
-    (hT_det : ∀ s ∈ T, ∀ c : R, det (1 - c • f s) ∈ R)
-    {j : ℕ} (hj : j ≤ e) (γ β : M) :
-    det (1 - t • f β) ∈ R → det (1 - t • f (β + t ^ j • γ)) ∈ R := by
-  induction hj using Nat.decreasingInduction generalizing γ β with
-  | self => simp [ht]
-  | of_succ j _ ih =>
-    induction hT_span γ using closure_induction generalizing β with
-    | zero => simp
-    | add γ γ' _ _ ih_γ ih_γ' =>
-      intro hβ
-      simpa [smul_add, ← add_assoc] using ih_γ' _ (ih_γ β hβ)
-    | smul_mem c s hs =>
-      intro hβ
-      -- Multiplying by `1 - t ^ (j + 1) • c • s` adds `t ^ j • c • s` to `β`, up to the error
-      -- `t ^ (j + 1) • δ`, which the induction hypothesis removes.
-      let δ : M := c • β * s
-      let β' : M := β + t ^ j • c • s - t ^ (j + 1) • δ
-      have factor : 1 - t • f β' = (1 - t • f β) * (1 - (t ^ (j + 1) * c) • f s) := by
-        simp only [β', δ, map_sub, map_add, map_smul, map_mul, sub_mul, mul_sub, mul_one, one_mul,
-          smul_mul_assoc, mul_smul_comm]
-        module
-      have h_mem : det (1 - t • f β') ∈ R := by
-        rw [factor, det_mul]
-        exact mul_mem hβ (hT_det s hs _)
-      simpa [β'] using ih δ β' h_mem
-
-/-- Amitsur's theorem. Let ρ be a B-algebra map from Λ to square matrices over a commutative
-B-algebra A. If Λ is spanned over B by the elements s for which the characteristic polynomial of
-ρ(s) has all coefficients in the image of B in A, then every w in Λ has this property. -/
-lemma amitsur_charpoly_mem_of_span
-    (hρ : span B {s : Λ | ∀ k : ℕ, (ρ s).charpoly.coeff k ∈ (algebraMap B A).range} = ⊤) (w : Λ)
-    (k : ℕ) : (ρ w).charpoly.coeff k ∈ (algebraMap B A).range := by
-  -- Work modulo `t ^ e = 0` over `R = B[t]`, the image of `B[X]` in `A[X] / X ^ e`. By descending
-  -- induction on `j`, adding `t ^ j • γ` to `β` keeps `det (1 - t • f β)` in `R`. So
-  -- `det (1 - t • ρ w)`, the reversed characteristic polynomial at `t`, lies in `R`.
-  -- The `k`-th coefficient sits in degree `e - 1` of the reversed polynomial.
-  let e : ℕ := revAt (ρ w).charpoly.natDegree k + 1
-  let R : Subalgebra B (AdjoinRoot (X ^ e : A[X])) := (aeval (root (X ^ e : A[X]))).range
-  let t : R := ⟨aeval (root (X ^ e : A[X])) (X : B[X]), X, rfl⟩
-  -- `f` is the extension of `ρ` to `R ⊗ Λ`.
-  let f : TensorProduct B R Λ →ₐ[R] Matrix n n (AdjoinRoot (X ^ e : A[X])) :=
-    ((ofAlgHom B (X ^ e : A[X])).mapMatrix.comp ρ).liftEquiv B R _ _
-  have det_eq (s : Λ) (c : R) :
-      det (1 - c • f (1 ⊗ₜ s)) = (ρ s).charpoly.reverse.aeval (c : AdjoinRoot (X ^ e : A[X])) := by
-    simp [f, reverse_charpoly, charpolyRev, AlgHom.map_det, R.smul_def, map_sub, Matrix.map_smul',
-      comp_def]
-  let S : Set Λ := {s | ∀ k : ℕ, (ρ s).charpoly.coeff k ∈ (algebraMap B A).range}
-  have det_mem (s : Λ) (hs : s ∈ S) (c : R) : det (1 - c • f (1 ⊗ₜ s)) ∈ R := by
-    obtain ⟨y, hy⟩ : ∃ y : B[X], y.map (algebraMap B A) = (ρ s).charpoly :=
-      (lifts_iff_coeff_lifts _).2 hs
-    simp [det_eq, reverse, ← hy, reflect_map]
-  -- The tensors `1 ⊗ₜ s`, `s ∈ S`, span `R ⊗ Λ` over `R`.
-  have mem_span (γ : TensorProduct B R Λ) : γ ∈ span R (TensorProduct.mk B R Λ 1 '' S) := by
-    simp [← baseChange_span, show span B S = ⊤ from hρ]
-  have stable (j : ℕ) (hj : j ≤ e) (γ β : TensorProduct B R Λ) :
-      det (1 - t • f β) ∈ R → det (1 - t • f (β + t ^ j • γ)) ∈ R :=
-    det_one_sub_smul_add_pow_smul_mem f (t := t) (e := e)
-      (Subtype.ext (by simp [t, ← mk_X, ← map_pow])) mem_span
-      (by rintro _ ⟨s, hs, rfl⟩ c; exact det_mem s hs c) hj γ β
-  -- The case `j = 0`, `β = 0`: `det (1 - t • ρ w)` is the value at `t` of some `q : B[X]`.
-  obtain ⟨q, hq⟩ : det (1 - t • f (0 + t ^ 0 • (1 : R) ⊗ₜ[B] w)) ∈ R :=
-    stable 0 e.zero_le (1 ⊗ₜ w) 0 (by simp)
-  -- `q` agrees with the reversed characteristic polynomial in all degrees below `e`.
-  have h_agree : ∀ d < e,
-      algebraMap B A (q.coeff d) = (ρ w).charpoly.coeff (revAt (ρ w).charpoly.natDegree d) := by
-    simpa [aeval_eq_of_algebra, det_eq, t, X_pow_dvd_iff, sub_eq_zero, coeff_reverse] using hq
-  exact ⟨q.coeff (e - 1), by simpa [e] using h_agree (e - 1) (Nat.lt_succ_self _)⟩
+open Polynomial Matrix Fintype
 
 /-- Scaling a square matrix of size `card n` by `a` multiplies the `k`-th coefficient of its
 characteristic polynomial by `a ^ (card n - k)`. -/
@@ -809,7 +654,7 @@ Linear algebra over ℂ for square matrices indexed by a finite type n.
 
 section SylvesterInertia
 
-open Matrix Equiv Int Finset ComplexOrder Module.End
+open Matrix Equiv
 
 namespace New
 
@@ -827,23 +672,8 @@ lemma isConj_diagonal_of_isRoot_charpoly {x : n ↪ ℂ} (hg : ∀ i : n, g.char
 square matrix h, then some permutation τ has s_{τ(j)} = t_j for all j. Here `signMatrix s` is the
 diagonal matrix diag(s). -/
 lemma sylvester_law_of_inertia {s t : n → ℤˣ} (h_form : hᴴ * signMatrix s * h = signMatrix t) :
-    ∃ τ : Perm n, ∀ j : n, s (τ j) = t j := by
-  -- With `S`, `T` the sign matrices, `hᴴ h + 1 = hᴴ (h + S h T)` is positive definite. The entry
-  -- `(i, j)` of `h + S h T` vanishes if `s i ≠ t j`, so without such a `τ` every term of its
-  -- determinant is zero.
-  by_contra! h_none
-  have h_factor : hᴴ * h + 1 = hᴴ * (h + signMatrix s * h * signMatrix t) := by
-    rw [mul_add, ← mul_assoc, ← mul_assoc, h_form, signMatrix_mul_self]
-  have h_entry {i j : n} (hij : s i ≠ t j) :
-      (h + signMatrix s * h * signMatrix t : Matrix n n ℂ) i j = 0 := by
-    simp [signMatrix, units_ne_iff_eq_neg.1 hij, field, sq, ← cast_mul]
-  have h_det : (h + signMatrix s * h * signMatrix t).det = 0 := by
-    rw [det_apply']
-    refine sum_eq_zero fun τ _ ↦ ?_
-    obtain ⟨j, hj⟩ := h_none τ
-    exact mul_eq_zero_of_right _ (prod_eq_zero (mem_univ j) (h_entry hj))
-  apply (PosDef.one.posSemidef_add h.posSemidef_conjTranspose_mul_self).det_pos.ne'
-  rw [h_factor, det_mul, h_det, mul_zero]
+    ∃ τ : Perm n, ∀ j : n, s (τ j) = t j :=
+  Matrix.exists_equiv_of_conjTranspose_mul_diagonal_mul_eq rfl h_form
 
 end New
 

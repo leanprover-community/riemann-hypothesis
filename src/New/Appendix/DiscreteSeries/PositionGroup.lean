@@ -73,10 +73,6 @@ def positionSum (g : positionGroup ε v) : ℂ :=
 lemma lowersFlag_positionSum (g : positionGroup ε v) :
     LowersFlag d v ((g : Matrix n n ℂ) - 1) (positionSum g) := Exists.choose_spec g.prop
 
-private lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
-    IsUnit (signMatrix s).det :=
-  isUnit_det_of_left_inverse (signMatrix_mul_self s)
-
 /-- View `g ∈ positionGroup ε v` as an element of `TauCeti.positionGroup (signMatrix ε) v`. -/
 private def toTauGroup (g : positionGroup ε v) : TauCeti.positionGroup (signMatrix ε) v :=
   ⟨g.val, TauCeti.mem_positionGroup_iff.mpr <|
@@ -87,17 +83,12 @@ namespace IsPosition
 variable (hP : IsPosition ε η d v i₀)
 include hP
 
-/-- View a position for the sign forms `ε`, `η` as a Tau Ceti unitary position. -/
-private lemma toUnitaryPosition :
-    TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
-  ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
-    hP.isometry, hP.orthogonal⟩
-
 /-- The Tau Ceti induced homomorphism `g ↦ i₀† g i₀` on `TauCeti.positionGroup (signMatrix ε) v`. -/
 private abbrev tauInducedHom : TauCeti.positionGroup (signMatrix ε) v →* USign η :=
   hP.toUnitaryPosition.inducedHom IsHermitianInvolution.isHermitian (signMatrix_det_isUnit ε)
     IsHermitianInvolution.isHermitian (signMatrix_det_isUnit η)
 
+/-- Restriction to the last block is compression by the isometric embedding `i₀`. -/
 private lemma tauInducedHom_val (g : positionGroup ε v) :
     (hP.tauInducedHom (toTauGroup g) : Matrix m m ℂ) =
       formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀ := by
@@ -160,6 +151,7 @@ def inducedHom : positionGroup ε v →* USign η :=
 lemma inducedHom_val (g : positionGroup ε v) :
     (hP.inducedHom g : Matrix m m ℂ) = formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀ := rfl
 
+/-- The two induced actions agree since they compress the same underlying matrix. -/
 private lemma tauInducedHom_eq_inducedHom (g : positionGroup ε v) :
     hP.tauInducedHom (toTauGroup g) = hP.inducedHom g :=
   Subtype.ext (Units.ext (hP.tauInducedHom_val g))
