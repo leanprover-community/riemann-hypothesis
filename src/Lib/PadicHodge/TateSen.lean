@@ -1,6 +1,5 @@
 module
 
-import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 import TauCeti.NumberTheory.Padics.Complex.TateTwist
@@ -80,6 +79,12 @@ section Elimination
 
 open UniformSpace.Completion Submodule
 
+/-- Ordering vectors by inclusion of their coordinate supports is well-founded. -/
+private lemma wellFounded_support_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+    (b : V ≃ₗ[A] ι →₀ A) :
+    WellFounded (InvImage (· < ·) fun v : V ↦ (b v).support) :=
+  InvImage.wf (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
+
 /-- If `y` is supported within `w` and `b w k ≠ 0`, eliminating the `k`-th coordinate strictly
 shrinks the support. -/
 private lemma support_elim_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
@@ -89,6 +94,31 @@ private lemma support_elim_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Mo
   refine ⟨fun i ↦ not_imp_not.mp (by simp +contextual [hy]), fun h_sub ↦ ?_⟩
   -- the `k`-th coordinate of the combination vanishes, but that of `w` does not
   simpa [mul_comm] using h_sub (Finsupp.mem_support_iff.mpr hk)
+
+/-- If every nonzero `v ∈ W` to which all vectors of `W` supported within `v` are proportional has
+a vector `u ∈ W ⊓ W'` supported within `v` with a coordinate equal to `1`, then every nonzero
+`w ∈ W` has such a `u`. -/
+private lemma exists_pivot_of_proportional {A V ι : Type*} [CommRing A] [AddCommGroup V]
+    [Module A V] (b : V ≃ₗ[A] ι →₀ A) {W W' : Submodule A V}
+    (h_exists_pivot : ∀ v ∈ W, v ≠ 0 →
+      (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
+      ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0)
+    {w : V} (hw : w ∈ W) (hw₀ : w ≠ 0) :
+    ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b w i = 0 → b u i = 0 := by
+  induction w using (wellFounded_support_lt b).induction with | _ w ih =>
+    by_contra h_none
+    -- Every `y ∈ W` supported within `w` is proportional to `w`: otherwise eliminating a
+    -- coordinate gives a smaller nonzero vector of `W`, whose `u` would serve for `w`.
+    have h_prop : ∀ y ∈ W, (∀ i : ι, b w i = 0 → b y i = 0) →
+        ∀ k : ι, b w k • y = b y k • w := by
+      intro y hy h_supp k
+      by_contra h_ne
+      apply h_none
+      have hk : b w k ≠ 0 := fun hk_zero ↦ h_ne (by simp [hk_zero, h_supp k hk_zero])
+      obtain ⟨u, hu, h_one, hu_supp⟩ := ih _ (support_elim_lt b h_supp hk)
+        (sub_mem (W.smul_mem _ hw) (W.smul_mem _ hy)) (sub_ne_zero.mpr (Ne.symm h_ne))
+      exact ⟨u, hu, h_one, fun i hi ↦ hu_supp i (by simp [hi, h_supp i hi])⟩
+    exact h_none (h_exists_pivot w hw hw₀ h_prop)
 
 /-- Let `b` give coordinates on `V`. Suppose that for each nonzero `v ∈ W` to which all vectors of
 `W` supported within `v` are proportional, some `u ∈ W ⊓ W'` supported within `v` has a
@@ -101,21 +131,11 @@ lemma le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
     W ≤ W' := by
   -- Subtracting `b w k • u` from `w` gives an element of `W` of smaller support.
   intro w hw
-  induction w using (InvImage.wf (fun v ↦ (b v).support) wellFounded_lt).induction with | _ w ih =>
+  induction w using (wellFounded_support_lt b).induction with | _ w ih =>
     obtain rfl | hw₀ := eq_or_ne w 0
     · exact zero_mem _
-    -- A support-minimal vector `v ∈ W` inside `w` has every vector supported in it proportional.
-    obtain ⟨_, hv', hv'w⟩ := exists_isSupportMinimal_support_subset (S := W.map b.toLinearMap)
-      ⟨w, hw, rfl⟩ (b.map_ne_zero_iff.mpr hw₀)
-    obtain ⟨v, hvW, rfl⟩ := hv'.mem
-    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, huv⟩ := h_exists_pivot v hvW (b.map_ne_zero_iff.mp hv'.ne_zero)
-      fun y hy h_yv k ↦ by
-        by_cases hk : b v k = 0
-        · rw [hk, h_yv k hk, zero_smul, zero_smul]
-        exact (sub_eq_zero.mp <| b.map_eq_zero_iff.mp <| hv'.eq_zero_of_support_ssubset
-          ⟨_, sub_mem (W.smul_mem _ hvW) (W.smul_mem _ hy), rfl⟩ (support_elim_lt b h_yv hk)).symm
-    have h_supp (i : ι) (hi : b w i = 0) : b u i = 0 :=
-      huv i (Finsupp.notMem_support_iff.mp fun h ↦ Finsupp.notMem_support_iff.mpr hi (hv'w h))
+    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_supp⟩ :=
+      exists_pivot_of_proportional b h_exists_pivot hw hw₀
     -- If `b w k = 0` then `1 = b u k = 0` in `A`, which would force `w = 0`.
     have hwk : b w k ≠ 0 := fun h_zero ↦
       hw₀ (by rw [← one_smul A w, ← hk, h_supp k h_zero, zero_smul])

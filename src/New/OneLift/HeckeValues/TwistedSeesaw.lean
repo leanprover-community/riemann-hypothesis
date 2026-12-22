@@ -106,8 +106,7 @@ theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime]
     rationalU1_sup_integralU1_le_comap hS hΓ hK
   have h_det (g : Gf E Unit) : unitaryFinitePart (detFin 1 g) = g := by
     ext
-    simp [G.det, U.det, Gf.atPlace, unitaryFinitePart_entry]
-    rfl
+    simp [G.det, U.det, Gf.atPlace, unitaryFinitePart_entry, G.toUnitary, mkAdelicGL]
   have h_lift (ψ : AddChar (Additive (Gf E Unit ⧸ Γ ⊔ K)) ℂ) :
       ∃ χ : tameChars S, ∀ g : Gf E Unit, χ.val.1.val (detFin 1 g) = ψ (.ofMul ⟦g⟧) := by
     obtain ⟨χ, hχ⟩ : ∃ χ : tameChars S, ∀ u : unitary (𝔸 E),
@@ -214,6 +213,33 @@ theorem CriticalPair.trivialLiftClassSum_mem {l : ℕ} [Fact l.Prime] {ϑ : D.Ta
     fun g ↦
     N.smul_mem ⟨_, mul_mem h_quot (h_gram g)⟩ (hF g)
 
+/-- The squared norm of `Y.trivialLift` factors as the class sum of `1` on `U(1)` at
+`Y.chosenLevel` times the class sum over `Y.descentPair.levelGroup` of the conjugated Gram pairing
+between `Y.kernelForm g` and `Y.trivialLift`. -/
+private lemma norm_trivialLift_sq_eq_stdClassSum (Y : LValueData D.E (Fin m)) (g : Gf D.E Unit) :
+    (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel 1 *
+      stdClassSum Y.descentPair.levelGroup fun h ↦
+        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
+  -- By adjointness `‖trivialLift‖²` is the class sum over `U(1)` of the pairing of the kernel with
+  -- `trivialLift`, which does not depend on the point of `U(1)`, since the operators
+  -- `normalizedCentralOp` fix `trivialLift`.
+  have h_const (k : Gf D.E Unit) :
+      inner ℂ (Y.kernelForm (k * g)) Y.trivialLift = inner ℂ (Y.kernelForm g) Y.trivialLift := by
+    rw [mul_comm' k g, ← normalizedCentralOp_kernelForm, ← inner_normalizedCentralOp,
+      normalizedCentralOp_trivialLift]
+  have h_norm : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel fun _ ↦
+      starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) := by
+    simpa [map_classSum, normalizedDescent_eq_inner_kernelForm, h_const] using
+      congrArg (starRingEnd ℂ) (Y.inner_trivialLift g Y.trivialLift)
+  have h_inner_eq : starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) =
+      stdClassSum Y.descentPair.levelGroup fun h ↦
+        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
+    rw [LevelPlaces.LevelForm.inner_eq_stdClassSum (Y.kernelForm g) Y.trivialLift,
+      map_classSum (starRingEnd ℂ)]
+    rfl
+  rw [h_norm, h_inner_eq, classSum_mul]
+  simp only [Pi.one_apply, one_mul]
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum in
 /-- Let `ϑ` be a tame character, `g` a point of `Gf D.E Unit`, and `F` a map from `Gf D.E (Fin m)`
@@ -232,18 +258,7 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
     ((stdClassSum (lValueData hq.hasLiftRank ϑ).chosenLevel 1 * P.vacuumScale D.towerExp ^ m) • L)
         (trivialLiftClassSum hq ϑ F) =
       B * integralAlgebraicPart hq.hasLiftRank ϑ * A := by
-  -- By adjointness `‖trivialLift‖²` is the class sum over `U(1)` of the pairing of the kernel with
-  -- `trivialLift`, which does not depend on the point of `U(1)`, since the operators
-  -- `normalizedCentralOp` fix `trivialLift`.
   let Y : LValueData D.E (Fin m) := lValueData hq.hasLiftRank ϑ
-  have h_const (k : Gf D.E Unit) :
-      inner ℂ (Y.kernelForm (k * g)) Y.trivialLift = inner ℂ (Y.kernelForm g) Y.trivialLift := by
-    rw [mul_comm' k g, ← normalizedCentralOp_kernelForm, ← inner_normalizedCentralOp,
-      normalizedCentralOp_trivialLift]
-  have h_norm : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel fun _ ↦
-      starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) := by
-    simpa [map_classSum, normalizedDescent_eq_inner_kernelForm, h_const] using
-      congrArg (starRingEnd ℂ) (Y.inner_trivialLift g Y.trivialLift)
   -- Both sides reduce to the same class sum over `h`, whose summands agree by `h_pair`.
   have h_row : q.rowLengthSum = 0 := by
     simp only [CriticalPair.rowLengthSum, hq.1, Nat.sub_self, sum_const_zero]
@@ -258,17 +273,6 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
       ← smul_eq_mul, ← map_smul, ← smul_eq_mul (B * A), ← map_smul]
     congr 1; funext j
     simpa only [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, mul_assoc] using! h_pair h j
-  have h_inner_eq : starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) =
-      stdClassSum Y.descentPair.levelGroup fun h ↦
-        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
-    rw [LevelPlaces.LevelForm.inner_eq_stdClassSum (Y.kernelForm g) Y.trivialLift,
-      map_classSum (starRingEnd ℂ)]
-    rfl
-  have h_norm_eq : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel 1 *
-      stdClassSum Y.descentPair.levelGroup fun h ↦
-        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
-    rw [h_norm, h_inner_eq, classSum_mul]
-    simp only [Pi.one_apply, one_mul]
   rw [smul_apply, smul_eq_mul, trivialLiftClassSum, map_nsmul, map_classSum, nsmul_eq_mul]
   simp only [ContinuousLinearMap.map_smulₛₗ, h_lift, apply_eq_evalForm, map_smul, map_mul,
     map_div₀, map_pow, map_natCast, smul_eq_mul, mul_assoc]
@@ -282,7 +286,7 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
     funext fun h ↦ by rw [h_gram h]; ring]
   simp only [← mul_classSum, ← classSum_mul]
   rw [integralAlgebraicPart, algPart, h_lift, norm_smul, Complex.ofReal_mul, mul_pow,
-    ← Complex.mul_conj', map_pow, h_norm_eq, Fintype.card_fin]
+    ← Complex.mul_conj', map_pow, norm_trivialLift_sq_eq_stdClassSum Y g, Fintype.card_fin]
   push_cast
   ring
 
@@ -373,6 +377,35 @@ private lemma lValueLevelModulus_le_untwisted {j : ℕ} (hp : p.IsMainPair j) (�
     ↓prod_of_isEmpty, Ideal.mul_le_left.trans]
 
 open Ideal.Quotient LevelPlaces in
+/-- At a chosen place `i`, the reduction of an integral column `T` modulo `lValueLevelModulus hp ϑ`
+agrees with `testColumn hq hp ϑ x₀ i` if and only if its four vertical blocks agree with `x₀` and
+the three inclusion columns modulo the residue field at `D.chosenPlace i`. -/
+private lemma map_levelResidueAt_eq_testColumn_iff (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
+    {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist)
+    (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
+    (T : Matrix (RankOneIndex p.z) Unit (NumberField.RingOfIntegers D.E))
+    (i : (k : Fin 2) × D.ChosenPlace k) :
+    (T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
+        (levelResidueAt (S := (lValueData hp.hasLiftRank ϑ).toLevelPlaces) (.inl i)) =
+      testColumn hq hp ϑ x₀ i ↔
+      (T.submatrix (.inl ∘ .inl) id).map (algebraMap _ (ResField (D.chosenPlace i))) =
+          x₀.map (modulusResidue ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false)
+            (Modulus.mem_places_of_ideal_eq_prod
+              (lValueData hp.hasLiftRank ϑ).ideal_levelModulus_one_false i)) ∧
+        (T.submatrix ((.inl ∘ .inr) ∘ .inl) id).map
+            (algebraMap _ (ResField (D.chosenPlace i))) =
+          inclMatrix _ arbitraryIndexEmbedding ∧
+        (T.submatrix ((.inl ∘ .inr) ∘ .inr) id).map
+            (algebraMap _ (ResField (D.chosenPlace i))) =
+          inclMatrix _ arbitraryIndexEmbedding ∧
+        (T.submatrix .inr id).map (algebraMap _ (ResField (D.chosenPlace i))) =
+          inclMatrix _ (lValueData hq.hasLiftRank .one).descentPair.incl := by
+  simp only [← Matrix.ext_iff, testColumn, Matrix.map_apply, Matrix.submatrix_apply, id_eq,
+    Function.comp_apply, Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr, Sum.forall]
+  exact ⟨fun ⟨⟨h0, h2, h3⟩, h1⟩ ↦ ⟨Matrix.ext_iff.mp h0, h2, h3, h1⟩,
+    fun ⟨h0, h2, h3, h1⟩ ↦ ⟨⟨Matrix.ext_iff.mpr h0, h2, h3⟩, h1⟩⟩
+
+open Ideal.Quotient LevelPlaces in
 /-- For a main pair `p` and flat pairs `q₂`, `q₃`, `q` on the last three blocks of
 `RankOneIndex p.z`, the datum `pointFormDatum` of the point form with `testColumn` and `twistRow`
 modulo `lValueLevelModulus hp ϑ` factors as the product of the indicator of `x₀` on the `Fin 12`
@@ -410,29 +443,12 @@ private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z
   · refine propext ?_
     rw [Modulus.matrix_eq_iff_map_modulusResidue_eq X.isConjApart_chosenPlace.injective
       X.ideal_levelModulus_one_false]
-    have h_test_eq (i : (k : Fin 2) × D.ChosenPlace k) :
-        (T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
-            (levelResidueAt (S := X.toLevelPlaces) (.inl i)) =
-          testColumn hq hp ϑ x₀ i ↔
-          (((T.submatrix (.inl ∘ .inl) id).map (algebraMap _ (ResField (D.chosenPlace i))) =
-                x₀.map (modulusResidue (X.levelModulus 1 false)
-                  (Modulus.mem_places_of_ideal_eq_prod X.ideal_levelModulus_one_false i)) ∧
-              ((T.submatrix ((.inl ∘ .inr) ∘ .inl) id).map
-                  (algebraMap _ (ResField (D.chosenPlace i))) =
-                inclMatrix _ arbitraryIndexEmbedding ∧
-              (T.submatrix ((.inl ∘ .inr) ∘ .inr) id).map
-                  (algebraMap _ (ResField (D.chosenPlace i))) =
-                inclMatrix _ arbitraryIndexEmbedding)) ∧
-            (T.submatrix .inr id).map (algebraMap _ (ResField (D.chosenPlace i))) =
-              inclMatrix _ (lValueData hq.hasLiftRank .one).descentPair.incl) := by
-      simp only [← Matrix.ext_iff, testColumn, Matrix.map_apply, Matrix.submatrix_apply, id_eq,
-        Function.comp_apply, Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr, Sum.forall]
-      exact and_congr (and_congr Matrix.ext_iff .rfl) .rfl
+    have h_test_eq := map_levelResidueAt_eq_testColumn_iff hq hp ϑ x₀ T
     refine ⟨fun h ↦ ?_, fun ⟨h1, ⟨h3, h2⟩, h0⟩ i ↦ ?_⟩
-    · exact ⟨fun i ↦ ((h_test_eq i).1 (h i)).2,
-        ⟨fun i ↦ ((h_test_eq i).1 (h i)).1.2.2, fun i ↦ ((h_test_eq i).1 (h i)).1.2.1⟩,
-        fun i ↦ ((h_test_eq i).1 (h i)).1.1⟩
-    · exact (h_test_eq i).2 ⟨⟨h0 i, h2 i, h3 i⟩, h1 i⟩
+    · exact ⟨fun i ↦ ((h_test_eq i).1 (h i)).2.2.2,
+        ⟨fun i ↦ ((h_test_eq i).1 (h i)).2.2.1, fun i ↦ ((h_test_eq i).1 (h i)).2.1⟩,
+        fun i ↦ ((h_test_eq i).1 (h i)).1⟩
+    · exact (h_test_eq i).2 ⟨h0 i, h2 i, h3 i, h1 i⟩
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
     have h_tw : ((T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
           (levelResidueAt (.inr i))).submatrix

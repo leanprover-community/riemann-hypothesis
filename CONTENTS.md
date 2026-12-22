@@ -188,7 +188,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/Setup` (336): The data, standing hypotheses and amplitudes of the filling theorem
 - `New/Spanning/Unfolding/BesselLevelStructure` (560): Bessel data: level subgroup, Eichler maps and strong approximation for the unipotent group
 - `New/Spanning/Unfolding/Terms` (360): Near terms in the filling theorem: frames, cell ranks, nearness and integrality
-- `New/Spanning/Unfolding/Link` (571): Links of isometries, the link isometry Υ_γ, and invariance under `besselU`
+- `New/Spanning/Unfolding/Link` (572): Links of isometries, the link isometry Υ_γ, and invariance under `besselU`
 - `New/Spanning/Unfolding/ReducedPoints` (475): Eichler-type unipotent elements, colouring bounds and reduced points
 - `New/Spanning/Unfolding/Packing` (377): Class cutoffs and counting frames in boxes
 - `New/Spanning/Unfolding/CutoffIntegral` (480): The Bessel kernel and the integral of a class cutoff over the real unipotent group
@@ -196,7 +196,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/Climbing` (482): Residue lifts, lattice charts and common flag vectors: which filling terms contribute
 - `New/Spanning/Unfolding/FrameCommonVectors` (274): Common vectors of two frames modulo a place above `M`
 - `New/Spanning/Unfolding/ReducedGroups` (421): The finite groups `Ū`, `H̄` and `R̄`
-- `New/Spanning/Unfolding/TermStructure` (566): The structure of a term
+- `New/Spanning/Unfolding/TermStructure` (568): The structure of a term
 - `New/Spanning/Unfolding/SquareExpansion` (474): The expansion of the squares and the second moment near the Bessel subgroup
 - `New/Spanning/Unfolding/MomentBounds` (376): The second moment over the whole group
 - `New/Spanning/Unfolding/Moments` (746): The second moments of the operators `P* s P`, and good forms
@@ -208,7 +208,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **The remaining terms**
 
-- `New/Spanning/RemainingTerms/SiegelLemma` (451): Discriminants of sublattices, Siegel's lemma and a height zeta function of subspaces
+- `New/Spanning/RemainingTerms/SiegelLemma` (446): Discriminants of sublattices, Siegel's lemma and a height zeta function of subspaces
 - `New/Spanning/RemainingTerms/Box` (218): The box
 - `New/Spanning/RemainingTerms/BorderedDeterminant` (417): Links, lifts and gauges of a term
 - `New/Spanning/RemainingTerms/FrameCount` (496): Frames of near terms: short shared vectors and moves between frames
@@ -233,7 +233,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **The main term**
 
-- `New/Spanning/MainTerm/SieveSystem` (202): Sieve systems over places: products, positivity and lower semicontinuity
+- `New/Spanning/MainTerm/SieveSystem` (16): The decay and the head weights of the sieve at the real places
 - `New/Spanning/MainTerm/KloostermanSum` (148): The orbital integral at the finite places is a Kloosterman sum
 - `New/Spanning/MainTerm/OneSidedPoisson` (336): One-sided Poisson summation and sums over frequencies
 - `New/Spanning/MainTerm/GlobalSieve` (481): The sieve over all places (re-exporting `OneSidedPoisson` for Poisson summation)
@@ -547,7 +547,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 ### Analytic: Analytic number theory
 
 - `Lib/Analytic/ZeroSymmetry` (16): Dirichlet characters and the primitive characters that induce them
-- `Lib/Analytic/PolyaVinogradov` (146): The Pólya–Vinogradov bound for initial intervals
 - `Lib/Analytic/DirichletTheta` (373): Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
 - `Lib/Analytic/EntireLFunction` (123): Polar functions and logarithmic derivatives of Dirichlet L-functions
 - `Lib/Analytic/Landau` (179): Landau's lemma
@@ -907,7 +906,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **LinearAlgebra**: Linear algebra and matrix analysis
 
 - `Lib/General/LinearAlgebra/TensorChains` (166): Chains of linear maps, tensor products of their data, and separation by forms
-- `Lib/General/LinearAlgebra/Eigenvalues` (507): Eigenvalues: traces of powers, common eigenvectors, Amitsur's theorem, Sylvester's law
+- `Lib/General/LinearAlgebra/Eigenvalues` (479): Eigenvalues: traces of powers, common eigenvectors, Sylvester's law
 - `Lib/General/LinearAlgebra/HermitianMatrices` (212): Determinants of positive semidefinite matrices, principal minors and hermitian involutions
 - `Lib/General/LinearAlgebra/IntegralLattices` (455): Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
 - `Lib/General/LinearAlgebra/MatricesNearIdentity` (262): Matrices near the identity: Jacobi's formula and norm estimates
@@ -937,7 +936,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/NumberTheory/EmbeddingsAndDifferent` (158): Embeddings, differents and the maximal real subfield of a CM field
 - `Lib/General/NumberTheory/ImaginaryQuadraticField` (341): The imaginary quadratic field ℚ(√−d): characters, Frobenius and splitting of primes
 - `Lib/General/NumberTheory/SUnitsAndClassNumber` (157): Principal ideal powers and S-units
-- `Lib/General/NumberTheory/CMFields` (115): Criteria for CM fields
+- `Lib/General/NumberTheory/CMFields` (110): Criteria for CM fields
 - `Lib/General/NumberTheory/CoefficientRings` (119): Coefficient rings of ℓ-adic lattices, and length versus cardinality of modules
 - `Lib/General/NumberTheory/LatticeCovolumes` (532): Lattice indices, primitive matrices, Jacobi's identity and covolumes of fundamental domains
 - `Lib/General/NumberTheory/PadicLimitsValuation` (202): Roots of unity as limits and the ℓ-adic valuation
@@ -1101,7 +1100,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **ThetaNormality**: Integral theta functions and their good reduction
 
-- `Lib/Shimura/ThetaNormality/NormalGeneration` (444): Orthogonality of theta translates and balls of integral theta functions
+- `Lib/Shimura/ThetaNormality/NormalGeneration` (437): Orthogonality of theta translates and balls of integral theta functions
 - `Lib/Shimura/ThetaNormality/RiemannRelation` (494): Riemann's theta relation and the reduction of theta functions at a valuation
 
 **TraceFormula**: Trace formula on the definite side and its comparison
