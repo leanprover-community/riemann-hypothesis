@@ -640,6 +640,21 @@ lemma lineLower_eq_sum [Fintype (ResField w)] [DecidableEq (ResField w)]
   exact heckeCoset_eq_sum hy (fun z hz ↦ lowerCosetRep_mem_doubleCoset (mem_filter.1 hz).2)
     (by simpa using fun z hz z' ↦ h_inj z z' hz) (by simpa using h_cover)
 
+/-- For `y` fixed by `J_line`, applying `lineElement w i` to `lineLower i ρ y` is the sum of the
+line translates with `z i = 1`. -/
+private lemma apply_lineElement_lineLower [Fintype (ResField w)] [DecidableEq (ResField w)]
+    (hy : y ∈ levelSpace ρ (lineStabilizer w i)) :
+    ρ (lineElement w i) (lineLower i ρ y) =
+      ∑ z : n → ResField w with z i = 1, lineTranslate i ρ y z := by
+  rw [lineLower_eq_sum hy, map_sum]
+  refine sum_congr rfl fun z hz ↦ ?_
+  have hz_one : z i = 1 := (mem_filter.1 hz).2
+  have h_col : (reduceGL (liftMatrix (updateCol 1 i z))).val.col i = (1 : ResField w) • z := by
+    rw [col_reduceGL_liftMatrix_updateCol hz_one, one_smul]
+  rw [lineTranslate_eq_apply_of_col_eq_smul hy h_col, lowerCosetRep, ← mul_apply_eq_comp,
+    ← map_mul,
+    mul_inv_cancel_left]
+
 /-- For `y` fixed by `J_line` and a form `ξ` with `ξ e_i = 1`, the representative
 `raiseCosetRep i ξ` of the coset of `T⁺` that corresponds to the hyperplane `ξ = 0` takes
 `T⁻ y = lineLower i ρ y` to the sum of the translates `y[z] = lineTranslate i ρ y z` over the
@@ -650,15 +665,8 @@ lemma raiseCosetRep_apply_lineLower [Fintype (ResField w)] [DecidableEq (ResFiel
       ∑ z : n → ResField w with ξ ⬝ᵥ z = 1, lineTranslate i ρ y z := by
   set b : localIntGL n w := liftMatrix (updateRow 1 i ξ) with hb
   have h_lower : ρ (lineElement w i) (lineLower i ρ y) =
-      ∑ z : n → ResField w with z i = 1, lineTranslate i ρ y z := by
-    rw [lineLower_eq_sum hy, map_sum]
-    refine sum_congr rfl fun z hz ↦ ?_
-    have hz_one : z i = 1 := (mem_filter.1 hz).2
-    have h_col : (reduceGL (liftMatrix (updateCol 1 i z))).val.col i = (1 : ResField w) • z := by
-      rw [col_reduceGL_liftMatrix_updateCol hz_one, one_smul]
-    rw [lineTranslate_eq_apply_of_col_eq_smul hy h_col, lowerCosetRep, ← mul_apply_eq_comp,
-      ← map_mul,
-      mul_inv_cancel_left]
+      ∑ z : n → ResField w with z i = 1, lineTranslate i ρ y z :=
+    apply_lineElement_lineLower hy
   have h_move : ρ b.val (∑ z : n → ResField w with ξ ⬝ᵥ z = 1, lineTranslate i ρ y z) =
       ∑ z : n → ResField w with z i = 1, lineTranslate i ρ y z := by
     refine apply_sum_lineTranslate hy b (by simp) fun z ↦ ?_
@@ -683,7 +691,7 @@ lemma sum_lineTranslate [Fintype (ResField w)] [DecidableEq (ResField w)]
   have h_fixed :
       ∑ z : n → ResField w with z ≠ 0, lineTranslate i ρ y z ∈ levelSpace ρ (localIntGL n w) := by
     refine mem_levelSpace.2 fun k ↦ ?_
-    rw [MonoidHom.one_apply, one_smul]
+    rw [one_apply, one_smul]
     refine apply_sum_lineTranslate hy k (by simp) fun z ↦ ?_
     simp only [mem_filter_univ]
     exact (smul_ne_zero_iff_ne (reduceGL k)).symm
@@ -803,10 +811,10 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
     rw [coe_lineElement, diagonal_map h_zero]
     refine ⟨fun j hj ↦ diagonal_apply_ne _ hj, ?_⟩
     have h_block : (diagonal fun j : n ↦ residueOrZero (if j = i then (uniformizer w).val else 1)
-        ).toSquareBlockProp (· ≠ i) = 1 := by
+        ).toBlock (· ≠ i) (· ≠ i) = 1 := by
       ext ⟨a, ha⟩ ⟨b, hb⟩
-      simp [toSquareBlockProp_def, diagonal_apply, Matrix.one_apply, ha, h_one]
-    simp [h_block]
+      simp [diagonal_apply, Matrix.one_apply, ha, h_one]
+    exact (congrArg det h_block).trans_ne (by simp)
 
 /-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
 `(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/

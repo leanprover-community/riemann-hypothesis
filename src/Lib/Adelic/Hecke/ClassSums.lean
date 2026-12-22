@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.DoubleCoset.Mass
 public import Lib.Adelic.Hecke.Basic
 public import Lib.Adelic.QuotientMeasure.Basic
 public import TauCeti.RepresentationTheory.Smooth.Averaging
+public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Class sums as integrals over Γ\G, orbit unfolding and means over compact subgroups
@@ -70,11 +71,9 @@ variable {G W W' : Type*} [Group G]
 /-! ### Definitions -/
 
 /-- The subgroup of k in G with f(gk) = f(g) for all g. -/
-def rightStabilizer (f : G → W) : Subgroup G where
-  carrier := {k : G | ∀ g : G, f (g * k) = f g}
-  mul_mem' {a b} ha hb g := by rw [← mul_assoc, hb, ha]
-  one_mem' g := by rw [mul_one]
-  inv_mem' {a} ha g := by rw [← ha, inv_mul_cancel_right]
+def rightStabilizer (f : G → W) : Subgroup G :=
+  (TauCeti.rightTranslationStabilizer f).copy {k | ∀ g, f (g * k) = f g}
+    (Set.ext fun _ ↦ TauCeti.mem_rightTranslationStabilizer.symm)
 
 @[simp] lemma mem_rightStabilizer {f : G → W} {k : G} :
     k ∈ rightStabilizer f ↔ ∀ g : G, f (g * k) = f g := .rfl
@@ -137,20 +136,19 @@ lemma exists_transporter {Δ : Type*} {u : Δ → G} (hu : Injective u)
     (hΓ : (Γ : Set G) ⊆ Set.range u) (K : Subgroup G) (g h : G) [Finite (classAut Γ K g)] :
     ∃ s : Finset Δ, (∀ γ : Δ, γ ∈ s ↔ u γ ∈ Γ ∧ g⁻¹ * u γ * h ∈ K) ∧
       #s = if mk Γ K g = mk Γ K h then Nat.card (classAut Γ K g) else 0 := by
-  split_ifs with h_class
-  · -- If `h = a * g * k`, the condition on `γ` says that `u γ * a` lies in `classAut Γ K g`. Take
-    -- the preimage under `u` of `classAut Γ K g * a⁻¹`, which lies in `Γ`, so in the range of `u`.
-    obtain ⟨a, ha, k, hk, rfl⟩ : ∃ a ∈ Γ, ∃ k ∈ K, h = a * g * k := (eq ..).1 h_class
-    let A : Finset G := univ.map ⟨(classAut Γ K g).subtype, (classAut Γ K g).subtype_injective⟩
-    refine ⟨(A.map (Equiv.divRight a)).preimage u hu.injOn, fun γ ↦ ?_, ?_⟩
-    · simp [A, ha, hk, ← mul_assoc, mul_mem_cancel_right]
-    · have h_sub : ∀ x ∈ A.map (Equiv.divRight a), x ∈ Γ := by
-        simp +contextual [A, ha, mul_mem_cancel_right]
-      rw [card_preimage, filter_eq_self.2 fun x hx ↦ hΓ (h_sub x hx), Nat.card_eq_fintype_card]
-      simp [A]
-  · -- Otherwise no `γ` qualifies, since `h = (u γ)⁻¹ * g * (g⁻¹ * u γ * h)`.
-    exact ⟨∅, fun γ ↦ iff_of_false (Finset.notMem_empty γ) fun ⟨hγ, hK⟩ ↦
-      h_class ((eq ..).2 ⟨(u γ)⁻¹, inv_mem hγ, g⁻¹ * u γ * h, hK, by group⟩), rfl⟩
+  let T : Set G := {γ | γ ∈ Γ ∧ g⁻¹ * γ * h ∈ K}
+  let e : {γ : Γ // g⁻¹ * γ * h ∈ K} ≃ T :=
+    Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ Γ) (fun γ ↦ g⁻¹ * γ * h ∈ K)
+  have : Finite (TauCeti.mackeySubgroup g K Γ) := by rwa [← classAut_eq_mackeySubgroup]
+  have := TauCeti.finite_inv_mul_mul_mem (s := g) (H := K) (K := Γ) h
+  have : Finite T := Finite.of_equiv _ e
+  -- The injection preserves the count because its range contains the transporter.
+  have h_range : T ⊆ Set.range u := fun _ hγ ↦ hΓ hγ.1
+  have hfin : (u ⁻¹' T).Finite := (Set.toFinite T).preimage hu.injOn
+  refine ⟨hfin.toFinset, fun _ ↦ hfin.mem_toFinset, ?_⟩
+  rw [← Set.ncard_eq_toFinset_card _ hfin, Set.ncard_preimage_of_injective_subset_range hu h_range,
+    ← Nat.card_coe_set_eq, ← Nat.card_congr e, TauCeti.natCard_inv_mul_mul_mem_eq_ite,
+    ← classAut_eq_mackeySubgroup]
 
 end Definitions
 
@@ -188,9 +186,8 @@ omit [AddCommGroup W] [Module ℚ W] in
 /-- A left `Γ`-invariant and right `K`-invariant `f` takes the same value at `g` and at the chosen
 representative of the double coset `Γ g K`. -/
 lemma apply_doubleCoset_out (hl : Γ.FixesLeft f) (hK : K ≤ rightStabilizer f) (g : G) :
-    f (mk Γ K g).out = f g := by
-  obtain ⟨γ, hγ, k, hk, h_out⟩ := mk_out_eq_mul Γ K g
-  rw [h_out, hK hk, hl γ hγ]
+    f (mk Γ K g).out = f g :=
+  DoubleCoset.apply_out_mk hl (fun x _ hk ↦ (mem_rightStabilizer.mp (hK hk)) x) g
 
 /-! ### Finite sums over the classes -/
 
@@ -282,19 +279,16 @@ omit [TopologicalSpace G] [IsTopologicalGroup G] in
 the natural projection `π` to `K`-orbits (`L ≤ K`), multiplying each coarse orbit weight by
 `L.relIndex K`. -/
 private lemma finsum_inv_cardStabilizerOnOrbit_smul {L : Subgroup G} (hLK : L ≤ K)
-    [L.IsFiniteRelIndex K] [Finite (MulAction.orbitRel.Quotient L (G ⧸ Γ))]
+    [L.IsFiniteRelIndex K]
     (value : MulAction.orbitRel.Quotient K (G ⧸ Γ) → W) :
     ∑ᶠ q : MulAction.orbitRel.Quotient L (G ⧸ Γ),
         (TauCeti.cardStabilizerOnOrbit q : ℚ)⁻¹ •
           value (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le hLK) q) =
       ∑ᶠ p : MulAction.orbitRel.Quotient K (G ⧸ Γ),
         ((L.relIndex K : ℚ) * (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹) • value p := by
-  let π := Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := G ⧸ Γ) hLK)
-  rw [← TauCeti.finsum_fiberwise π _ (Set.toFinite _)]
-  refine finsum_congr fun p ↦ ?_
-  rw [← TauCeti.finsum_mem_inv_cardStabilizerOnOrbit_preimage hLK p,
-    ← finsum_set_coe_eq_finsum_mem, finsum_smul]
-  exact finsum_congr fun q ↦ congrArg (_ • value ·) q.property
+  simpa only [TauCeti.orbitSum_def, Function.comp_apply, ← Nat.cast_smul_eq_nsmul ℚ,
+    smul_finsum, smul_smul] using
+    (TauCeti.orbitSum_comp_map_of_le (α := G ⧸ Γ) hLK value)
 
 /-- Change of level and of variable in a class sum, for `(Γ, K)` and `(Γ, K')` of finite type. Let
 `L = a⁻¹ K' a ≤ K`, and let `F g` be the value of `f` at the representative of the class
@@ -316,7 +310,6 @@ lemma classSum_eq_relIndex_smul [H : HasFiniteType Γ K] [J : HasFiniteType Γ K
   have : L₀.IsFiniteRelIndex K := by
     rw [← hL]
     exact ⟨H.isCompact.relIndex_ne_zero (J.isOpen.preimage (continuous_conj a))⟩
-  have : Finite (MulAction.orbitRel.Quotient L₀ (G ⧸ Γ)) := Finite.of_equiv _ fineEquiv
   have translate_aut (g : G) : classAut Γ L₀ (g * a) = classAut Γ K' g :=
     Subgroup.ext (by simp [mem_classAut, ← hL, conj_apply, mul_assoc])
   calc classSum Γ K' F =
