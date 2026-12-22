@@ -86,7 +86,6 @@ of U(1) of weights `ea`, `eb`) exactly when `l'` is the parameter of `(κ, ea)`.
 lemma paramsCorrespond_iff (hκ : IsLiftWeight n n' κ eb ec) :
     ParamsCorrespond (n := n) (n' := n') ea eb l l' 1 1 ↔ IsHCParam κ ea l' := by
   obtain ⟨fits, h_lt, rfl⟩ := hκ
-  -- Reduce both sides to Tau Ceti's single-place definite block rule at each infinite place.
   rw [ParamsCorrespond, iff_tauCeti]
   refine forall_congr' fun w ↦ isBlockRule_iff_tauCeti.trans ?_
   exact (iff_tauCeti.1 hl w).isBlockRule_one_one_iff h_lt
