@@ -330,6 +330,22 @@ and it is `0` if the terms are not summable. -/
 def vacuumSum (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) : ℂ :=
   ∑' q : Gf E n ⧸ localLevel n A, vacuumCoeff M b (cosetRep q).val
 
+/-- Adding the conjugates of the places in `A` leaves the vacuum sum unchanged. Unitarity
+transfers integrality to the conjugate place, and the representatives already keep the components
+at both places. -/
+lemma vacuumSum_conjClosure (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) :
+    vacuumSum n M b A.conjClosure = vacuumSum n M b A := by
+  have h_level : localLevel n A.conjClosure = localLevel n A := by
+    refine le_antisymm (fun g hg w hw ↦ hg w (.inl hw)) fun g hg w hw ↦ ?_
+    exact hw.elim (hg w) fun h ↦ atPlace_star_mem_iff.1 (hg (star w) h)
+  have h_cut : componentOn n A.conjClosure = componentOn n A :=
+    MonoidHom.ext fun g ↦ Gf.ext fun w ↦ by
+      rw [atPlace_componentOn, atPlace_componentOn]
+      congr 1
+      simp [Set.conjClosure, or_comm]
+  simp only [vacuumSum, cosetRep, h_cut]
+  rw [h_level]
+
 /-- Translations fix a constant function, so its series is the constant times the sum of the
 coefficients of the vacuum. -/
 lemma rallisSeries_const (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (c : ℂ) :

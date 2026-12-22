@@ -329,41 +329,29 @@ private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
 
 open scoped Classical in
 /-- The sum `vacuumSum n (card m) b (A ∩ ({w, star w} ∪ S))` equals
-`(∏ u ∈ {w, star w}, loc u) * vacuumSum n (card m) b (A ∩ S)` for a finite set `S` of finite
-places disjoint from `{w, star w}`. The equality holds when `2 * card n < card m`, `b ∘ det` is
-unramified on `A`, `star w ∈ A ↔ w ∈ A`, `loc u = 1` for each `u ∈ {w, star w}` outside `A`, and
-`vacuumSum n (card m) b {w, star w}` equals `∏ u ∈ {w, star w}, loc u` when `w ∈ A`. -/
+the product of the two restricted sums when `S` is disjoint from the conjugate pair.
+Indeed, restricting both sets to `A` preserves disjointness from conjugates. -/
 private lemma vacuumSum_inter_union_pair (h_rank : 2 * card n < card m) {w : FinPlace E}
-    (hwA : star w ∈ A ↔ w ∈ A) (hb : IsUnramifiedOn b n A) {loc : FinPlace E → ℂ}
-    {S : Finset (FinPlace E)} (h_disj : Disjoint {w, star w} S)
-    (h_off : ∀ u ∈ ({w, star w} : Finset (FinPlace E)), u ∉ A → loc u = 1)
-    (h_pair : w ∈ A → vacuumSum n (card m) b {w, star w} =
-      ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u) :
+    (hb : IsUnramifiedOn b n A) {S : Finset (FinPlace E)} (h_disj : Disjoint {w, star w} S) :
     vacuumSum n (card m) b (A ∩ ↑({w, star w} ∪ S)) =
-      (∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u) * vacuumSum n (card m) b (A ∩ S) := by
+      vacuumSum n (card m) b (A ∩ {w, star w}) * vacuumSum n (card m) b (A ∩ S) := by
+  have h_conj : Disjoint ({w, star w} : Set (FinPlace E)).conjClosure S := by
+    rw [Set.conjClosure_pair_star, ← Finset.coe_pair]
+    exact Finset.disjoint_coe.2 h_disj
+  have h_restrict : Disjoint (A ∩ {w, star w}).conjClosure (A ∩ S) :=
+    h_conj.mono (Set.union_subset_union Set.inter_subset_right
+      (Set.preimage_mono Set.inter_subset_right)) Set.inter_subset_right
+  have hb_union : IsUnramifiedOn b n (A ∩ {w, star w} ∪ A ∩ S) :=
+    hb.mono (Set.union_subset Set.inter_subset_left Set.inter_subset_left)
   rw [Finset.coe_union, Finset.coe_pair, Set.inter_union_distrib_left]
-  by_cases hw_mem : w ∈ A
-  · have h_sub : {w, star w} ⊆ A := Set.pair_subset hw_mem (hwA.2 hw_mem)
-    have h_disj_conj : Disjoint ({w, star w} : Set (FinPlace E)).conjClosure (A ∩ S) := by
-      rw [Set.conjClosure_pair_star, ← Finset.coe_pair]
-      exact (Finset.disjoint_coe.2 h_disj).mono_right Set.inter_subset_right
-    have hb_union : IsUnramifiedOn b n ({w, star w} ∪ A ∩ S) :=
-      hb.mono (Set.union_subset h_sub Set.inter_subset_left)
-    rw [Set.inter_eq_right.2 h_sub, vacuumSum_union h_rank h_disj_conj hb_union, h_pair hw_mem]
-  · have hw_star : star w ∉ A := hwA.not.2 hw_mem
-    have h_one : ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u = 1 :=
-      Finset.prod_eq_one (by simp [h_off, hw_mem, hw_star])
-    simp [h_one, Set.inter_insert_of_notMem hw_mem, hw_star]
+  exact vacuumSum_union h_rank h_restrict hb_union
 
 open scoped Classical in
-/-- For each finite set `R` of finite places, `vacuumSum n (card m) b (A ∩ finsetConjClosure R)`
-equals `∏ u ∈ finsetConjClosure R, loc u`. The equality holds when `2 * card n < card m`, `A` is
-stable under conjugation, `b ∘ det` is unramified on `A`, `loc` equals `1` outside `A`, and
-`vacuumSum n (card m) b {w, star w}` equals `∏ u ∈ {w, star w}, loc u` for each `w ∈ A`. -/
+/-- The factorization on individual conjugate pairs extends to finite unions of pairs.
+Once the local identity is stated on the intersection, `A` need not be conjugation-stable. -/
 private lemma vacuumSum_inter_finsetConjClosure (h_rank : 2 * card n < card m)
-    (hA : ∀ w : FinPlace E, star w ∈ A ↔ w ∈ A) (hb : IsUnramifiedOn b n A)
-    {loc : FinPlace E → ℂ} (h_off : ∀ w : FinPlace E, w ∉ A → loc w = 1)
-    (h_pair : ∀ w : FinPlace E, w ∈ A → vacuumSum n (card m) b {w, star w} =
+    (hb : IsUnramifiedOn b n A) {loc : FinPlace E → ℂ}
+    (h_pair : ∀ w : FinPlace E, vacuumSum n (card m) b (A ∩ {w, star w}) =
       ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u)
     (R : Finset (FinPlace E)) :
     vacuumSum n (card m) b (A ∩ finsetConjClosure R) = ∏ u ∈ finsetConjClosure R, loc u := by
@@ -380,18 +368,39 @@ private lemma vacuumSum_inter_finsetConjClosure (h_rank : 2 * card n < card m)
         simp [Finset.insert_subset_iff, hw, h_star]
       rwa [h_insert, Finset.union_eq_right.2 h_subset]
     have h_disj : Disjoint {w, star w} (finsetConjClosure R) := by simp [hw, h_star]
-    rw [h_insert, Finset.prod_union h_disj, ← ih]
-    exact vacuumSum_inter_union_pair h_rank (hA w) hb h_disj (fun u _ ↦ h_off u) (h_pair w)
+    rw [h_insert, Finset.prod_union h_disj, vacuumSum_inter_union_pair h_rank hb h_disj,
+      h_pair, ih]
 
 open scoped Classical in
-/-- Let `vacuumSum n (card m) b A` be the sum, over the cosets `q` in `Gf E n` of the points
-integral at `A`, of the vacuum coefficients `(b(det g) * finMultiplier g ^ card m)⁻¹` at
-`g = cosetRep q`. It is a product over the pairs of conjugate places: let `2 * card n < card m`, let
-`A` be stable under conjugation, and let `b ∘ det` be unramified on `A`; let the factors `loc w` be
-`1` off `A` and have product `L`. If for each `w` in `A` the sum at `{w, w̄}` is `loc w * loc w̄` (a
-single factor when `w = w̄`), then the sum at `A` is `L`. -/
-lemma vacuumSum_eq_of_hasProd (h_rank : 2 * card n < card m)
-    (hA : ∀ w : FinPlace E, star w ∈ A ↔ w ∈ A) (hb : IsUnramifiedOn b n A)
+/-- If either place of a conjugate pair belongs to `A`, closing the intersection under
+conjugation recovers the whole pair. If neither belongs to `A`, the vacuum sum and the product
+of the local factors are both one. -/
+private lemma vacuumSum_inter_pair {M : ℕ}
+    {loc : FinPlace E → ℂ} (h_off : ∀ w : FinPlace E, w ∉ A → loc w = 1)
+    (h_pair : ∀ w : FinPlace E, w ∈ A → vacuumSum n M b {w, star w} =
+      ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u) (w : FinPlace E) :
+    vacuumSum n M b (A ∩ {w, star w}) =
+      ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u := by
+  by_cases hw : w ∈ A.conjClosure
+  · have h_closure : (A ∩ {w, star w}).conjClosure = {w, star w} := by
+      ext v
+      grind [star_star]
+    rw [← vacuumSum_conjClosure, h_closure]
+    rcases hw with hw | hw
+    · exact h_pair w hw
+    · simpa only [star_star, Set.pair_comm (star w) w, Finset.pair_comm (star w) w] using
+        h_pair (star w) hw
+  · obtain ⟨hw, hw_star⟩ : w ∉ A ∧ star w ∉ A := not_or.mp hw
+    have h_one : ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u = 1 :=
+      Finset.prod_eq_one (by simp [h_off, hw, hw_star])
+    simp [h_one, Set.inter_insert_of_notMem hw, hw_star, vacuumSum_empty]
+
+open scoped Classical in
+/-- Suppose `2 * card n < card m`, `b ∘ det` is unramified on `A`, and the local factors
+`loc w` have product `L` and equal one off `A`. If for each `w ∈ A` the vacuum sum on
+`{w, star w}` is the product of the factors on that pair (one factor at a self-conjugate place),
+then the vacuum sum on `A` is `L`. The set `A` need not contain both places of each pair. -/
+lemma vacuumSum_eq_of_hasProd (h_rank : 2 * card n < card m) (hb : IsUnramifiedOn b n A)
     {loc : FinPlace E → ℂ} {L : ℂ} (h_prod : HasProd loc L)
     (h_off : ∀ w : FinPlace E, w ∉ A → loc w = 1)
     (h_pair : ∀ w : FinPlace E, w ∈ A → vacuumSum n (card m) b {w, star w} =
@@ -402,7 +411,7 @@ lemma vacuumSum_eq_of_hasProd (h_rank : 2 * card n < card m)
       vacuumSum n (card m) b (A ∩ R) = ∏ u ∈ R, loc u :=
     Filter.frequently_atTop.2 fun R ↦
       ⟨finsetConjClosure R, Finset.subset_union_right,
-        vacuumSum_inter_finsetConjClosure h_rank hA hb h_off h_pair R⟩
+        vacuumSum_inter_finsetConjClosure h_rank hb (vacuumSum_inter_pair h_off h_pair) R⟩
   exact tendsto_nhds_unique_of_frequently_eq (tendsto_vacuumSum_inter h_rank hb) h_prod
     h_frequently
 

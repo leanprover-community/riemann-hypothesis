@@ -1020,7 +1020,7 @@ theorem vacuumSum_eq_L_div_eulerProd {k : ℕ} (hν : ν.HasWeight l ψ) {S : Se
       div_eq_mul_inv, mul_comm]
   have h_unram : IsUnramifiedOn (ν * upsilonU1 ^ k) Unit Dᶜ :=
     (hν.mul_upsilonU1_pow k).isUnramifiedOn fun w hw ↦ hψ_off w (hw.elim id (hD_star w).1)
-  refine vacuumSum_eq_of_hasProd (by simp [h_rank, hk]) hD_star h_unram h_prod h_loc_one
+  refine vacuumSum_eq_of_hasProd (by simp [h_rank, hk]) h_unram h_prod h_loc_one
     fun w hw ↦ ?_
   have hw_star : star w ∈ Dᶜ := (hD_star w).2 hw
   rw [h_rank, vacuumSum_pair hν (hψ_off w hw) (hψ_off _ hw_star) hk]
