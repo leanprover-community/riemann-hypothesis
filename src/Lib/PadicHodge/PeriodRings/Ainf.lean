@@ -1,5 +1,7 @@
 module
 
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
+import TauCeti.NumberTheory.Padics.Complex.FrobeniusResidue
 public import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
@@ -13,9 +15,14 @@ public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Cyclotomic
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
-import TauCeti.NumberTheory.Padics.Complex.FrobeniusResidue
-import TauCeti.RingTheory.AdicCompletion.DivisibilityDescent
+import Mathlib.Algebra.CharP.Pi
+import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.TotallySplit
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 import TauCeti.RingTheory.Perfectoid.Padic
@@ -321,8 +328,13 @@ open algebraMap
 vectors commutes with the maps from ℤ_p. -/
 lemma wittVector_map_algebraMap [CharP S p] (f : R →+* S) (a : ℤ_[p]) :
     WittVector.map (p := p) f a = algebraMap ℤ_[p] (WittVector p S) a := by
-  rw [TauCeti.WittVector.algebraMap_eq_padicConstants,
-    ← TauCeti.WittVector.map_padicConstants f, ← TauCeti.WittVector.algebraMap_eq_padicConstants]
+  -- Both sides are `W` of a ring map `𝔽_p → S` applied to `a` in `W(𝔽_p) = ℤ_p`, and any two ring
+  -- maps out of `𝔽_p` agree.
+  have h_comp : f.comp (castHom dvd_rfl R) = castHom dvd_rfl S := (f.comp _).ext_zmod _
+  change WittVector.map f (WittVector.map (castHom dvd_rfl R) ((equiv p).symm a)) =
+    WittVector.map (castHom dvd_rfl S) ((equiv p).symm a)
+  ext i
+  simp [← h_comp]
 
 instance [MulSemiringAction M R] : SMulCommClass M ℤ_[p] (WittVector p R) :=
   ⟨fun _ ↦ map_smul ({ toRingHom := _, commutes' := wittVector_map_algebraMap _ } :
@@ -452,15 +464,13 @@ lemma smul_teichmuller : m • teichmuller p t = teichmuller p (m • t) :=
 /-- The Frobenius `φ` sends the Teichmüller lift `[t]` to `[t] ^ p`. -/
 @[simp]
 lemma frobEnd_teichmuller : frobEnd (teichmuller p t) = teichmuller p t ^ p := by
-  rw [show frobEnd (teichmuller p t) = teichmuller p (frobEnd t) from smul_teichmuller _ t,
-    OFlat.frobEnd_apply, map_pow]
+  simpa only [frobEnd_eq_frobenius] using WittVector.frobenius_teichmuller t
 
 /-- The `j`-th iterate of `φ` sends `[x]` to `[x ^ p ^ j]`. -/
 lemma iterate_frobEnd_teichmuller (j : ℕ) (x : OFlat) :
     frobEnd^[j] (teichmuller p x) = teichmuller p (x ^ p ^ j) := by
-  induction j with
-  | zero => simp
-  | succ j ih => simp [iterate_succ_apply', ih, ← map_pow, ← pow_mul, ← pow_succ]
+  rw [funext frobEnd_eq_frobenius, map_pow]
+  exact WittVector.iterate_frobenius_teichmuller x j
 
 /-- The untilt of `φ ^ n g t` is `(g t^♯) ^ p ^ n`. -/
 lemma untilt_ofAdd_smul (n : ℕ) (g : Gp p) (t : OFlat) :
@@ -592,7 +602,6 @@ private lemma residue_oFlat_eq_of_preTilt {x y : OFlat}
 
 /-- `τ` reduces to zero in the Witt vectors of the residue field of `O^♭`. -/
 lemma toWittResidue_tau : toWittResidue tau = 0 := by
-  -- `ε^♯ = 1` gives `ε ≡ 1` in `ResidueField OFlat`, hence its `p`-th root `ε^{1/p}` is `1`.
   have h_root : residue OFlat epsRoot = 1 := sub_eq_zero.mp <| eq_zero_of_pow_eq_zero (n := p) <| by
     rw [sub_pow_char, ← map_pow, ← epsTilt, one_pow, sub_eq_zero, ← map_one (residue OFlat)]
     exact residue_oFlat_eq_of_preTilt (by simp [PreTilt.residue_eq_residue_untilt])
@@ -604,7 +613,6 @@ variable {t g}
 `φ ^ n g` acts trivially on the Witt vectors of the residue field of `O^♭`. -/
 lemma toWittResidue_smul_of_isFrob {n : ℕ} (h_isFrob : IsFrob (intQpBar p) (p ^ n) g⁻¹) (a : Ainf) :
     toWittResidue ((ofAdd n, g) • a) = toWittResidue a := by
-  -- Extend the Frobenius congruence from `ℚ̄_p` to `O_C`, then pass to `PreTilt.residue`.
   have h_mod (b : OC) : b - (g • b) ^ p ^ n ∈ maximalIdeal OC := by
     rw [mem_maximalIdeal, mem_nonunits_iff, not_isUnit_integer_iff_norm_lt_one]
     convert mem_maximalIdeal_iff_norm_lt_one.mp (galoisEquiv_symm_sub_pow_mem_maximalIdeal
@@ -701,8 +709,12 @@ A_inf. -/
 lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a) = 0) :
     tau ∣ a := by
   -- `φ a` is killed by every `θ ∘ φ ^ j`, so `φ τ = μ` divides `φ a`; then apply the bijection `φ`.
-  have h_phi : frobEnd tau ∣ frobEnd a := by simpa using mu_dvd_of_theta_frobEnd h_theta
-  exact (map_dvd_iff (MulEquiv.ofBijective (frobEnd : Ainf →+* Ainf) frobEnd_bijective)).mp h_phi
+  have h_phi : frobEnd tau ∣ frobEnd a := by
+    rw [frobEnd_tau]
+    exact mu_dvd_of_theta_frobEnd fun j ↦ by rw [← Function.iterate_succ_apply]; exact h_theta j
+  obtain ⟨c, hc⟩ := h_phi
+  obtain ⟨d, rfl⟩ := frobEnd_bijective.2 c
+  exact ⟨d, frobEnd_bijective.1 (by rw [hc, map_mul])⟩
 
 /-! ### Primes and adic completeness of `A_inf` -/
 
@@ -724,24 +736,51 @@ lemma Ainf.exists_frobEnd_sub_xi_pow_mul_eq (n : ℕ) (x : Ainf) :
   have h_aic : IsAbsIntegrallyClosed OFlat := OFlat.isAbsIntegrallyClosed
   simpa only [frobEnd_eq_frobenius] using artin_schreier_witt (xi ^ n) x
 
+/-- In a domain, when `q` is prime and does not divide `d`, `q * x` lies in the ideal
+`(q ^ (n + 1), d)` if and only if `x` lies in `(q ^ n, d)`. -/
+lemma _root_.Prime.mul_mem_span_pair_pow_succ_iff {R : Type*} [CommRing R] [IsDomain R]
+    {q d x : R} (hq : Prime q) (hd : ¬q ∣ d) (n : ℕ) :
+    q * x ∈ Ideal.span {q ^ (n + 1), d} ↔ x ∈ Ideal.span {q ^ n, d} := by
+  -- Membership of `x` in `(q ^ n, d)` means `d ∣ x + b * q ^ n` for some `b`.
+  simp only [Ideal.mem_span_insert', Ideal.mem_span_singleton]
+  refine exists_congr fun b ↦ ?_
+  have h_factor : q * x + b * q ^ (n + 1) = q * (x + b * q ^ n) := by
+    rw [pow_succ]
+    ring
+  rw [h_factor]
+  exact ⟨fun h ↦ (hq.left_dvd_or_dvd_right_of_dvd_mul h).resolve_left hd,
+    fun h ↦ dvd_mul_of_dvd_right h q⟩
+
 /-- Let a, c be non-units of A_inf and δ, y ∈ A_inf with δ not divisible by p. If for every m
 there is x with y − δx ∈ (a, c)^m, then δ divides y. -/
 lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) (hδ : ¬↑p ∣ δ)
     (h_approx : ∀ m : ℕ, ∃ x : Ainf, y - δ * x ∈ span {a, c} ^ m) :
     δ ∣ y := by
-  -- Use `p`-adic closedness of `(δ)` in `A_inf`, since `p` is prime and `p ∤ δ`.
-  refine IsAdicComplete.dvd_of_forall_mem_span_pair_pow (I := span {(p : Ainf)})
-    (subset_span rfl) (fun x ⟨k, hk⟩ ↦ ?_) fun m ↦ ?_
-  · obtain ⟨r, rfl⟩ := (Ainf.prime_p.dvd_mul.mp ⟨x, hk.symm⟩).resolve_left hδ
-    exact ⟨r, mul_left_cancel₀ Ainf.prime_p.ne_zero (by rw [hk, mul_left_comm])⟩
-  · -- Non-units `a, c` lie in `√(p, δ) ⊆ √(δ, p ^ m)`.
-    have h_ac : span {a, c} ≤ radical (span {δ, (p : Ainf) ^ m}) :=
-      (span_le.mpr (pair_subset (Ainf.mem_radical_of_not_isUnit ha hδ)
-        (Ainf.mem_radical_of_not_isUnit hc hδ))).trans <| radical_le_radical_iff.mpr <|
-        span_le.mpr (pair_subset ⟨m, subset_span (by simp)⟩ ⟨1, subset_span (by simp)⟩)
-    obtain ⟨N, hN⟩ := exists_pow_le_of_le_radical_of_fg h_ac (Submodule.fg_span (by simp))
+  -- Apply `dvd_of_mem_of_constantCoeff_dvd` to the ideal `I = ⋂ m, (p ^ m, δ)`, which contains `δ`.
+  refine dvd_of_mem_of_constantCoeff_dvd (I := ⨅ m : ℕ, span {↑(p ^ m), δ}) (by aesop) ?_ ?_ y
+    (mem_iInf.mpr fun m ↦ ?_)
+  · -- The intersection `I` is `p`-saturated by cancelling `p` against each higher power.
+    simp only [mem_iInf, Nat.cast_pow]
+    intro x hx m
+    exact (Ainf.prime_p.mul_mem_span_pair_pow_succ_iff hδ m).1 (hx (m + 1))
+  · -- `I ⊆ (p, δ)`: take `m = 1`
+    intro x hx
+    simpa [mem_span_pair_iff] using mem_iInf.mp hx 1
+  · -- `y ∈ (p ^ m, δ)`: the non-units `a`, `c` lie in the radical of `(p, δ)`, which is contained
+    -- in the radical of `(p ^ m, δ)`; so a power of `(a, c)` lies in `(p ^ m, δ)`
+    have hp_mem_rad : (p : Ainf) ∈ radical (span {↑(p ^ m), δ}) :=
+      mem_radical_iff.mpr ⟨m, subset_span (by simp)⟩
+    have hδ_mem_rad : δ ∈ radical (span {↑(p ^ m), δ}) :=
+      mem_radical_iff.mpr ⟨1, subset_span (by simp)⟩
+    have h_rad : radical (span {↑p, δ}) ≤ radical (span {↑(p ^ m), δ}) :=
+      radical_le_radical_iff.mpr (span_le.mpr (pair_subset hp_mem_rad hδ_mem_rad))
+    have h_ac : span {a, c} ≤ radical (span {↑(p ^ m), δ}) := span_le.mpr <| pair_subset
+      (h_rad (Ainf.mem_radical_of_not_isUnit ha hδ)) (h_rad (Ainf.mem_radical_of_not_isUnit hc hδ))
+    obtain ⟨N, hN⟩ : ∃ N : ℕ, span {a, c} ^ N ≤ span {↑(p ^ m), δ} :=
+      exists_pow_le_of_le_radical_of_fg h_ac (Submodule.fg_span (by simp))
     obtain ⟨x, hx⟩ := h_approx N
-    exact (Submodule.sub_mem_iff_left _ (mul_mem_right x _ (subset_span (by simp)))).mp (hN hx)
+    have h_δx : δ * x ∈ span {↑(p ^ m), δ} := mul_mem_right x _ (subset_span (by simp))
+    exact (Submodule.sub_mem_iff_left _ h_δx).mp (hN hx)
 
 /-- `ξ` is a prime element of `A_inf`: it generates the kernel of `θ`, whose target `O_C` is a
 domain. -/
