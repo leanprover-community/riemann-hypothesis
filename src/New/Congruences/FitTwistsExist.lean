@@ -2,6 +2,9 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.FirstOrder.TraceRelations
+import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.OddClassBudget
+import TauCeti.NumberTheory.ThetaLift.TwistAllowance
 public import New.Determinant.Twist.FitTwists
 import New.Congruences.FirstOrder.DenominatorBound
 import New.Congruences.GaloisRepresentations.AttachedRepresentations
@@ -77,24 +80,10 @@ lemma New.Selmer.sum_padicValNat_mul_log_le (T : Finset ℕ) (hT : ∀ l ∈ T, 
     (hab : a ≤ b) : ∑ l ∈ T, (padicValNat l a : ℝ) * log l ≤ log b :=
   calc ∑ l ∈ T, (padicValNat l a : ℝ) * log l = ∑ l ∈ T, a.factorization l * log l :=
       sum_congr rfl fun l hl ↦ by rw [a.factorization_def (hT l hl), Nat.padicValNat_def]
-    _ ≤ ∑ l ∈ T ∪ a.factorization.support, a.factorization l * log l := by
-      grw [← T.subset_union_left]
-    _ = log a := by
-      rw [log_nat_eq_sum_factorization,
-        Finsupp.sum_of_support_subset _ subset_union_right _ (by simp)]
+    _ ≤ log a := a.sum_factorization_mul_log_le_log T
     _ ≤ log b := by
       rw [← log_of_nat_eq_posLog, ← log_of_nat_eq_posLog]
       exact posLog_le_posLog (by linarith [a.cast_nonneg (α := ℝ)]) (Nat.cast_le.2 hab)
-
-/-- The sum of `(1 / 2) ^ l * log l` over any finite set `T` of natural numbers
-is bounded above by `2`. -/
-lemma New.Selmer.sum_half_pow_mul_log_le (T : Finset ℕ) :
-    ∑ l ∈ T, (1 / 2 : ℝ) ^ l * log l ≤ 2 :=
-  calc ∑ l ∈ T, (1 / 2 : ℝ) ^ l * log l ≤ ∑ l ∈ T, l * (1 / 2 : ℝ) ^ l :=
-      sum_le_sum fun l _ ↦ by grw [log_le_self l.cast_nonneg, mul_comm]
-    _ ≤ 1 / 2 / (1 - 1 / 2) ^ 2 :=
-      sum_le_hasSum T (by simp) (hasSum_coe_mul_geometric_of_norm_lt_one (by norm_num))
-    _ = 2 := by norm_num
 
 namespace New.Selmer
 
@@ -174,32 +163,24 @@ with weights `log l` they sum to at most `D.x ^ 2000` over every finite set of p
 lemma isNegligible_padicValNat_oddClassBound :
     D.IsNegligible 2000 fun l : ℕ ↦ padicValNat l (oddClassBound D) := by
   refine ⟨fun T hT ↦ ?_⟩
-  calc ∑ l ∈ T, (padicValNat l (oddClassBound D) : ℝ) * log l
-      ≤ log (2 ^ (4 * (D.cyclotomicConductor + D.t + 3) ^ 27) * NumberField.classNumber D.E : ℕ) :=
-        sum_padicValNat_mul_log_le T hT (oddClassBound_le D)
-    _ = 4 * (D.cyclotomicConductor + D.t + 3) ^ 27 * log 2 + log (NumberField.classNumber D.E) := by
-        generalize D.cyclotomicConductor = c
-        rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat,
-          log_mul (by positivity) (Nat.cast_ne_zero.mpr (NumberField.classNumber_ne_zero D.E)),
-          log_pow]
-        simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ 4 * (D.cyclotomicConductor + D.t + 3) ^ 27 * log 2 + D.x ^ 30 :=
-      add_le_add_right D.log_classNumber_le _
-    _ ≤ D.x ^ 2000 := D.le_of_hasLogBound (by scale_split D)
+  rw [← sum_subtype_of_mem (p := Nat.Prime) (f := fun l ↦ (padicValNat l _ : ℝ) * log l) hT]
+  exact TauCeti.OneSidedBound.sum_padicValNat_oddClassBound_mul_log_le D.le_of_hasLogBound
+    D.le_of_hasLogBound (by
+      rw [Data.t, Data.x, ← exp_natCast_mul]
+      push_cast
+      linarith [D.r_mem.2])
+    D.log_classNumber_le (oddClassBound_le D)
 
 /-- The numbers `twistError l D = (4 f + 3) r v_l(D.chosenGroupOrder) + 2⁻ˡ` are negligible with
 the exponent `999`: with weights `log l` they sum to at most `D.x ^ 999` over every finite set of
 primes. -/
 lemma isNegligible_twistError :
     D.IsNegligible 999 fun l : ℕ ↦ twistError l D := by
-  refine ⟨fun T hT ↦ ?_⟩
-  calc ∑ l ∈ T, (twistError l D : ℝ) * log l
-      = (4 * D.f + 3) * D.r * ∑ l ∈ T, (padicValNat l D.chosenGroupOrder : ℝ) * log l +
-          ∑ l ∈ T, (1 / 2 : ℝ) ^ l * log l := by
-        simp [twistError, add_mul, sum_add_distrib, mul_sum, mul_assoc]
-    _ ≤ (4 * D.f + 3) * D.r * log D.chosenGroupOrder + 2 := by
-        grw [sum_padicValNat_mul_log_le T hT le_rfl, sum_half_pow_mul_log_le T]
-    _ ≤ D.x ^ 999 := D.le_of_hasLogBound
+  refine ⟨fun T hT ↦ ((sum_congr rfl fun l hl ↦ ?_).trans_le
+      (TauCeti.ThetaLift.sum_twistAllowance_mul_log_le D.f D.r D.chosenGroupOrder T)).trans
+      D.le_of_hasLogBound⟩
+  simp [twistError, TauCeti.ThetaLift.twistAllowance_def,
+    D.chosenGroupOrder.factorization_def (hT l hl), Nat.padicValNat_def]
 
 /-- The error term `denominatorError D l` of the bound for the denominators of projections to lifts
 is finite: it is an explicit combination of the `l`-adic valuations of `oddClassBound D`, the bound
