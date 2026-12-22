@@ -3,7 +3,9 @@ module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.FieldTheory.Galois.IsProfiniteGaloisGroup
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Connected.Separation
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
@@ -85,13 +87,9 @@ include G
 
 /-! ### The topology of `Γ` and its action on `Ω` -/
 
-/-- For each `x : Ω`, the orbit map `g ↦ g • x` on the profinite Galois group `Γ` is locally
-constant. -/
-lemma isLocallyConstant_smul (x : Ω) : IsLocallyConstant fun g : Γ ↦ g • x := by
-  -- The map factors through the quotient by the open stabilizer of `x`, which is discrete.
-  have h_discrete : DiscreteTopology (Γ ⧸ stabilizer Γ x) :=
-    QuotientGroup.discreteTopology (G.isOpen_stabilizer x)
-  exact .of_discrete (ofQuotientStabilizer Γ x)
+/-- The orbit map `g ↦ g • x` is locally constant because the stabilizer of `x` is open. -/
+lemma isLocallyConstant_smul (x : Ω) : IsLocallyConstant fun g : Γ ↦ g • x :=
+  TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer (G.isOpen_stabilizer x)
 
 /-- The elements `g` of the profinite Galois group `Γ` such that `g • x` satisfies a given predicate
 form a closed set. -/
@@ -104,29 +102,21 @@ ring homomorphism. A map `φ : Γ' → Γ` with `j (φ g • x) = g • j x` for
 continuous. -/
 lemma continuous_of_equivariant_emb [IsProGalois Γ' L Ω'] {φ : Γ' → Γ}
     (hφ : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x) : Continuous φ := by
-  -- With `Ω` discrete, `g ↦ (g • ·)` embeds the compact group `Γ` in the space of maps `Ω → Ω`.
-  let uniformSpace_discrete : UniformSpace Ω := ⊥
-  have h_emb : IsClosedEmbedding fun (g : Γ) (x : Ω) ↦ g • x :=
-    (continuous_pi fun x ↦ (isLocallyConstant_smul x).continuous).isClosedEmbedding
-      fun g g' h_eq ↦ G.faithful.eq_of_smul_eq_smul (congrFun h_eq)
-  refine h_emb.continuous_iff.mpr (continuous_pi fun x ↦ IsLocallyConstant.continuous ?_)
-  -- `g ↦ φ g • x` is locally constant because its composite with the injection `j` is.
-  have h_const : IsLocallyConstant fun g ↦ j (φ g • x) := by
-    simpa only [hφ] using isLocallyConstant_smul (j x)
-  exact h_const.desc _ j j.injective
+  let : FaithfulSMul Γ Ω := G.faithful
+  exact TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer
+    G.isOpen_stabilizer j.injective (fun x ↦ IsProGalois.isOpen_stabilizer (j x)) hφ
+
+-- Tau Ceti's class also asks for `Γ` to be Hausdorff, which holds for every totally disconnected
+-- topological group.
+private lemma IsProGalois.toTauCeti : TauCeti.IsProfiniteGaloisGroup Γ K Ω :=
+  { G with toT2Space := inferInstance }
 
 variable (Γ Γ')
 
 /-- Every `K`-automorphism of `Ω` is given by an element of `Γ`. -/
 lemma toAlgAut_surjective : Surjective (toAlgAut Γ K Ω) := by
-  -- The image is a closed subgroup whose fixed field is `K`; by Galois theory it is everything.
-  have h_cont : Continuous (toAlgAut Γ K Ω) := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
-  let S : ClosedSubgroup Gal(Ω/K) := ⟨(toAlgAut Γ K Ω).range, (isCompact_range h_cont).isClosed⟩
-  refine fun σ ↦ (fixingSubgroup_fixedField S).le fun ⟨x, hx⟩ ↦ ?_
-  -- `x` is fixed by the image of `Γ`, so it lies in `K`.
-  have h_fixed (g : Γ) : g • x = x := (mem_fixedField_iff _ _).mp hx (toAlgAut Γ K Ω g) ⟨g, rfl⟩
-  obtain ⟨y, rfl⟩ : ∃ y : K, algebraMap K Ω y = x := G.isInvariant.isInvariant x h_fixed
-  exact σ.commutes y
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.toAlgAut_surjective Γ K Ω
 
 /-- The action of a profinite Galois group identifies it with the automorphism group
 equipped with the Krull topology. -/
@@ -160,13 +150,8 @@ lemma DiscreteUnits.ofBase_bijective : Bijective (ofBase Γ Ω (K := K)) := by
 lemma exists_apply_smul_eq_of_comp_algebraMap_eq (j' : Ω →+* Ω')
     (h_agree : j.comp (algebraMap K Ω) = j'.comp (algebraMap K Ω)) :
     ∃ g : Γ, ∀ x : Ω, j (g • x) = j' x := by
-  -- Through `j`, the field `Ω'` is an `Ω`-algebra and `j'` is a `K`-algebra map. As `Ω / K` is
-  -- normal, every such map is `j` composed with a `K`-automorphism of `Ω`.
-  algebraize [j, j.comp (algebraMap K Ω)]
-  obtain ⟨σ, hσ⟩ := (Normal.algHomEquivAut K Ω' Ω).symm.surjective
-    { toRingHom := j', commutes' := ext_iff.mp h_agree.symm }
-  obtain ⟨g, rfl⟩ := toAlgAut_surjective Γ σ
-  exact ⟨g, fun x ↦ DFunLike.congr_fun hσ x⟩
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.exists_apply_smul_eq_of_comp_algebraMap_eq j j' h_agree
 
 /-! ### Restriction maps -/
 
@@ -212,27 +197,17 @@ homomorphism `φ: Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` i
 `L` pointwise. -/
 lemma range_eq_fixingSubgroup_of_smul_eq_smul :
     φ.range = fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
-  refine le_antisymm ?_ fun g hg ↦ ?_
-  · -- The image of `φ` fixes `L`, since `Γ'` does.
-    simp [IsConcreteLE.le_iff, mem_fixingSubgroup_iff, hφ]
-  -- An element `g` fixing `L` acts on `Ω` as some `g' : Γ'`.
-  have h_agree_L (y : L) : algebraMap L Ω y = g • algebraMap L Ω y :=
-    ((mem_fixingSubgroup_iff Γ).mp hg _ ⟨y, rfl⟩).symm
-  obtain ⟨g', hg'⟩ : ∃ g' : Γ', ∀ x : Ω, g' • x = g • x :=
-    exists_apply_smul_eq_of_comp_algebraMap_eq Γ' (RingHom.id Ω) (toRingHom Γ Ω g)
-      (RingHom.ext h_agree_L)
-  exact ⟨g', G.faithful.eq_of_smul_eq_smul fun x ↦ (hφ g' x).trans (hg' x)⟩
+  let := IsProGalois.toTauCeti (Γ := Γ') (K := L) (Ω := Ω)
+  let := G.faithful
+  exact TauCeti.IsProfiniteGaloisGroup.range_eq_fixingSubgroup_of_smul_eq_smul φ hφ
 
 /-- For `K ⊆ L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, the range of a
 homomorphism `φ : Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` has index `[L : K]` in `Γ`
 (both sides are `0` if the degree is infinite). -/
 lemma index_range_eq_finrank_of_smul_eq_smul : φ.range.index = finrank K L := by
-  -- The index is that of the group fixing the image of `L`, pulled back along `Γ → Gal(Ω/K)`.
-  rw [range_eq_fixingSubgroup_of_smul_eq_smul φ hφ,
-    (toAlgHom K L Ω).equivFieldRange.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index,
-    ← index_comap_of_surjective _ (toAlgAut_surjective Γ)]
-  -- The subgroup of `Γ` fixing `L` is, by definition, the preimage of the one in `Gal(Ω/K)`.
-  rfl
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  let := IsProGalois.toTauCeti (Γ := Γ') (K := L) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.index_range_eq_finrank_of_smul_eq_smul φ hφ
 
 end ActionCompatible
 
@@ -251,12 +226,9 @@ lemma isClosedEmbedding_galois_restrict (hφ : ∀ (g : Γ') (x : Ω), φ g • 
 homomorphism `φ : Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` is an open embedding. -/
 lemma isOpenEmbedding_galois_restrict (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x)
     [Module.Finite K L] : IsOpenEmbedding φ := by
-  -- The image is a closed subgroup of finite index.
-  have h_closedEmb := isClosedEmbedding_of_smul_eq_smul φ hφ
-  have h_finiteIndex : φ.range.FiniteIndex :=
-    ⟨(index_range_eq_finrank_of_smul_eq_smul φ hφ).trans_ne finrank_pos.ne'⟩
-  exact ⟨h_closedEmb.isEmbedding,
-    isOpen_of_isClosed_of_finiteIndex φ.range h_closedEmb.isClosed_range⟩
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  let := IsProGalois.toTauCeti (Γ := Γ') (K := L) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul K L φ hφ
 
 /-! ### The Galois correspondence -/
 

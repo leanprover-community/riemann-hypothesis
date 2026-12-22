@@ -1,7 +1,6 @@
 module
 
-import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
-import TauCeti.Algebra.Homology.Ext.Transfer
+import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.LiftNearPrime
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -133,18 +132,33 @@ lemma mk_mem_stdChart_iff {hv : span (Set.range v) = ⊤} :
 
 /-! ### The map `ℙ^d × ℙ¹ → ℙ^(d+1)` -/
 
-private lemma isUnit_sub_natCast [CharZero k] (i j : Fin (d + 1)) (hij : i ≠ j) :
-    IsUnit ((j : A) - i) := by
-  rw [← map_natCast (algebraMap k A), ← map_natCast (algebraMap k A), ← map_sub]
-  exact (sub_ne_zero.mpr fun h ↦ hij (Fin.ext (Nat.cast_injective h)).symm).isUnit.map _
-
 section LineProductLocal
 
-open TauCeti.CommAlgCat.projSpace (exists_isUnit_coord_of_mul_eq_zero)
 variable [CharZero k] [IsLocalRing A] {u : Fin 2 → A} (hv : span (Set.range v) = ⊤)
   (hu : span (Set.range u) = ⊤) (h_mul_eq_zero : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0)
 
 include hv hu h_mul_eq_zero
+
+/-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`, with
+`(u 1 - i * u 0) * v i = 0` for all `i`. Then for some `j`, `v j` and `u 0` are units,
+`j * u 0 = u 1`, and `v i = 0` for `i ≠ j`. -/
+private lemma exists_isUnit_coord_of_mul_eq_zero :
+    ∃ j : Fin (d + 1), IsUnit (v j) ∧ IsUnit (u 0) ∧ j * u 0 = u 1 ∧ ∀ i ≠ j, v i = 0 := by
+  -- In a local ring some coordinate `v j` is a unit, which forces `u = [1 : j]`.
+  -- As `i - j` is invertible in `k` for `i ≠ j`, all other `v i` vanish.
+  obtain ⟨j, hj⟩ := exists_isUnit_of_span_eq_top hv
+  have hu1 : j * u 0 = u 1 := (sub_eq_zero.mp (hj.mul_left_eq_zero.mp (h_mul_eq_zero j))).symm
+  -- `u 0` divides `u 1 = j * u 0`, so it generates the unit ideal.
+  have h_le : span (Set.range u) ≤ span {u 0} := by
+    simp [span_le, range_subset_iff, mem_span_singleton, ← hu1]
+  have hu0 : IsUnit (u 0) := span_singleton_eq_top.mp (eq_top_mono h_le hu)
+  refine ⟨j, hj, hu0, hu1, fun i hij ↦ ?_⟩
+  -- Put `u 1 = j * u 0` in `h_mul_eq_zero i`: `(j - i) * (u 0 * v i) = 0`, with `j - i` a unit.
+  have h_ne : (j : k) - i ≠ 0 := sub_ne_zero.mpr fun h ↦ hij (Fin.ext (Nat.cast_injective h)).symm
+  have h_unit : IsUnit ((j : A) - i) := by simpa using h_ne.isUnit.map (algebraMap k A)
+  refine hu0.mul_right_eq_zero.mp (h_unit.mul_right_eq_zero.mp ?_)
+  rw [← h_mul_eq_zero i, ← hu1]
+  ring
 
 /-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`,
 of lengths `d + 1` and `2`, with `(u 1 - i * u 0) * v i = 0` for all `i`. Then the first
@@ -152,8 +166,7 @@ coordinate `u 0 * ∑ i, v i` of `New.Variety.projSpace.lineProductMap` at `([v]
 lemma isUnit_mul_sum_of_mul_eq_zero :
     IsUnit (u 0 * ∑ i : Fin (d + 1), v i) := by
   -- The sum is `v j`, as the other entries vanish.
-  obtain ⟨j, hj, hu0, -, h_zero⟩ :=
-    exists_isUnit_coord_of_mul_eq_zero isUnit_sub_natCast hv hu h_mul_eq_zero
+  obtain ⟨j, hj, hu0, -, h_zero⟩ := exists_isUnit_coord_of_mul_eq_zero hv hu h_mul_eq_zero
   simpa only [Fintype.sum_eq_single j h_zero] using hu0.mul hj
 
 /-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`, with
@@ -164,8 +177,7 @@ lemma exists_eq_map_affinePoint_of_mul_eq_zero :
     ∃ j : Fin (d + 1),
       (mk v hv, mk u hu) =
         (projSpace k d ⊗ projSpace k 1).map structureMap (affinePoint j 0, affinePoint 0 ![j]) := by
-  obtain ⟨j, hj, hu0, hu1, h_zero⟩ :=
-    exists_isUnit_coord_of_mul_eq_zero isUnit_sub_natCast hv hu h_mul_eq_zero
+  obtain ⟨j, hj, hu0, hu1, h_zero⟩ := exists_isUnit_coord_of_mul_eq_zero hv hu h_mul_eq_zero
   refine ⟨j, Prod.ext ?_ ?_⟩
   · -- `v` is `v j` times the `j`-th coordinate vector, as its other entries vanish.
     change mk v hv = (projSpace k d).map structureMap (affinePoint j 0)
@@ -222,8 +234,17 @@ lemma span_range_cons_mul_eq_top [CharZero k] {u : Fin 2 → A} (hv : span (Set.
     (hu : span (Set.range u) = ⊤) :
     span (Set.range
       (cons (u 0 * ∑ i : Fin (d + 1), v i) fun i : Fin (d + 1) ↦ (u 1 - i * u 0) * v i :
-        Fin (d + 2) → A)) = ⊤ :=
-  TauCeti.CommAlgCat.projSpace.span_range_cons_mul_eq_top isUnit_sub_natCast hv hu
+        Fin (d + 2) → A)) = ⊤ := by
+  -- It suffices that no map `ψ` to a field kills all entries; if it kills the later entries,
+  -- `isUnit_mul_sum_of_mul_eq_zero` says that it sends the first one to a unit.
+  refine (eq_top_iff_forall_isField _).mpr fun K ψ hK h_le ↦ ?_
+  let fieldK : Field K := hK.toField
+  rw [span_le, range_subset_iff] at h_le
+  have h_first : ψ (u 0 * ∑ i : Fin (d + 1), v i) = 0 := h_le 0
+  have h_rest (i : Fin (d + 1)) : ψ ((u 1 - i * u 0) * v i) = 0 := h_le i.succ
+  simp only [map_mul, map_sum, map_sub, map_natCast] at h_first h_rest
+  exact (isUnit_mul_sum_of_mul_eq_zero (unimodular.map ψ (a := ⟨v⟩) hv)
+    (unimodular.map ψ (a := ⟨u⟩) hu) h_rest).ne_zero h_first
 
 /-- In characteristic `0`, the map `ℙ^d × ℙ¹ → ℙ^(d+1)` that sends `([v], [w 0 : w 1])` to the
 point with coordinates `w 0 * ∑ i, v i` and `(w 1 - i * w 0) * v i` for `i = 0, …, d`. -/
@@ -415,7 +436,6 @@ lemma New.Variety.CutsOutLocus.exists_cover_point_near_prime {k ι F G : Type} [
     ∃ a ∉ m, ∀ (C : CommAlg k) (ψ : A ⟶ C), IsUnit (ψ a) →
       ∃ (y : G → PointsIn Y C) (v : B →ₐ[k] C),
         (∀ σ : G, IsCoordsWithUnit L (y σ) (v ∘ b σ)) ∧ v ∘ f ∘ X = ψ ∘ w := by
-  -- Lift `aeval w` along `f` to `Localization.Away a` with a unit coordinate for each `b σ`.
   have := Fintype.ofFinite ι
   have : TauCeti.IsAbsolutelyIntegrallyClosed A := ⟨hA.exists_root⟩
   have : IsDomain (Localization.AtPrime m) := (hA.exists_valuationSubring_atPrime m).1.toIsDomain
@@ -486,9 +506,17 @@ lemma New.Variety.injective_H_map_of_comp_eq_nsmul {C : Type 1} [Category C] (k 
     [CharZero k] {F : AbFunctor C} [CoeffAction k F] {N N' Q : AbFunctor C} {α : N' ⟶ N}
     {ν : Q ⟶ N'} {l : Q ⟶ N} {n : ℕ} (hn : n ≠ 0) (h_comp : ν ≫ α = n • l)
     (h_l : IsCohomEquiv F l) (m : ℕ) :
-    Injective (H.map F α m) :=
-  Abelian.Ext.precomp_mk₀_injective_of_comp_eq_nsmul_of_endHom (CoeffAction.act (R := k)) hn h_comp
-    (h_l m).injective
+    Injective (H.map F α m) := by
+  -- `H(ν) ∘ H(α) = n • H(l)`, and multiplication by `n` is injective on a vector space over `k`.
+  have h_fun : H.map F ν m ∘ H.map F α m = fun x ↦ n • H.map F l m x := by
+    funext x
+    rw [Function.comp_apply, ← H.map_comp]
+    have h_hom : H.mapHom F Q N m (ν ≫ α) = n • H.mapHom F Q N m l := by rw [h_comp, map_nsmul]
+    exact DFunLike.congr_fun h_hom x
+  have h_torsionFree : HasUniqueDiv (H Q F m) := .of_isTorsionFree k (H Q F m)
+  refine Injective.of_comp (f := H.map F ν m) ?_
+  rw [h_fun]
+  exact (nsmul_right_injective hn).comp (h_l m).injective
 
 /-- Each point of `galoisCover L f b` over `A` yields, for every `σ : G`, a point of `O A` lying
 over `projSpace.mk (x.val.snd ∘ f ∘ X) x.property.right`. -/
