@@ -18,7 +18,6 @@ import Lib.Shimura.ThetaModuli.UniversalFamily
 import Lib.Shimura.Transfer.WeightOccurs
 import TauCeti.NumberTheory.NumberField.CMField.SafePlace
 import TauCeti.RepresentationTheory.EquivariantExtension
-import TauCeti.RingTheory.DedekindDomain.PrimeCompl
 
 /-!
 # Seed representations: odd rank, a cuspidal type and free jumps
@@ -88,8 +87,6 @@ lemma exists_frame_extension :
           ξ y (L (rightRegular ℂ (Gf E n) W (ofSplitPlace w.property g) f)) := by
   let j : Gf E n →* GL n (𝔸f E) := (invTransposeGL (n := n)).toMonoidHom.comp (U 1).subtype
   have h_frame (u : Gf E n) : IsSignedFrameFor (j u) 1 1 := isSignedFrameFor_one (entryConj u)
-  -- Overlap compatibility: if `(j t)⁻¹ * toFinGL y * j u ∈ levelGU n 𝔑`, then `y` is unitary
-  -- because `u` and `t` both give definite frames for the form `1`.
   have hcompat : ξ.CosetCompatible toFinGL j (levelGU n 𝔑) f :=
     (ξ.cosetCompatible_iff ..).2 fun y t u h_mem ↦ by
       have hy : y ∈ U (1 : Matrix n n E) := mem_unitaryGroupOf_iff.2 <|
@@ -106,7 +103,6 @@ lemma exists_frame_extension :
     fun w hw ↦ ξ.exists_linearMap_cosetExtension_mul_right _ _ _ f (ofSplitPlace w.prop)
       (conjAtSplit w) hcompat (fun _ ↦ rfl) fun κ hκ ↦
       ⟨dualComponent w κ, (conjAtSplit_dualComponent hw hκ).imp_right fun h _ ↦ (h _).symm⟩⟩
-  -- A coset of `toFinGL y * invTransposeGL u` consists of definite frames.
   have h_mul := IsSignedFrame.mul ⟨1, h_frame u⟩ y (QuotientGroup.eq.mp hp).left
   rwa [ratConj, mul_inv_cancel_left, smul_one] at h_mul
 
@@ -317,8 +313,19 @@ place `w` exactly when `G w` holds. -/
 lemma New.GaloisRep.disjoint_iInf_primeCompl_iff {E : Type} [Field E] [NumberField E] [IsCMField E]
     (G : FinPlace E → Prop) (w : FinPlace E) :
     Disjoint (⨅ (u : FinPlace E) (_ : G u), u.asIdeal.primeCompl : Submonoid (𝓞 E)).carrier
-        w.asIdeal ↔ G w :=
-  TauCeti.HeightOneSpectrum.disjoint_iInf_primeCompl_iff G
+        w.asIdeal ↔ G w := by
+  -- An element `y` lying in `w` and in no other place is such an integer unless `G w` holds.
+  -- It is a level with prescribed places `{w}`, for the whole group and the integer `N = 1`.
+  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, ∀ u : FinPlace E, y ∈ u.asIdeal ↔ u = w := by
+    obtain ⟨y, -, hy_mem, -⟩ :=
+      exists_levelGU_invTransposeGL_le (n := Unit) isOpen_univ le_top (S := {w})
+        (fun u hu ↦ Or.inl hu) 1
+    exact ⟨y, by simpa [Ideal.one_notMem] using hy_mem⟩
+  simp only [Set.disjoint_left, Submonoid.mem_carrier, SetLike.mem_coe, Submonoid.mem_iInf,
+    Ideal.mem_primeCompl_iff]
+  refine ⟨fun h_disj ↦ ?_, fun hG_w z hz ↦ hz w hG_w⟩
+  by_contra hG_w
+  exact h_disj (fun u hu hyu ↦ hG_w ((hy u).1 hyu ▸ hu)) ((hy w).2 rfl)
 
 /-- Let `ψ ≠ 0` lie in `definiteForms 𝔑 ξ`, with `𝔑 ≠ 0`, and let the ideles `x` of `QuadField d`
 act on `ψ` through the central scalars by `ω x` (`hψ_cen`). Let the scalar matrix of `x̄`, for `x`
@@ -443,7 +450,7 @@ private lemma New.GaloisRep.comp_algebraMap_eq_of_isSafe {ℓ : ℕ} {E : Type} 
   refine (InfinitePlace.mk_eq_iff.mp (by subsingleton)).resolve_right fun h ↦ hw_conj w₀ ?_ h𝔑_w₀
   ext x
   -- `x` lies in a place exactly when its image has norm below `1`; compare the two embeddings.
-  simpa [← hv_below, ← hs, ← hε, map_star_CM, -IsCMField.star_eq_complexConj] using
+  simpa [← hv_below, ← hs, ← hε, map_star_CM] using
     congrArg (fun z : ℂ ↦ ‖ιℓ z‖ < 1) (RingHom.congr_fun h x).symm
 
 open scoped Classical in
@@ -753,7 +760,7 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
         fixed := fun g ↦ ?_ }
     have h_fix : rightRegular ℂ _ _ (ofSplitPlace hw₁ g.val) f = f := by
       simpa using (mem_sphericalAt_iff hw₁).mp (h_eig _ hw₁ hw₁S hw₁S').left g
-    exact (hL _ h𝔑_star_w₁ _).trans (by simp only [h_fix, hL_f, MonoidHom.one_apply, one_smul])
+    exact (hL _ h𝔑_star_w₁ _).trans (by simp only [h_fix, hL_f, one_apply, one_smul])
   -- `ω` is an algebraic Hecke character, and its base change is unramified at the safe places.
   obtain ⟨hω, h_unr⟩ := centralChar_mem_algHeckeChars_and_charUnramifiedAt h_neat.1 hψ_mem hψ_ne
     hψ_cen hξ_centre
