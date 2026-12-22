@@ -329,7 +329,7 @@ lemma IsCuspidalType.exists_mem_range_splittingRadical {F : Type*} {n : Type} [F
   obtain ⟨j, Y, hj, hχj⟩ : ∃ (j : J) (Y : Matrix n n F),
       1 + splittingIdempotent g * Y * (1 - splittingIdempotent g) = j.val ∧ χ j ≠ 1 :=
     hχ _ (isIdempotentElem_splittingIdempotent g) h_ne_zero h_ne_one
-  exact ⟨j, ⟨ofAdd Y, Units.ext hj⟩, hχj⟩
+  exact ⟨j, ⟨ofAdd Y, Units.ext ((coe_radicalHom _ _).trans hj)⟩, hχj⟩
 
 /-! ### The blocks of triples -/
 
@@ -442,11 +442,8 @@ lemma tripleBlock_mul_conjAtSplit (x : GL n (𝔸f E)) (y : GL n E) (μ : n)
   ext p
   rw [mem_tripleBlock, mem_tripleBlock, localAut_mul_conjAtSplit,
     range_splittingRadical_conj_self hb]
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨b * a, mul_mem hb ha, by rw [map_mul, mul_assoc]⟩
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨b⁻¹ * a, mul_mem (inv_mem hb) ha, by rw [mul_assoc, ← map_mul, mul_inv_cancel_left]⟩
+  refine (Equiv.mulLeft b).exists_congr fun a ↦ ?_
+  simp only [Equiv.coe_mulLeft, mul_mem_cancel_left hb, map_mul, mul_assoc]
 
 /-- An element `z` of `GL n E` carries the block of `(xK, y, μ)` to the block of
 `(z x K, z y z⁻¹, μ)`. -/
@@ -519,7 +516,7 @@ lemma heckeCosetFn_conjAtSplit_mul {J : Subgroup (GL n (LocField w₀.val))} {χ
         rw [map_inv, inv_inv, Quotient.smul_mk, smul_eq_mul]
     _ = (π (conjAtSplit w₀ j.val⁻¹) v).coeff t := (Representation.coeff_ofMulAction _ _ _).symm
     _ = χ j⁻¹ * v.coeff t := by
-        rw [h_eigen, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+        rw [h_eigen, MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
 
 /-- If the Hecke function `f` is not zero on the coset of `t`, the inverse transpose of the
 component of `t` at `w₀` is an integral matrix. -/

@@ -6,7 +6,9 @@ public import Mathlib.RingTheory.MvPowerSeries.Rename
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
+import TauCeti.RingTheory.MvPolynomial.JetPairing.Rename
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Algebra.AdicCompletion
@@ -132,25 +134,14 @@ end IntegralSeries
 
 /-! ## Rescaling after substitution -/
 
-/-- Rescaling the result of a substitution rescales every image of a variable. -/
-lemma MvPowerSeries.rescale_subst {σ τ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (a : τ → S) {v : σ → MvPowerSeries τ S} (hv : MvPowerSeries.HasSubst v)
-    (f : MvPowerSeries σ R) :
-    MvPowerSeries.rescale a (f.subst v) = f.subst (fun i ↦ MvPowerSeries.rescale a (v i)) := by
-  rw [MvPowerSeries.rescale_eq_subst,
-    MvPowerSeries.subst_comp_subst_apply hv (MvPowerSeries.HasSubst.smul_X a)]
-  congr 1
-  funext i
-  rw [← MvPowerSeries.rescale_eq_subst]
-
 open PowerSeries in
 /-- Substituting `a X` in `f(T)` gives `f(T(a X))`, if `T(0) = 0`. -/
 lemma New.rescale_subst {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     {a : S} {T : S⟦X⟧} (hT₀ : T.constantCoeff = 0) {f : R⟦X⟧} :
     rescale a (f.subst T) = f.subst (rescale a T) := by
   have hT : PowerSeries.HasSubst T := .of_constantCoeff_zero' hT₀
-  simpa only [PowerSeries.rescale_eq, PowerSeries.subst_def] using
-    MvPowerSeries.rescale_subst (fun _ : Unit ↦ a) hT.const f
+  simpa only [PowerSeries.rescale_eq] using
+    MvPowerSeries.rescale_powerSeriesSubst f (fun _ : Unit ↦ a) hT
 
 /-! ## The chain rule and jets of linear substitutions -/
 
@@ -248,16 +239,13 @@ end PadicExp
 
 section JetRename
 
-open MvPolynomial Finsupp
+open MvPolynomial
 
 /-- The jet pairing `P(∂)F(0)` of a polynomial `P` with a power series `F` is unchanged when both
 are renamed along an injective map `e` of variables; `Q` is the renamed polynomial. -/
 lemma New.jet_rename {σ τ R : Type*} (e : σ ↪ τ) [CommSemiring R] {P : MvPolynomial σ R}
     {Q : MvPolynomial τ R} (h : rename e P = Q) (F : MvPowerSeries σ R) :
-    jetPairing Q (F.rename e) = jetPairing P F := by
-  subst h
-  induction P using MvPolynomial.induction_on' with
-  | monomial d r => simp [rename_monomial, ← embDomain_eq_mapDomain, prod, jetPairing_monomial]
-  | add P Q hP hQ => simp [hP, hQ]
+    jetPairing Q (F.rename e) = jetPairing P F :=
+  h ▸ P.jetPairing_rename_rename e F
 
 end JetRename

@@ -95,17 +95,15 @@ lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Grou
       ∑ i : I, w i *
         ∑ᶠ γ : Γ, cosetFn K a ((r i)⁻¹ * σ (e γ) * σ (r i)) * trace A W (s * ρ γ) := by
   classical
-  -- Unpack the range condition into equivariance, vanishing on `D`, and right `K`-invariance.
   have hι_range' (F : G → W) : F ∈ ι.range ↔
       F ∈ ρ.coindV e ∧ (∀ g ∈ D, F g = 0) ∧ ∀ g, ∀ k ∈ K, F (g * k) = F g := by
     rw [hι_range]
     simp only [Submodule.mem_inf, Submodule.mem_pi, mem_levelSpace, funext_iff,
-      rightRegular_apply_apply, MonoidHom.one_apply, one_smul, and_assoc]
+      rightRegular_apply_apply, one_apply, one_smul, and_assoc]
     exact ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun g k hk ↦ h3 ⟨k, hk⟩ g⟩,
       fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun k g ↦ h3 g k k.2⟩⟩
   have : IsNoetherian A M := Representation.isNoetherian_of_sum_mul_card_eq_one ι hι_injective
     (fun ψ ↦ (hι_range' _).mp (mem_range_self ι ψ)) r w S h_mem_S h_count
-  -- Express the group-ring action `a` on `K`-invariant functions through its coset function.
   have h_mapDomain : cosetFn K a = a.coeff.mapDomain QuotientGroup.mk := by
     ext q
     simp [cosetFn, asAlgebraHom_eq_sum_support, Finsupp.mapDomain, Finsupp.sum,
@@ -116,7 +114,6 @@ lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Grou
   have hT' (ψ : M) (x : G) :
       ι (T ψ) x = ∑ᶠ q : G ⧸ K, cosetFn K a (q.out : G) • s (ι ψ (σ.symm (x * q.out))) := by
     have h_inv := ((hι_range' _).mp (mem_range_self ι ψ)).2.2
-    -- Right `K`-invariance of `ι ψ` and `σ`-invariance of `K` make the summand depend on `g K`.
     have h_right (g k : G) (hk : k ∈ K) :
         s (ι ψ (σ.symm (x * (g * k)))) = s (ι ψ (σ.symm (x * g))) := by
       have hσk : σ.symm k ∈ K := by
@@ -545,19 +542,11 @@ private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)]
     ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j).card = 1 := by
   classical
   obtain ⟨i, y, h_coset⟩ := (isSignedFrame_one_iff (𝔑 := 𝔑) g).mp hg
-  have h_mem (j : DefiniteClass n 𝔑) (z : GL n E) : z ∈ S j ↔ j = i ∧ z = y := by
-    rw [hS, ← h_coset]
+  have h_single : Finset.univ.sigma S = {⟨i, y⟩} := by
+    ext ⟨j, z⟩
+    simp [hS, ← h_coset]
     exact ⟨eq_and_eq_of_coset_eq hN, fun ⟨hj, hz⟩ ↦ by rw [hj, hz]⟩
-  have h_S (j : DefiniteClass n 𝔑) : S j = if j = i then {y} else ∅ := by
-    ext z
-    rw [h_mem]
-    split_ifs with hj
-    · simp only [Finset.mem_singleton, hj, true_and]
-    · simp only [Finset.notMem_empty, iff_false, not_and]
-      exact fun h _ ↦ hj h
-  simp only [h_S, apply_ite Finset.card, Finset.card_singleton, Finset.card_empty, one_mul,
-    apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte]
+  simp [← Nat.cast_sum, ← Finset.card_sigma, h_single]
 
 variable [Module.Finite ℂ W]
 
