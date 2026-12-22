@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Determinant.SharedColumns
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
@@ -265,30 +266,10 @@ lemma RealPlace.norm_det_eq_norm_det_mul_inclMatrix {n m : ℕ} {e : Fin m → F
     (h_off : ∀ b : Fin n, b ∉ Set.range e → ∃ x x' : Fin n → ℂ, N *ᵥ x' = x ∧ pᴴ *ᵥ x = 0 ∧
       ‖x b‖ = 1 ∧ x' b = 1 ∧ ∀ a : Fin n, a > b → x a = 0 ∧ x' a = 0) :
     ‖N.det‖ = ‖(pᴴ * (N * inclMatrix ℂ e)).det‖ := by
-  -- `N` and `M = 1 + (N e - e) pᴴ` differ by two triangular changes of basis.
-  let M : Matrix (Fin n) (Fin n) ℂ := 1 + (N * inclMatrix ℂ e - inclMatrix ℂ e) * pᴴ
-  have h_cols : N * inclMatrix ℂ e = M * inclMatrix ℂ e := by
-    simp only [M, Matrix.add_mul, Matrix.mul_assoc, hp, Matrix.one_mul, Matrix.mul_one,
-      add_sub_cancel]
-  have h_col (b : Fin n) : ∃ x x' : Fin n → ℂ, N *ᵥ x' = M *ᵥ x ∧
-      ‖x b‖ = 1 ∧ x' b = 1 ∧ ∀ a : Fin n, a > b → x a = 0 ∧ x' a = 0 := by
-    by_cases hb : b ∈ Set.range e
-    · obtain ⟨l, rfl⟩ := hb
-      refine ⟨Pi.single (e l) 1, Pi.single (e l) 1, ?_, by simp, by simp,
-        fun a ha ↦ by simp [ha.ne']⟩
-      simpa only [mulVec_single_one, mul_inclMatrix, col_submatrix, submatrix_id_id] using
-        congrArg (·.col l) h_cols
-    · obtain ⟨x, x', h_map, h_ker, h_lead⟩ := h_off b hb
-      exact ⟨x, x', by simp [M, add_mulVec, ← mulVec_mulVec, h_ker, h_map], h_lead⟩
-  choose x x' h_eq h_norm h_lead h_above using h_col
-  have h_mat : N * (of x')ᵀ = M * (of x)ᵀ := ext_col h_eq
-  have hx : ‖(of x).det‖ = 1 := by
-    simp [det_of_isLowerTriangular (of x) fun a b hab ↦ (h_above a b hab).1, h_norm]
-  have hx' : (of x').det = 1 := by
-    simp [det_of_isLowerTriangular (of x') fun a b hab ↦ (h_above a b hab).2, h_lead]
-  have h_dets : ‖N.det‖ = ‖M.det‖ := by
-    simpa [det_mul, det_transpose, hx, hx', -transpose_of] using congrArg (‖det ·‖) h_mat
-  rw [h_dets, det_one_add_mul_comm, Matrix.mul_sub, hp, add_sub_cancel]
+  rw [mul_inclMatrix] at hp ⊢
+  refine Matrix.norm_det_eq_norm_det_mul_submatrix hp fun b hb ↦ ?_
+  obtain ⟨x, x', hN, hx, hx_norm, hx', h_above⟩ := h_off b hb
+  exact ⟨x, x', hN, hx, by rw [hx_norm, hx', norm_one], by rw [hx']; exact one_ne_zero, h_above⟩
 
 end Frame
 
