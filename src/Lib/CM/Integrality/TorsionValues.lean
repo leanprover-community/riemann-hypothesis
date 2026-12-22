@@ -281,11 +281,13 @@ lemma naiveHeight_two_mul (w : ℂ) : C.naiveHeight (2 * w) = C.naiveHeight w ^ 
     exact (pow_left_monotoneOn.map_max (norm_nonneg _) (norm_nonneg _)).symm
   have h_double : v (2 * w) = doublingForms (ιₚ C.a₁) (v w) := by
     ext
-    · simp only [v, doublingForms, C.theta_two_mul w, map_sub, map_pow, ← pow_mul]
-    · simpa only [v, doublingForms, map_mul, map_add, map_pow, map_ofNat, ← pow_mul]
+    · simp only [v, doublingForms, WeierstrassCurve.orderTwoFormDoubling_fst,
+        C.theta_two_mul w, map_sub, map_pow, ← pow_mul]
+    · simpa only [v, doublingForms, WeierstrassCurve.orderTwoFormDoubling_snd,
+        map_mul, map_add, map_pow, map_ofNat, ← pow_mul]
         using congrArg ιₚ (C.sigma_two_mul_sq w)
   have h_sq : C.naiveHeight (2 * w) ^ 2 = (C.naiveHeight w ^ 4) ^ 2 := by
-    rw [← h_norm, h_double, norm_doublingForms C.norm_a₁_le_one (C.norm_disc_eq_one ιₚ), h_norm]
+    rw [← h_norm, h_double, norm_doublingForms (C.norm_disc_eq_one ιₚ), h_norm]
     ring
   exact (sq_eq_sq₀ (C.naiveHeight_pos _).le (pow_pos (C.naiveHeight_pos w) 4).le).1 h_sq
 
@@ -418,6 +420,11 @@ noncomputable def translateHeight (y w : ℂ) : ℝ :=
   ‖ιₚ (exp (-(C.hermitianForm y w + C.hermitianForm y y / 2)))‖ * C.naiveHeight (w + y)
 
 omit [PrimeSevenModEight d] in
+/-- The translated height `translateHeight y w` is nonnegative. -/
+lemma translateHeight_nonneg (y w : ℂ) : 0 ≤ C.translateHeight (p := p) y w :=
+  mul_nonneg (norm_nonneg _) (C.naiveHeight_pos _).le
+
+omit [PrimeSevenModEight d] in
 /-- The degree `m` twisted translate is the translate times `exp (-(H(y, w) + H(y, y) / 2)) ^ m`. -/
 lemma twistedTranslate_eq_exp_pow_mul (m : ℕ) (y : ℂ) (g : ℂ → ℂ) (w : ℂ) :
     C.twistedTranslate m y g w =
@@ -491,8 +498,7 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
   obtain ⟨K, hK⟩ := C.exists_translateHeight_le_mul_naiveHeight (p := p) hy
   let r : ℂ → ℝ := fun z : ℂ ↦ C.translateHeight y z / C.naiveHeight z
   have h_pos (z : ℂ) : 0 < C.naiveHeight z := C.naiveHeight_pos z
-  have hr_nonneg (z : ℂ) : 0 ≤ r z :=
-    div_nonneg (mul_nonneg (norm_nonneg _) (h_pos _).le) (h_pos z).le
+  have hr_nonneg (z : ℂ) : 0 ≤ r z := div_nonneg (C.translateHeight_nonneg y z) (h_pos z).le
   have h_bdd (z : ℂ) : r z ≤ K := (div_le_iff₀ (h_pos z)).2 (hK z)
   -- Doubling gives `r(z) ^ 4 = r(2 z + y) r(2 z)`.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z + y) * r (2 * z) := by
@@ -513,8 +519,7 @@ lemma IsHeightBounded.twistedTranslate {C : CMLattice d} {m : ℕ} {g : ℂ → 
     (hg : C.IsHeightBounded m g) {y : ℂ} (hy : C.IsTorsion y) :
     C.IsHeightBounded m (C.twistedTranslate m y g) := fun w ↦
   (C.norm_twistedTranslate_le_translateHeight_pow hg y w).trans
-    (pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (C.naiveHeight_pos _).le)
-      (C.translateHeight_le_naiveHeight hy w) m)
+    (pow_le_pow_left₀ (C.translateHeight_nonneg y w) (C.translateHeight_le_naiveHeight hy w) m)
 
 /-- If `g ≤ h' ^ m`, a torsion translate of `g` along an isogeny of degree `N` is `≤ h ^ (m N)`. -/
 theorem IsHeightBounded.twistedTranslate_comp_mul {C C' : CMLattice d} {a : ℂ} {N m : ℕ}
