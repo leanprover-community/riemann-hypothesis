@@ -140,6 +140,40 @@ lemma reducedOrder_eq_one {T : ℂ_[p]⟦X⟧} (hT : T ∈ C.integralSeriesRing)
   exact C.reducedOrder_eq_of_norm_coeff_eq_one hT (n := 1)
     (one_le_order_iff_constCoeff_eq_zero.2 hT₀) hT₁
 
+/-- The torsion value (the value at `0` of the twisted translate) of the square of the sigma
+function `σ`, in degree two (the degree of `σ ^ 2` as a section: `σ ^ 2 ∈ C.sections 2`), at the
+point `t` of order two is a unit at the place `ιₚ`. Indeed the torsion value of `σ` at `t` is a
+fourth root of unity. -/
+lemma norm_torsionValue_sigma_sq_t : ‖ιₚ (C.torsionValue 2 (C.σ ^ 2) C.t)‖ = 1 := by
+  have h_root : IsOfFinOrder (C.torsionValue 1 C.σ C.t) :=
+    isOfFinOrder_iff_pow_eq_one.2 ⟨4, by norm_num, C.twistedTranslate_t_sigma_zero_pow_four⟩
+  have hσ : ‖ιₚ (C.torsionValue 1 C.σ C.t)‖ = 1 :=
+    ((ιₚ : ℂ →+* ℂ_[p]).toMonoidHom.isOfFinOrder h_root).norm_eq_one
+  rw [C.torsionValue_pow 2 1, map_pow, norm_pow, hσ, one_pow]
+
+/-- The Taylor series of `σ ^ 2` is `x θ ^ 2`. Here `σ` is the sigma function of the lattice, `θ`
+is its normalised twisted translate by `t`, and `x` is the series of `C.translatedX`. -/
+lemma taylorVia_sigma_sq :
+    taylorVia ιₚ (C.σ ^ 2) = taylorVia ιₚ C.translatedX * taylorVia ιₚ C.θ ^ 2 := by
+  rw [taylorVia, C.taylorAtZero_congr (f := C.σ ^ 2) (g := fun z ↦ C.translatedX z * C.θ z ^ 2)
+      fun z hz ↦ C.sigma_sq_eq_translatedX_mul_theta_sq hz,
+    taylorAtZero_mul (by fun_prop) (by fun_prop), taylorAtZero_pow (by fun_prop), map_mul, map_pow]
+
+/-- Cancelling `θ ^ (2 ν)` from `σ(α z) ^ 2 = θ ^ (2 ν) R(x)` and `θ(α z) = θ ^ ν * v` gives the
+power-series identity `x(α z) * v ^ 2 = R(x)` for `x = taylorVia ιₚ C.translatedX`. -/
+private lemma rescale_translatedX_mul_sq_eq_aeval {α : ℂ} {ν : ℕ} {R : Polynomial ℂ}
+    {v : ℂ_[p]⟦X⟧}
+    (hR : rescale (ιₚ α) (taylorVia ιₚ (C.σ ^ 2)) =
+      taylorVia ιₚ C.θ ^ (2 * ν) * (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX))
+    (hθ : rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v) :
+    rescale (ιₚ α) (taylorVia ιₚ C.translatedX) * (v * v) =
+      (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
+  have hθ_unit : IsUnit (taylorVia ιₚ C.θ) :=
+    isUnit_iff_constantCoeff.2 (C.constantCoeff_taylorVia_theta.symm ▸ isUnit_one)
+  refine (hθ_unit.pow (2 * ν)).mul_left_cancel ?_
+  rw [← hR, taylorVia_sigma_sq, map_mul, map_pow, hθ]
+  ring
+
 variable [PrimeSevenModEight d]
 
 /-- The Taylor series `x = y ^ 2 + ⋯` of `C.translatedX` has the reduced order (the order in `y`
@@ -194,18 +228,6 @@ lemma insepDegree_pow (n : ℕ) : C.insepDegree (α ^ n) = C.insepDegree α ^ n 
   | succ n ih => rw [pow_succ, C.insepDegree_mul (pow_mem hα n) hα, ih, pow_succ]
 
 end QuadIntRescale
-
-omit [PrimeSevenModEight d] in
-/-- The torsion value (the value at `0` of the twisted translate) of the square of the sigma
-function `σ`, in degree two (the degree of `σ ^ 2` as a section: `σ ^ 2 ∈ C.sections 2`), at the
-point `t` of order two is a unit at the place `ιₚ`. Indeed the torsion value of `σ` at `t` is a
-fourth root of unity. -/
-lemma norm_torsionValue_sigma_sq_t : ‖ιₚ (C.torsionValue 2 (C.σ ^ 2) C.t)‖ = 1 := by
-  have h_root : IsOfFinOrder (C.torsionValue 1 C.σ C.t) :=
-    isOfFinOrder_iff_pow_eq_one.2 ⟨4, by norm_num, C.twistedTranslate_t_sigma_zero_pow_four⟩
-  have hσ : ‖ιₚ (C.torsionValue 1 C.σ C.t)‖ = 1 :=
-    ((ιₚ : ℂ →+* ℂ_[p]).toMonoidHom.isOfFinOrder h_root).norm_eq_one
-  rw [C.torsionValue_pow 2 1, map_pow, norm_pow, hσ, one_pow]
 
 /-- Let `C` be a CM lattice for `quadInt d` with sigma function `σ` and torsion point `t`, let
 `α ≠ 0` act on the lattice with degree `ν`, and let the polynomial `R` be an integral even expansion
@@ -266,15 +288,6 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
   exact ⟨R, hR.norm_coeff_le_one, C.exists_norm_coeff_eq_one h_isog hα₀ hR,
     by rw [← hR.taylorVia_eq, taylorVia_comp_mul_rescale (p := p) (C.σ ^ 2) α]⟩
 
-omit [PrimeSevenModEight d] in
-/-- The Taylor series of `σ ^ 2` is `x θ ^ 2`. Here `σ` is the sigma function of the lattice, `θ`
-is its normalised twisted translate by `t`, and `x` is the series of `C.translatedX`. -/
-lemma taylorVia_sigma_sq :
-    taylorVia ιₚ (C.σ ^ 2) = taylorVia ιₚ C.translatedX * taylorVia ιₚ C.θ ^ 2 := by
-  rw [taylorVia, C.taylorAtZero_congr (f := C.σ ^ 2) (g := fun z ↦ C.translatedX z * C.θ z ^ 2)
-      fun z hz ↦ C.sigma_sq_eq_translatedX_mul_theta_sq hz,
-    taylorAtZero_mul (by fun_prop) (by fun_prop), taylorAtZero_pow (by fun_prop), map_mul, map_pow]
-
 /-- Let `α` in the ring of integers `quadInt d` have the norm `ν`. As Taylor series over `ℂ_[p]`,
 `θ(α z) = θ ^ ν v` for a series `v ∈ C.integralSeriesRing = 𝒪[[y]]` with the constant coefficient
 `1`. Here `θ` is the normalised twisted translate of `σ` by `t`. -/
@@ -303,22 +316,6 @@ lemma reducedOrder_aeval_translatedX_le {R : Polynomial ℂ} (hR : ∀ j : ℕ, 
     C.reducedOrder_subst C.taylorVia_translatedX_mem_integralSeriesRing hx₀,
     C.reducedOrder_translatedX, mul_comm]
   gcongr
-
-omit [PrimeSevenModEight d] in
-/-- Cancelling `θ ^ (2 ν)` from `σ(α z) ^ 2 = θ ^ (2 ν) R(x)` and `θ(α z) = θ ^ ν * v` gives the
-power-series identity `x(α z) * v ^ 2 = R(x)` for `x = taylorVia ιₚ C.translatedX`. -/
-private lemma rescale_translatedX_mul_sq_eq_aeval {α : ℂ} {ν : ℕ} {R : Polynomial ℂ}
-    {v : ℂ_[p]⟦X⟧}
-    (hR : rescale (ιₚ α) (taylorVia ιₚ (C.σ ^ 2)) =
-      taylorVia ιₚ C.θ ^ (2 * ν) * (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX))
-    (hθ : rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v) :
-    rescale (ιₚ α) (taylorVia ιₚ C.translatedX) * (v * v) =
-      (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
-  have hθ_unit : IsUnit (taylorVia ιₚ C.θ) :=
-    isUnit_iff_constantCoeff.2 (C.constantCoeff_taylorVia_theta.symm ▸ isUnit_one)
-  refine (hθ_unit.pow (2 * ν)).mul_left_cancel ?_
-  rw [← hR, taylorVia_sigma_sq, map_mul, map_pow, hθ]
-  ring
 
 /-- **Inseparable degree.** Let `d` be a prime ≡ 7 mod 8 and fix a `p`-adic place of ℂ. Let
 `C : CMLattice d` be a CM lattice: a lattice stable under the integers of ℚ(√-d), with a point `t`
