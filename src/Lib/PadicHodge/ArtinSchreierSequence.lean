@@ -3,6 +3,7 @@ module
 public import Mathlib.RepresentationTheory.Coinduced
 import TauCeti.FieldTheory.Galois.IsometricAction
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.WittVector.Ideal.Topology
 public import Lib.PadicHodge.Kisin.KummerChartExistence
 public import Lib.General.Algebra.FittingIdealsAndLengths
 
@@ -70,7 +71,7 @@ noncomputable def wittOfMaxIdeal : Ideal Ainf := ker toWittResidue.toRingHom
 
 /-- An element of `A_inf` lies in `W(𝔪^♭)` exactly when none of its Witt coordinates is a unit. -/
 lemma mem_wittOfMaxIdeal {a : Ainf} : a ∈ wittOfMaxIdeal ↔ ∀ n : ℕ, ¬IsUnit (a.coeff n) := by
-  simp [wittOfMaxIdeal, toWittResidue, WittVector.ext_iff]
+  simp [wittOfMaxIdeal, toWittResidue, WittVector.mem_ideal_iff]
 
 /-- The Teichmüller lift `[x]` of a non-unit `x` of `O^♭` lies in `W(𝔪^♭)`: its zeroth coordinate is
 `x` and the others are `0`. -/
@@ -147,61 +148,28 @@ private lemma continuous_smul_cFlat (y : CFlat) :
     (cont_int c).div (cont_int e) fun g ↦ by simp [smul_eq_zero_iff_eq]
   simpa [smul_div₀', Pi.div_def] using h_div
 
-/-- An element of `C^♭` with valuation strictly less than `1` is the image of an element of the
-maximal ideal of `O^♭`. -/
-private lemma exists_maximalIdeal_smul_one_of_valuation_lt_one {y : CFlat}
-    (hy : (ValuationRing.valuation OFlat CFlat).restrict y < 1) :
-    ∃ c : maximalIdeal OFlat, c.val • (1 : CFlat) = y := by
-  -- An element of valuation less than `1` is the image of some `c` in `O^♭`, and `1` is no
-  -- multiple of it in `O^♭`; so `c` is not a unit.
-  obtain ⟨⟨c, hc⟩, h_lt⟩ := (ValuationRing.valuation OFlat CFlat).restrict_lt_one_iff.mp hy
-  refine ⟨⟨c, fun hu ↦ ?_⟩, hc⟩
-  have h_inv : hu.unit⁻¹ • c • (1 : CFlat) = 1 := inv_smul_smul hu.unit 1
-  rw [hc] at h_inv
-  exact h_lt ⟨hu.unit.inv, h_inv⟩
-
-/-- For the valuation topology on `C^♭`, each Witt coefficient of `(g • a - a) * d` depends
-continuously on `g : Gp p`. -/
-private lemma WittCFlat.continuous_coeff_smul_sub_mul (a d : WittCFlat) (i : ℕ) :
-    Continuous fun g : Gp p ↦ ((g • a - a) * d).coeff i := by
-  -- Unfold `WittCFlat` to the Witt vectors of `CFlat`.
-  unfold WittCFlat at *
-  -- `Z` is `(g • a - a) * d` as a Witt vector of continuous functions of `g`.
-  let Z : WittVector p C(Gp p, CFlat) :=
-    (WittVector.mk p
-        (fun j ↦ (⟨fun g ↦ g • a.coeff j, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
-  have eval_Z (g : Gp p) :
-      Z.map (ContinuousMap.evalAlgHom ℤ _ g).toRingHom = (g • a - a) * d := by aesop
-  have h_coeff (g : Gp p) : ((g • a - a) * d).coeff i = Z.coeff i g :=
-    congrArg (·.coeff i) (eval_Z g).symm
-  simpa only [funext h_coeff] using (Z.coeff i).continuous
-
 /-- Continuity of the Galois action on `W(C^♭)`: for `a`, `d` in `W(C^♭)` and `m ≥ 0`, for all `g`
 near `1` in `Gp p` the element `(g • a - a) * d` lies in `W(𝔪^♭) + p ^ m W(C^♭)`. -/
 lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
     ∀ᶠ g : Gp p in nhds 1, ∃ b ∈ wittOfMaxIdeal, (p : WittCFlat) ^ m ∣ (g • a - a) * d - b := by
-  -- The coefficients of `(g • a - a) * d` are continuous in `g` (`continuous_coeff_smul_sub_mul`)
-  -- and vanish at `g = 1`; the first `m` of them lie in the maximal ideal for `g` near `1`, and
-  -- `b` is built from these.
-  -- Unfold `WittCFlat` to the Witt vectors of `CFlat`, which the rest of the proof uses.
   unfold WittCFlat at *
-  -- The maximal ideal is the open unit ball, a neighbourhood of `0`.
-  have near_one (i : ℕ) : ∀ᶠ g : Gp p in nhds 1, ∃ c : maximalIdeal OFlat,
-      c.val • (1 : CFlat) = ((g • a - a) * d).coeff i := by
-    have h_zero : ((1 • a - a) * d).coeff i = 0 := by simp
-    simpa [h_zero] using ((continuous_coeff_smul_sub_mul a d i).tendsto 1).eventually
-      (p := fun y ↦ ∃ c : maximalIdeal OFlat, c.val • 1 = y - ((1 • a - a) * d).coeff i)
-      (mem_nhds.mpr ⟨1, fun _ hy ↦ exists_maximalIdeal_smul_one_of_valuation_lt_one hy⟩)
-  filter_upwards [(Finset.range m).eventually_all.mpr fun i _ ↦ near_one i] with g hg
-  choose! c hc using hg
-  refine ⟨WittVector.mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
-  -- Compare the first `m` coefficients: the `i`-th one of `(g • a - a) * d` equals `(c i).val • 1`.
-  rw [Witt.pow_dvd_sub_iff_coeff_eq]
-  intro i hi
-  have h_eq : ((g • a - a) * d).coeff i = (c i).val • (1 : CFlat) :=
-    (hc i (Finset.mem_range.mpr hi)).symm
-  -- Both sides are now the image of `c i` in `C^♭`.
-  simpa [algebraMap_toAlgebra, Algebra.cast, Algebra.smul_def] using h_eq
+  let O := (ValuationRing.valuation OFlat CFlat).integer
+  have hnear : {x : CFlat | ∃ c ∈ maximalIdeal O, (c : CFlat) = x} ∈ nhds (0 : CFlat) :=
+    Valued.mem_nhds_zero.mpr ⟨1, fun y hy ↦
+      have hy' := v.restrict_lt_iff.mp (by rwa [map_one v.restrict])
+      ⟨⟨y, hy'.le⟩, Valuation.Integer.not_isUnit_iff_valuation_lt_one.mpr hy', rfl⟩⟩
+  filter_upwards [TauCeti.WittVector.eventually_map_sub_mul_mem_idealModPow
+    continuous_smul_cFlat hnear a d m] with g hg
+  obtain ⟨w, hw, y, hy, he⟩ := TauCeti.WittVector.mem_idealModPow.mp hg
+  let e := WittVector.mapEquiv (p := p) (ValuationRing.equivInteger OFlat CFlat)
+  refine ⟨e.symm w, by simpa [e, mem_ideal_iff, mem_wittOfMaxIdeal] using hw, ?_⟩
+  have hmap (b : Ainf) : WittVector.map O.subtype (e b) = algebraMap Ainf (WittVector p CFlat) b :=
+    ext fun i ↦ by simp [e, O, RingHom.algebraMap_toAlgebra]
+  change (p : WittVector p CFlat) ^ m ∣
+    (WittVector.map (MulSemiringAction.toRingHom (Gp p) CFlat g) a - a) * d -
+      algebraMap Ainf (WittVector p CFlat) (e.symm w)
+  rw [← he, ← hmap, e.apply_symm_apply, add_sub_cancel_left]
+  exact Ideal.mem_span_singleton.mp hy
 
 end
 
@@ -386,7 +354,7 @@ lemma exists_const_of_frobenius_sub {m : ℕ} (x : WittCFlat) {a : Ainf} (ha : a
   -- The reduction of `e` is fixed by Frobenius, so it is a constant `c`, and `e - c ∈ W(𝔪)`.
   have h_frob_residue : WittVector.frobenius (Period.toWittResidue e) = Period.toWittResidue e := by
     simpa [wittOfMaxIdeal, Period.toWittResidue, frobEnd_eq_frobenius, sub_eq_zero,
-      WittVector.ext_iff] using ha
+      -WittVector.ker_map, WittVector.ext_iff] using ha
   obtain ⟨c, hc⟩ := exists_algebraMap_eq_of_frobenius_eq _ h_frob_residue
   -- What is left of `x` is fixed by `φ`, so it is a constant too.
   obtain ⟨c', hc'⟩ : ∃ c' : ℤ_[p], algebraMap ℤ_[p] WittCFlat c' = x - (p ^ m * y + ↑(e - c)) := by
