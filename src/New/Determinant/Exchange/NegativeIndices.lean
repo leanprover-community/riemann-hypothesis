@@ -348,11 +348,23 @@ end Rotation
 
 open NumberField (InfinitePlace)
 
-variable {E : Type} [Field E] [CMType E] [H : WeilData E] {a b m n : Type} [Fintype a]
-  [DecidableEq a] [Fintype b] [Fintype m] [DecidableEq m] [Fintype n]
-  [DecidableEq n]
+variable {E : Type} [Field E] [CMType E] {a b m n : Type} [Fintype a]
+  [DecidableEq a] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
-omit H [Fintype b] in
+/-- The adelic stabiliser of a frame `x'` in `G E s` is closed. -/
+private lemma isClosed_stabilizer_frame {s : n → ℤˣ} (x' : Matrix n b (𝔸 E)) :
+    IsClosed (stabilizer (G E s) x' : Set (G E s)) :=
+  isClosed_singleton.preimage (f := fun h : G E s ↦ G.adeleMatrix h * x') (by fun_prop)
+
+/-- The intersection of the stabiliser of `x'` with any conjugate of the maximal compact subgroup
+`maxCompact E s` is compact in the stabiliser. -/
+private lemma isCompact_conj_maxCompact_subgroupOf_stabilizer {s : n → ℤˣ}
+    (x' : Matrix n b (𝔸 E)) (w : G E s) :
+    IsCompact (((ConjAct.toConjAct w • maxCompact E s).subgroupOf (stabilizer (G E s) x')) :
+      Set (stabilizer (G E s) x')) := by
+  have : IsClosed (stabilizer (G E s) x' : Set (G E s)) := isClosed_stabilizer_frame x'
+  exact (isCompact_maxCompact.smul _).preimage_val
+
 /-- If `c` fixes `u * x'_τ` at the real place `τ`, then conjugating `(mulSingle τ c, 1)` by
 `(mulSingle τ u⁻¹, 1)` lies in the adelic stabiliser of `x'` in `G E s`. -/
 private lemma conj_mulSingle_mem_stabilizer {s : n → ℤˣ} {x' : Matrix n b (𝔸 E)}
@@ -371,6 +383,8 @@ private lemma conj_mulSingle_mem_stabilizer {s : n → ℤˣ} {x' : Matrix n b (
         ((mulSingle τ u⁻¹, 1) : G E s)⁻¹)).map Prod.snd = 1 := by
       ext; simp [mul_assoc]
     exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
+
+variable [H : WeilData E]
 
 /-- Let `C` be the elements of the stabiliser of an adelic frame `x'` that lie in the conjugate of
 `maxCompact E s` by `u⁻¹` at the real place `τ`, with an invariant probability measure `κ`. Suppose
@@ -395,10 +409,8 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
   let S : Subgroup (G E s) := stabilizer (G E s) x'
   let w : G E s := (mulSingle τ u⁻¹, 1)
   let C : Subgroup S := (ConjAct.toConjAct w • maxCompact E s).subgroupOf S
-  have hS : IsClosed (S : Set (G E s)) :=
-    isClosed_singleton.preimage (f := fun h : G E s ↦ G.adeleMatrix h * x') (by fun_prop)
-  have hC : IsCompact (C : Set S) := (isCompact_maxCompact.smul _).preimage_val
-  have : CompactSpace C := isCompact_iff_compactSpace.1 hC
+  have : CompactSpace C :=
+    isCompact_iff_compactSpace.1 (isCompact_conj_maxCompact_subgroupOf_stabilizer x' w)
   let A (c : C) : 𝒮 (Z.hom Y) →L[ℂ] ℂ := θ (Z.hom Y) ∘L pairWeil Z Y ν δ (1, k * (c * w))
   have hA (f : 𝒮 (Z.hom Y)) : Continuous fun c : C ↦ A c f := by
     simp only [A, ContinuousLinearMap.comp_apply]
@@ -423,7 +435,7 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
         (polyVector _ P)
   simpa [h_apply, A] using h_zero
 
-variable [DecidableEq b]
+variable [Fintype b] [DecidableEq b]
 
 /-- Let the splitting `D` write `X` as the sum of two dual isotropic subspaces of rank `#b` and of
 `Z`, orthogonal to both. The slice at `x'` (`D.homSlice`) is the map from data on `Hom(X, Y)` to
@@ -459,8 +471,7 @@ private lemma integral_thetaTerm_ratStabilizer_eq_zero {r : m → ℤˣ} {ν : A
   -- invariant functional on Fock space at a place `τ`, which is zero; so the integral vanishes.
   let x' : Matrix n b (𝔸 E) := Y.x⁻¹.val * x.map toAdele
   let S : Subgroup (G E s) := stabilizer (G E s) x'
-  have hS : IsClosed (S : Set (G E s)) :=
-    isClosed_singleton.preimage (f := fun h : G E s ↦ G.adeleMatrix h * x') (by fun_prop)
+  have hS : IsClosed (S : Set (G E s)) := isClosed_stabilizer_frame x'
   have hΓS : Y.ratStabilizer x ≤ S := by
     rintro _ ⟨γ, hγ : (γ : Matrix n n E) * x = x, rfl⟩
     exact (Y.ratMap_mul_toAdele Y γ x).trans (by simp [x', hγ])
@@ -475,7 +486,7 @@ private lemma integral_thetaTerm_ratStabilizer_eq_zero {r : m → ℤˣ} {ν : A
   -- `C` is the intersection of `S` with a conjugate of the maximal compact subgroup
   let w : G E s := (mulSingle τ u⁻¹, 1)
   let C : Subgroup S := (ConjAct.toConjAct w • maxCompact E s).subgroupOf S
-  have hC : IsCompact (C : Set S) := (isCompact_maxCompact.smul _).preimage_val
+  have hC : IsCompact (C : Set S) := isCompact_conj_maxCompact_subgroupOf_stabilizer x' w
   have : CompactSpace C := isCompact_iff_compactSpace.1 hC
   have : IsClosed (C : Set S) := hC.isClosed
   let κ : Measure C := (haar (Set.univ : Set C))⁻¹ • haar
