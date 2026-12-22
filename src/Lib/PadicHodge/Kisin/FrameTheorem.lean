@@ -7,6 +7,8 @@ public import Lib.PadicHodge.Kisin.Modules
 import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Kisin.PeriodMatrixFrame
 import Lib.PadicHodge.RadiusLemma
+import TauCeti.LinearAlgebra.TensorProduct.Extend
+import TauCeti.RepresentationTheory.PeriodRing.InvariantColumns
 
 /-!
 # The frame theorem for Kisin modules and stability under normalising Galois elements
@@ -112,15 +114,10 @@ variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
 form `μ` to the vectors `1 ⊗ t`. -/
 lemma exists_functional_extend (f : Rep.of (overZp L.ρ) →ₗ[ℤ_[p]] BdR) :
     ∃ μ : L.Functional, ∀ t : Rep.of (overZp L.ρ), μ (DiagTensor.mk 1 t) = f t := by
-  -- Over the field `BdR`, some linear map `Ψ` on `BdR ⊗ WittCFlat` with values in
-  -- `L.Carrier →ₗ BdR` sends the non-zero vector `1` to `f`. Its restriction to `WittCFlat` is
-  -- `Ainf`-linear and defines `μ`.
   have h_nontrivial : Nontrivial (BdR ⊗[Ainf] WittCFlat) :=
     nontrivial_of_algebraMap_injective_of_isDomain Ainf BdR WittCFlat
       (algebraMap_injective Ainf BdR) (algebraMap_injective Ainf WittCFlat)
-  obtain ⟨Ψ, -, hΨ⟩ :=
-    exists_extend_of_notMem (K := BdR) (p := ⊥) (v := (1 : BdR ⊗[Ainf] WittCFlat)) 0 one_ne_zero f
-  exact ⟨AlgebraTensorModule.lift ((liftBaseChangeEquiv BdR).symm Ψ), DFunLike.congr_fun hΨ⟩
+  exact TensorProduct.exists_linearMap_one_tmul_eq (K := BdR) f
 
 /-- Let `μ` and `μ'` be forms, `g ∈ Γ`, and let `A` be an invertible matrix over `BdR` with
 `ρ(g) * g(A) = A`, where `ρ(g)` is the matrix of `g` in the basis `finBasis ℤ_[p] L.Carrier`. Then
@@ -134,27 +131,11 @@ lemma equivariant_iff_basisValues {μ : L.Functional} {g : GroupOverGp.G}
       A.map (fun x : BdR ↦ toGp g • x) = A) :
     (∀ t : L.Carrier, μ' (DiagTensor.mk 1 (L.ρ g t)) = toGp g • μ (DiagTensor.mk 1 t)) ↔
       basisValues μ' ᵥ* A = toGp g • basisValues μ ᵥ* A := by
-  set P := (repMatrix L.ρ (finBasis ℤ_[p] L.Carrier) g).map (algebraMap ℤ_[p] BdR)
-  set gA := A.map (fun x : BdR ↦ toGp g • x)
-  -- Both sides of the matrix equation are products with the invertible matrix `gA = g • A`:
-  -- the left one by `h_cocycle : P * gA = A`, the right one since `g` acts by a ring map.
-  have h_left : basisValues μ' ᵥ* A = basisValues μ' ᵥ* P ᵥ* gA := by rw [vecMul_vecMul, h_cocycle]
-  have h_right : toGp g • basisValues μ ᵥ* A = (toGp g • basisValues μ) ᵥ* gA :=
-    funext ((toRingHom (Gp p) BdR (toGp g)).map_vecMul A (basisValues μ))
-  have h_unit : IsUnit gA := hA.map (toRingHom (Gp p) BdR (toGp g)).mapMatrix
-  have h_entry (l : Fin (finrank ℤ_[p] L.Carrier)) :
-      (basisValues μ' ᵥ* P) l = μ' (.mk 1 (L.ρ g (finBasis ℤ_[p] L.Carrier l))) := by
-    simp [P, repMatrix, toMatrixAlgEquiv_apply, ← smul_def', ← commutes, ← map_smul_of_tower,
-      ← map_sum, -LinearMap.map_smulₛₗ, -map_smul, vecMul, dotProduct, basisValues]
-  rw [h_left, h_right, (vecMul_injective_of_isUnit h_unit).eq_iff]
-  simp only [funext_iff, h_entry]
-  refine ⟨fun h l ↦ h (finBasis ℤ_[p] L.Carrier l), fun h t ↦ ?_⟩
-  -- The forms `conjForm μ' g` and `μ` agree on a basis, so they agree on `L.fracSpan`.
-  have h_row : basisValues (conjForm μ' g) = basisValues μ := funext fun l ↦ by
-    simp [h, basisValues]
-  simpa [inv_smul_eq_iff] using
-    apply_eq_of_mem_fracSpan (conjForm μ' g) μ h_row
-      (mem_saturateBy_of_mem (mk_one_mem_ainfLattice t))
+  let : MulSemiringAction GroupOverGp.G BdR := .compHom BdR (toGp (Γ := GroupOverGp.G))
+  let : SMulCommClass GroupOverGp.G ℤ_[p] BdR := ⟨fun h r x ↦ smul_comm (toGp h) r x⟩
+  exact Representation.forall_apply_eq_smul_iff_vecMul_eq (overZp L.ρ) (finBasis ℤ_[p] L.Carrier)
+    g hA h_cocycle (μ.restrictScalars ℤ_[p] ∘ₗ TensorProduct.mk ℤ_[p] WittCFlat L.Carrier 1)
+    (μ'.restrictScalars ℤ_[p] ∘ₗ TensorProduct.mk ℤ_[p] WittCFlat L.Carrier 1)
 
 /-- The module `L.kisinAinf` lies in `L.fracSpan`: a power of `τ` is a non-zero divisor of
 `Ainf`. -/
