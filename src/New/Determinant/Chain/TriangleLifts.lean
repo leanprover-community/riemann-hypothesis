@@ -572,10 +572,11 @@ lemma exists_flipPoly_map_conj_eq (s : N → ℤˣ) (t : N' → ℤˣ)
 variable {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i n : ℕ)
 
 /-- The character of the left pairs that add the block `i + 1`, on a space with index type `M`: the
-inverse of the character `gridChar ϑ (!z) (0 + i)` of the first lift `triangleLift z ϑ i 0` of row
-`i`, times `upsilonU1` (the splitting character on the norm-one ideles) to the rank of the space. -/
+opposite character (`New.oppositeChar`) of `gridChar ϑ (!z) (0 + i)` (the character of the first
+lift `triangleLift z ϑ i 0` of row `i`), that is, its inverse times `upsilonU1` to the rank of the
+space. -/
 abbrev leftPairChar (M : Type) [Fintype M] : AutChar D.E :=
-  (D.gridChar ϑ (!z) (0 + i) M)⁻¹ * upsilonU1 ^ card M
+  oppositeChar (D.gridChar ϑ (!z) (0 + i)) M
 
 /-- Polynomial data at infinity for an edge from a node in column `n` to a node in column `n'`. -/
 abbrev EdgePoly (n' : ℕ) : Type :=
