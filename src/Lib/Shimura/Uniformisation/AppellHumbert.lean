@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.HolomorphicIntegrals
@@ -61,33 +62,16 @@ lemma New.exists_analyticAt_double_eq {V : Type*} [NormedAddCommGroup V] [Normed
     {f : V → ℂ} (hf : AnalyticAt ℂ f 0) :
     ∃ (g : V → ℂ) (q : V →L[ℂ] V →L[ℂ] ℂ),
       AnalyticAt ℂ g 0 ∧ ∀ᶠ z : V in nhds 0, g (z + z) = 4 * g z + f z + q z z := by
-  obtain ⟨P, hP⟩ := hf
-  -- In degree `n` the equation reads `(2 ^ n - 4) G n = P n`; for `n = 2`, `G 2 = 0` and `q`
-  -- cancels `P 2`.
-  let G : FormalMultilinearSeries ℂ V ℂ := fun n ↦ (2 ^ n - 4 : ℝ)⁻¹ • P n
-  have h_ball : ∀ᶠ z : V in nhds 0, z ∈ Metric.eball 0 G.radius :=
-    Metric.eball_mem_nhds _ <| hP.radius_pos.trans_le <| G.radius_le_of_le fun n ↦ by
-      simpa [G, norm_smul] using
-        mul_le_of_le_one_left (norm_nonneg _) (2 ^ n - 4 : ℤ).natAbs.cast_inv_le_one
-  refine ⟨G.sum, -continuousMultilinearCurryFin1 ℂ V _ (P 2).curryRight,
-    G.analyticOnNhd _ h_ball.self_of_nhds, ?_⟩
-  filter_upwards [h_ball,
-    ((by fun_prop : Continuous fun z : V ↦ z + z).tendsto' 0 0 (add_zero 0)).eventually h_ball,
-    hP.eventually_hasSum] with z hz hz₂ hfz
-  -- Summing over `n`, all terms except `n = 2` cancel against the inverse in `G n`.
-  rw [eq_add_of_sub_eq <| ((G.hasSum hz₂).sub (((G.hasSum hz).mul_left 4).add hfz)).unique
-    (hasSum_single 2 fun n hn ↦ by
-      have h_ne : (2 : ℂ) ^ n ≠ 4 := mod_cast (Nat.pow_right_injective le_rfl).ne hn
-      simp [← two_smul ℂ, (P _).map_smul_univ, G, fieldEq])]
-  -- `G 2 = 0`, and `q` is `-P 2` on the constant vector `z`.
-  have hG2 : G 2 = 0 := by
-    simp only [G]
-    norm_num
+  obtain ⟨g, hg, h⟩ := hf.exists_comp_smul_eq_smul_add_sub (a := 2) (b := 4) (k := 2)
+    (by norm_num) (by norm_num)
+  let q := -(Nat.factorial 2 : ℂ)⁻¹ • iteratedFDeriv ℂ 2 f 0
+  refine ⟨g, continuousMultilinearCurryFin1 ℂ V _ q.curryRight, hg, ?_⟩
+  filter_upwards [h] with z hz
   have hsnoc : Fin.snoc (Fin.snoc (0 : Fin 0 → V) z) z = fun _ : Fin 2 ↦ z := by
     simp [funext_iff, Fin.forall_fin_two]
-  simp only [hG2, zero_apply, zero_add, add_zero, mul_zero, zero_sub, add_comm,
-    ContinuousMultilinearMap.curryRight_apply, continuousMultilinearCurryFin1_apply, hsnoc,
-    neg_apply]
+  simpa only [two_smul, smul_eq_mul, continuousMultilinearCurryFin1_apply,
+    ContinuousMultilinearMap.curryRight_apply, hsnoc, q, smul_apply,
+    neg_mul, sub_eq_add_neg] using hz
 
 /-- For `r > 0` and `‖z‖ ≥ r`, halving `z` lowers `⌊‖z‖ / r⌋₊`. -/
 lemma New.floor_norm_half_div_lt {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
