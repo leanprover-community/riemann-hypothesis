@@ -384,6 +384,14 @@ lemma rankPart_greenCuspidal_pow (hP : Irreducible P) (hP_coeff : P.coeff 0 ≠ 
   exact TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow T
     hP.natDegree_pos.ne' hx_pow (NeZero.ne a)
 
+/-- For irreducible `P` with a root in `K`, the Hall equivalence identifies `New.greenTau T P`
+with Tau Ceti's `greenTau T P`. -/
+private lemma hallEquiv_greenTau (hP : Irreducible P) {x : K} (hx : P.aeval x = 0) :
+    hallEquiv (greenTau T P) = TauCeti.HallAlgebra.greenTau T P := by
+  rw [greenTau, hallEquiv_smul, hallEquiv_rankPart_greenCuspidal,
+    TauCeti.HallAlgebra.greenTau_eq T hP (aeval_chosenRoot hx)]
+  rfl
+
 variable [IsFaithfulMulChar K T]
 
 /-- For irreducible `P` with `P.coeff 0 ≠ 0`, any root `x` of `P` may replace the chosen one in the
@@ -409,104 +417,6 @@ lemma greenTau_eq (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) {x : K} (hx : P.ae
   simp_rw [greenTau, ← hi, rankPart_greenCuspidal_pow hP h0 hx, greenCuspidal, h_brauer]
 
 open scoped Classical in
-/-- Orthogonality of the multiplicative characters of a finite field `L`: the mean over `Lˣ` of
-`conj χ · ξ` is `1` if `χ = ξ` and `0` otherwise. -/
-private lemma finMean_conj_mul_eq_ite {L : Type*} [Field L] [Finite L] (χ ξ : MulChar L ℂ) :
-    finMean (fun z : Lˣ ↦ conj (χ z) * ξ z) = if χ = ξ then 1 else 0 := by
-  -- the sum over `Lˣ` of the character `χ⁻¹ ξ` is `|Lˣ|` if it is trivial and `0` otherwise
-  let h_fintype : Fintype Lˣ := Fintype.ofFinite Lˣ
-  have h_sum : ∑ z : Lˣ, ((χ⁻¹ * ξ).comp (Units.coeHom L)) z =
-      ((if (χ⁻¹ * ξ).comp (Units.coeHom L) = 1 then Fintype.card Lˣ else 0 : ℕ) : ℂ) :=
-    sum_hom_units ((χ⁻¹ * ξ).comp (Units.coeHom L))
-  simpa [finMean_eq, field, ← χ.star_apply', ← inv_mul_eq_one (a := χ), Units.val_inj,
-    MulChar.ext_iff, MonoidHom.ext_iff] using h_sum
-
-open scoped Classical in
-/-- Let `x` be a root of a monic irreducible `P` and let `S` be monic irreducible. Then `x` is a
-root of `S`, and then a simple one, exactly when `P = S`: its multiplicity among the roots of `S`
-in `K` is `1` if `P = S` and `0` otherwise. -/
-private lemma count_aroots_eq_ite {S : k[X]} (hP : Irreducible P) (hm : P.Monic) {x : K}
-    (hx : P.aeval x = 0) (hS : Irreducible S) (hSm : S.Monic) :
-    (count x (S.aroots K) : ℂ) = if P = S then 1 else 0 := by
-  have h_nodup : (S.aroots K).Nodup := nodup_roots (PerfectField.separable_of_irreducible hS).map
-  have h_mem_iff : x ∈ S.aroots K ↔ P = S := by
-    rw [mem_aroots, eq_of_irreducible_of_monic hP hx hm]
-    simp [hS.ne_zero, eq_comm, eq_iff_aeval_eq_zero, hS, hSm]
-  rw [count_eq_of_nodup h_nodup]
-  simp [h_mem_iff]
-
-open scoped Classical in
-/-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
-(`IsFaithfulMulChar`), let `L` be a finite field extension of `k` embedded in `K`, and let `P` and
-`S` be monic irreducible polynomials over `k` with `S.coeff 0 ≠ 0` and `S.natDegree = finrank k L`.
-Let `χ` and `ξ` be multiplicative characters of `L` whose names `charName T χ` and `charName T ξ`
-map into `K` as roots of `P` and `S`, and suppose that for every multiplicative character `η` of
-`L`, the mean over `z : Lˣ` of `conj (χ z) * η z` is `1` if
-`algebraMap L K (charName T χ).val = algebraMap L K (charName T η).val` and `0` otherwise. Writing
-`θ = thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val)`, the rank-`finrank k L` inner
-product of `(-1 : ℂ) ^ finrank k L • rankPart (finrank k L) (greenCuspidal k θ)` with
-`greenTau T S` is `1` if `P = S` and `0` otherwise. -/
-private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L] [Algebra k L]
-    [Algebra L K] [IsScalarTower k L K] {S : k[X]} (hP : Irreducible P) (hm : P.Monic)
-    (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0) (hSm : S.Monic)
-    (hS_deg : S.natDegree = finrank k L) {χ ξ : MulChar L ℂ}
-    (hχ : P.aeval (algebraMap L K (charName T χ).val) = 0)
-    (hξ : S.aeval (algebraMap L K (charName T ξ).val) = 0)
-    (h_orth : ∀ η : MulChar L ℂ, finMean (fun z : Lˣ ↦ conj (χ z) * η z) =
-      if algebraMap L K (charName T χ).val = algebraMap L K (charName T η).val then 1 else 0) :
-    rankInner (finrank k L)
-        ((-1 : ℂ) ^ finrank k L • rankPart (finrank k L)
-          (greenCuspidal k (thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val))))
-        (greenTau T S) =
-      if P = S then 1 else 0 := by
-  let j (η : MulChar L ℂ) : K := algebraMap L K (charName T η).val
-  let θ (η : MulChar L ℂ) : MulChar K ℂ := thetaChar T (Nat.card L) (j η)
-  let := Fintype.ofFinite k
-  let := Fintype.ofFinite Lˣ
-  -- Count the Frobenius conjugates of `j ξ` equal to `j χ`.
-  rw [← count_aroots_eq_ite hP hm hχ hS hSm, greenTau_eq hS hS0 hξ]
-  -- The two signs `(-1) ^ deg P` cancel.
-  have h_left :
-      rankInner (finrank k L)
-          ((-1 : ℂ) ^ finrank k L • rankPart (finrank k L) (greenCuspidal k (θ χ)))
-          ((-1 : ℂ) ^ S.natDegree • rankPart S.natDegree
-            (greenCuspidal k (thetaChar T (Nat.card k ^ S.natDegree) (j ξ)))) =
-        rankInner (finrank k L) (greenCuspidal k (θ χ))
-          (greenCuspidal k (θ ξ)) := by
-    have h_sign : (-1 : ℂ) ^ finrank k L * (-1) ^ finrank k L = 1 := by simp [← mul_pow]
-    simp [-Nat.card_eq_fintype_card, hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, ← mul_assoc,
-      mul_right_comm ((-1 : ℂ) ^ finrank k L) _ ((-1 : ℂ) ^ finrank k L), h_sign]
-  -- The torus formula pairs the characters over the Frobenius orbit.
-  rw [h_left, rankInner_eq_tauCeti, hallEquiv_greenCuspidal, hallEquiv_greenCuspidal,
-    TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal _ (IsScalarTower.toAlgHom k L K)]
-  simp_rw [Fintype.expect_eq_sum_div_card, ← finMean_eq]
-  -- On `Lˣ`, `θ χ` and `θ ξ` restrict to `χ` and `ξ`. Thus `h_orth` counts precisely the
-  -- Frobenius conjugates of `j ξ` equal to `j χ`.
-  simp [-Nat.card_eq_fintype_card, aroots_eq_frobenius_orbit hS hξ, hS_deg, h_orth, j, θ, mul_sum,
-    ← range_val, finMean_sum, ← ξ.pow_apply_coe, count_map, thetaChar_charName,
-    Finset.card_def, Finset.filter_val]
-
-open scoped Classical in
-/-- Let `L` be a finite extension of `k` embedded in `K`, and let `χ` be a nontrivial multiplicative
-character of `L` (`χ ≠ 1`). Writing `θ = thetaChar T (Nat.card L) (algebraMap L K (charName T χ))`,
-the rank-`finrank k L` inner product of `greenCuspidal k θ` with `constOne` vanishes. -/
-private lemma rankInner_greenCuspidal_constOne_eq_zero {L : Type*} [Field L] [Finite L]
-    [Algebra k L] [Algebra L K] [IsScalarTower k L K] {χ : MulChar L ℂ} (hχ_ne : χ ≠ 1) :
-    rankInner (finrank k L)
-      (greenCuspidal k (thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val)))
-      constOne = 0 := by
-  have h_mean : finMean (fun z : Lˣ ↦ conj (χ z)) = 0 := by
-    simpa [hχ_ne] using finMean_conj_mul_eq_ite χ 1
-  let := Fintype.ofFinite k
-  let := Fintype.ofFinite Lˣ
-  rw [rankInner_eq_tauCeti, hallEquiv_greenCuspidal, hallEquiv_constOne,
-    TauCeti.HallAlgebra.rankInner_greenCuspidal_constOne _ (IsScalarTower.toAlgHom k L K)]
-  -- By `thetaChar_charName`, the torus character restricts to `χ` on `Lˣ`, so their
-  -- conjugates have the same mean.
-  simpa [-Nat.card_eq_fintype_card, Fintype.expect_eq_sum_div_card, finMean_eq,
-    thetaChar_charName] using h_mean
-
-open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
 (`IsFaithfulMulChar`), and let `P` be monic irreducible with `P(0) ≠ 0`. Let `τ_P = greenTau T P` be
 Green's class function: `(-1)^d` times the rank `d = deg P` part of `greenCuspidal k θ_x`, where `x`
@@ -522,39 +432,19 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
       rankInner P.natDegree (greenTau T P) (greenTau T S) = if P = S then 1 else 0) ∧
     -- (b)
     (P.eval 1 ≠ 0 → skew P.natDegree (greenTau T P) constOne = 0) := by
-  -- Let `L` have degree `deg P` over `k`. An irreducible `S` of that degree with `S.coeff 0 ≠ 0`
-  -- has a root `j ξ`, for `ξ` a character of `L`, and the torus formulas turn the two
-  -- pairings into means over `Lˣ`.
-  have h_deg_ne : NeZero P.natDegree := .of_pos hP.natDegree_pos
-  let L : Type := Extension k (ringChar k) P.natDegree
-  let alg_LK : Algebra L K := (lift : L →ₐ[k] K).toAlgebra
-  have h_deg : P.natDegree = finrank k L := (finrank_extension ..).symm
-  let j (χ : MulChar L ℂ) : K := algebraMap L K (charName T χ).val
-  have h_root {S : k[X]} (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0)
-      (hS_deg : S.natDegree = finrank k L) : ∃ ξ : MulChar L ℂ, S.aeval (j ξ) = 0 := by
-    obtain ⟨y, hy⟩ : ∃ y : L, S.aeval y = 0 :=
-      hS.exists_aeval_eq_zero_of_natDegree_dvd_finrank hS_deg.dvd
-    have hy0 : y ≠ 0 := fun h ↦ hS0 (by simpa [h, aeval_def] using hy)
-    exact ⟨(charName T).symm (.mk0 _ hy0), by simp [j, hy]⟩
-  obtain ⟨χ, hχ⟩ := h_root hP h0 h_deg
-  -- Orthogonality of the characters of `Lˣ`.
-  have h_orth (ξ : MulChar L ℂ) :
-      finMean (fun z : Lˣ ↦ conj (χ z) * ξ z) = if j χ = j ξ then 1 else 0 := by
-    have h_j_iff : j χ = j ξ ↔ χ = ξ := by
-      simp only [j, (algebraMap L K).injective.eq_iff, Units.val_inj, EmbeddingLike.apply_eq_iff_eq]
-    simp only [finMean_conj_mul_eq_ite, h_j_iff]
-  rw [greenTau_eq hP h0 hχ, h_deg, ← natCard_eq_pow_finrank]
-  refine ⟨fun S hS hSm hS0 ↦ ?_, fun h1 ↦ ?_⟩
-  · obtain hS_deg | hS_deg := ne_or_eq S.natDegree (finrank k L)
-    · -- `greenTau T S` lives in another rank.
-      simp [ne_of_apply_ne natDegree (h_deg.trans_ne hS_deg.symm), hS_deg.symm, greenTau, rankInner]
-    obtain ⟨ξ, hξ⟩ := h_root hS hS0 hS_deg
-    exact rankInner_greenTau_eq_ite_of_roots hP hm hS hS0 hSm hS_deg hχ hξ h_orth
-  · -- `χ` is not trivial since `P` does not vanish at `1`, and `skew` pairs with the block
-    -- averages of `constOne`, which are `constOne`.
-    have hχ_ne : χ ≠ 1 := fun h_eq ↦ h1 (by simpa [h_eq, j, aeval_def] using hχ)
-    simpa [skew, blockAverage, Hall.ext_iff, rankInner] using
-      rankInner_greenCuspidal_constOne_eq_zero (L := L) hχ_ne
+  let := Classical.decEq k
+  let := Fintype.ofFinite k
+  have hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1} :=
+    IsFaithfulMulChar.injective.injOn
+  obtain ⟨x, hx⟩ := IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne'
+  refine ⟨fun S hS hSm hS0 ↦ ?_, fun h1 ↦ funext fun a ↦ ?_⟩
+  · obtain ⟨y, hy⟩ := IsAlgClosed.exists_aeval_eq_zero K S hS.degree_pos.ne'
+    rw [rankInner_eq_tauCeti, hallEquiv_greenTau hP hx, hallEquiv_greenTau hS hy]
+    convert TauCeti.HallAlgebra.rankInner_greenTau hT hP hm h0 ⟨x, hx⟩ hS hSm hS0
+  · rw [skew, rankInner_eq_tauCeti, hallEquiv_greenTau hP hx, hallEquiv_blockAverage,
+      hallEquiv_constOne, ← TauCeti.HallAlgebra.mulAdjoint_apply,
+      TauCeti.HallAlgebra.mulAdjoint_greenTau_constOne_eq_zero hT hP h0 h1 ⟨x, hx⟩]
+    rfl
 
 end GreenTau
 
