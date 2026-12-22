@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.HeisenbergModel.Fock.LineTaylor
 import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
 import TauCeti.NumberTheory.Padics.Complex.Basic
@@ -376,38 +377,17 @@ lemma iteratedDeriv_integral_exp_mul_realVac (f : 𝒮 V) (L : (InfinitePlace E 
         exp (t * L w) * (realVac w * f (realVec w)) ∂normalizedVolume (InfinitePlace E × n)) 0 =
       ∫ w : InfinitePlace E × n → ℂ,
         L w ^ k * (realVac w * f (realVec w)) ∂normalizedVolume (InfinitePlace E × n) := by
-  -- Expand the exponential under the integral to get a power series in `t`.
-  let g (w : InfinitePlace E × n → ℂ) : ℂ := realVac w * f (realVec w)
-  let I (t : ℂ) : ℂ := ∫ w, exp (t * L w) * g w ∂normalizedVolume (InfinitePlace E × n)
-  have hg_cont : Continuous g := by dsimp only [g]; fun_prop [realVac]
-  have h_sum (t : ℂ) : HasSum (fun j : ℕ ↦
-      ∫ w, (t * L w) ^ j / j.factorial * g w ∂normalizedVolume (InfinitePlace E × n)) (I t) := by
-    -- Dominated convergence: the bounds sum to a multiple of `exp (‖t‖ * ‖L‖ * ‖w‖) * ‖realVac w‖`.
-    refine hasSum_integral_of_dominated_convergence
-      (fun j w ↦ (‖t‖ * (‖L‖ * ‖w‖)) ^ j / j.factorial * (‖realVac w‖ * (‖V.θ‖ * ‖f‖)))
-      (fun j ↦ ((((continuous_const.mul L.continuous).pow j).div_const _).mul
-        hg_cont).aestronglyMeasurable)
-      (fun j ↦ .of_forall fun w ↦ ?_) ?_ ?_
-      (.of_forall fun w ↦ (expSeries_div_hasSum_exp (t * L w)).mul_right (g w))
-    · simp only [g, norm_mul, norm_div, norm_pow, Complex.norm_natCast]
-      grw [L.le_opNorm w, norm_apply_le]
-    · simp [Summable.mul_right, expSeries_div_summable]
-    · simpa [tsum_mul_right, exp_eq_tsum_div, Real.exp_eq_exp_ℝ, mul_assoc] using
-        (integrable_exp_mul_realVac (‖t‖ * ‖L‖)).mul_const (‖V.θ‖ * ‖f‖)
-  obtain ⟨r, hr⟩ : HasFPowerSeriesAt I (.ofScalars ℂ fun j : ℕ ↦
-      (∫ w, L w ^ j * g w ∂normalizedVolume (InfinitePlace E × n)) / j.factorial) 0 :=
-    hasFPowerSeriesAt_iff.2 <| .of_forall fun t ↦ by
-      rw [zero_add]
-      refine (h_sum t).congr_fun fun j ↦ ?_
-      have h_eq : (fun w ↦ (t * L w) ^ j / j.factorial * g w) =
-          fun w ↦ (t ^ j / j.factorial) * (L w ^ j * g w) := by
-        ext w
-        rw [mul_pow]
-        ring
-      rw [h_eq, integral_const_mul, FormalMultilinearSeries.coeff_ofScalars, smul_eq_mul]
-      ring
-  change iteratedDeriv k I 0 = ∫ w, L w ^ k * g w ∂normalizedVolume (InfinitePlace E × n)
-  simpa [iteratedDeriv, mul_div_cancel₀, k.factorial_ne_zero] using (hr.factorial_smul 1 k).symm
+  have hL (w : InfinitePlace E × n → ℂ) : L w = ∑ p, L (Pi.single p 1) * starRingEnd ℂ (w p) := by
+    conv_lhs => rw [pi_eq_sum_univ' w]
+    simp [map_sum, map_smulₛₗ, mul_comm]
+  have hf : MemLp (fun w ↦ f (realVec w)) ⊤ (TauCeti.Fock.measure (InfinitePlace E × n)) :=
+    memLp_top_of_bound (by fun_prop) (‖V.θ‖ * ‖f‖) (.of_forall fun w ↦ V.norm_apply_le _ f)
+  have h := TauCeti.Fock.iteratedDeriv_integral_cexp_gaussian_zero (fun p ↦ L (Pi.single p 1)) hf k
+  simp only [measure_eq_normalizedVolume, ← hL, gaussian_eq_realVac, mul_assoc,
+    Complex.exp_eq_exp_ℂ, TauCeti.Fock.polyVector_apply, map_pow, map_sum, map_mul,
+    MvPolynomial.eval_C, MvPolynomial.eval_X, TauCeti.Fock.holomorphicCoord_apply, Pi.one_apply,
+    ite_true] at h
+  exact h
 
 variable {f : 𝒮 V}
 
