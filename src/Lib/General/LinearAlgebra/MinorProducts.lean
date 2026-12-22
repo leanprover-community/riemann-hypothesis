@@ -1,11 +1,11 @@
 module
 
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.Analysis.Matrix.PrincipalMinorProd
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
-import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
 # Products of principal minors and Fischer's inequality
@@ -108,21 +108,6 @@ theorem weightMinors_eq_det_zpow_mul_prod (hx : x.det ≠ 0) (a b : ℤ)
   simp only [prod_mul_distrib, prod_div_distrib, prod_ite_mem, inter_eq_right.2 h_sub_pos,
     inter_eq_right.2 h_sub_nonpos, inter_eq_right.2 h_sub, prod_const, h_pow]
 
-/-- The product of principal minors `m_w` is complex analytic at every invertible matrix. -/
-lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors w) x := by
-  -- Near `x` the determinant does not vanish, so there `weightMinors w` is a power of the
-  -- determinant times a finite product of principal minors, which is differentiable.
-  let S : ℤ := ∑ j, |w j|
-  have h_det : ∀ᶠ y in nhds x, y.det ≠ 0 := ContinuousAt.eventually_ne (by fun_prop) hx
-  have h_formula : (fun y ↦ y.det ^ (-S) * ∏ t ∈ Ioc (-S) S, principalMinor y (t ≤ w ·)) =ᶠ[nhds x]
-      weightMinors w := h_det.mono fun _ hy ↦
-    (weightMinors_eq_det_zpow_mul_prod hy _ _ (neg_sum_abs_le_and_le_sum_abs w)).symm
-  refine (analyticAt_of_eventually_differentiableAt (h_det.mono fun y hy ↦ ?_)).congr h_formula
-  -- Expand the determinants as polynomials in the entries; the product is indexed by a subtype
-  -- for `fun_prop`.
-  simp_rw [← (Ioc (-S) S).prod_coe_sort, principalMinor_eq_det, det_apply'] at hy ⊢
-  fun_prop (disch := tauto)
-
 /-- For the constant weight `c`, `weightMinors` of an invertible `x` is `x.det ^ c`. -/
 @[simp]
 theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
@@ -204,17 +189,18 @@ lemma principalMinor_eq_matrix_principalMinor (x : Matrix n n ℂ) (p : n → Pr
 lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.det ≠ 0) :
     weightMinors w x = x.principalMinorProd w := by
   let N : ℕ := univ.sup fun a ↦ (w a).natAbs
-  have h_minor (t : ℤ) : New.principalMinor x (t ≤ w ·) = x.principalMinor {a | t ≤ w a} :=
-    principalMinor_eq_matrix_principalMinor x (t ≤ w ·)
-  have h_bound (a : n) : -(N : ℤ) ≤ w a ∧ w a ≤ N := by
-    have ha : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
-    omega
-  -- The nonpositive levels contribute exactly N factors of the determinant.
-  rw [weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, principalMinorProd_def,
-    prod_div_distrib, ← prod_filter, Ioc_filter_le_of_le_right (Int.natCast_nonneg N), prod_const]
-  rw [Int.card_Ioc, sub_neg_eq_add, zero_add, Int.toNat_natCast, _root_.zpow_neg,
-    zpow_natCast, div_eq_mul_inv, mul_comm]
-  exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
+  have hN (a : n) : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
+  rw [weightMinors, finprod_eq_prod_of_mulSupport_subset _ (s := Ioc (-(N : ℤ)) N)
+    (Function.mulSupport_subset_iff'.2 fun t ht ↦ by
+      grind [principalMinor_of_forall, principalMinor_of_forall_not]), principalMinorProd_def]
+  exact prod_congr rfl fun t _ ↦ by rw [principalMinor_eq_matrix_principalMinor]
+
+/-- The product of principal minors `m_w` is complex analytic at every invertible matrix. -/
+lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors w) x :=
+  (analyticAt_principalMinorProd (f := id)
+    (fun i j ↦ (entryLinearMap ℂ ℂ i j).toContinuousLinearMap.analyticAt x) hx w).congr <|
+    (ContinuousAt.eventually_ne (by fun_prop) hx).mono fun _ hy ↦
+      (weightMinors_eq_principalMinorProd hy).symm
 
 /-- For invertible `x` and a diagonal matrix with non-zero entries `d i`, multiplying `x` by the
 diagonal on the left multiplies the product of principal minors `weightMinors w x` by
