@@ -293,8 +293,6 @@ theorem IsMatch.centered_casimirValue_eq {T : FockDualPair ε ε' ι} {l : HCPar
     (∑ r : R, (l r / 2 - T.center) ^ 2 - card R * (card R ^ 2 - 1) / 12 +
         card R * card C * (card R - card C) / 4 : ℂ) =
       (∑ c : C, (l' c / 2 - T.swap.center) ^ 2 - card C * (card C ^ 2 - 1) / 12 : ℂ) := by
-  -- Negating `l'` and replacing its shift by `card R - T.columnShift` puts `IsMatch` in Tau Ceti's
-  -- `IsMatching` convention, where matched entries agree rather than being opposite.
   have h_row (r : R) : shiftedEntry T.rowShift (card C) l r = T.centeredParam l r :=
     shiftedEntry_def ..
   have h_col (c : C) :
