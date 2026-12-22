@@ -646,6 +646,38 @@ open MeasureTheory New WeilData Exchange Fock Fintype Space NumberField
 
 namespace New.Rows
 
+/-- Given a tame character `α` of weight `-card (ι τ)` for `(𝔪, χ)` and rank parameters
+`card n = card b + card a` and `card n = 2 * card l + 2 * s₀`, the shifted characters
+`α / υ ^ s₀` and `υ ^ card l * α` satisfy the tameness weights, rank twist and space-character
+splitting needed by the exchange identity. -/
+private lemma exchange_character_relations {E : Type} [Field E] [CMType E] [WeilData E]
+    {n a b l : Type} [Fintype n] [Fintype a] [Fintype b] [Fintype l] {s₀ : ℕ}
+    (h_card : card n = card b + card a) (hs₀ : card n = 2 * card l + 2 * s₀)
+    {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)]
+    {𝔪 : Modulus E} {α : AutChar E} {χ : MulChar 𝔪.ResidueRing ℂ}
+    (hα : IsTameFor 𝔪 α (fun τ : InfinitePlace E ↦ -card (ι τ)) χ) :
+    IsTameFor 𝔪 (α / upsilonU1 ^ s₀)⁻¹ (fun τ : InfinitePlace E ↦ card (ι τ) + s₀) χ⁻¹ ∧
+      IsTameFor 𝔪 (upsilonU1 ^ card l * α) (fun τ : InfinitePlace E ↦ card l - card (ι τ)) χ ∧
+      rankTwist (α / upsilonU1 ^ s₀)⁻¹⁻¹ n = upsilonU1 ^ card l * α ∧
+      (1 : AutChar E).spaceChar (card a) * (upsilonU1 ^ card l * α).spaceChar (card b) =
+        (α / upsilonU1 ^ s₀)⁻¹.baseChange⁻¹ := by
+  have h_tame_inv :
+      IsTameFor 𝔪 (α / upsilonU1 ^ s₀)⁻¹ (fun τ : InfinitePlace E ↦ card (ι τ) + s₀) χ⁻¹ := by
+    rw [inv_div, div_eq_inv_mul]
+    simpa [Pi.add_def, Pi.neg_def] using hα.inv.mul (hasWeight_upsilonU1_pow s₀)
+  have h_tame :
+      IsTameFor 𝔪 (upsilonU1 ^ card l * α) (fun τ : InfinitePlace E ↦ card l - card (ι τ)) χ := by
+    rw [mul_comm]
+    simpa [Pi.add_def, neg_add_eq_sub] using hα.mul (hasWeight_upsilonU1_pow (card l))
+  have h_rank : rankTwist (α / upsilonU1 ^ s₀)⁻¹⁻¹ n = upsilonU1 ^ card l * α := by
+    rw [inv_inv, rankTwist, show card n / 2 = s₀ + card l by omega, pow_add, ← mul_assoc,
+      div_mul_cancel, mul_comm]
+  have h_split : (1 : AutChar E).spaceChar (card a) * (upsilonU1 ^ card l * α).spaceChar (card b) =
+      (α / upsilonU1 ^ s₀)⁻¹.baseChange⁻¹ := by
+    rw [← map_inv, ← spaceChar_rankTwist (n := n) ⟨card l + s₀, by omega⟩, h_rank, h_card]
+    simp [AutChar.spaceChar, pow_add, mul_comm (υ ^ card a)⁻¹, mul_assoc]
+  exact ⟨h_tame_inv, h_tame, h_rank, h_split⟩
+
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n m a b p l : Type}
   [Fintype n] [DecidableEq n] [Fintype m] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
   [Fintype p] [DecidableEq p] [Fintype l] [DecidableEq l]
@@ -904,27 +936,18 @@ theorem exists_stdClassSum_eq_mul_integral_modKernel (j : m ⊕ l ≃ n) (W : Sp
       (isSchwartzVector_polyVector Q₀)
   obtain ⟨c', hc'⟩ := h_transfer v
   refine ⟨C, hC, c', fun {𝔪 α χ} hα ↦ ?_⟩
-  set ν : AutChar E := α / upsilonU1 ^ s₀ with hν
-  have h_tame_inv : IsTameFor 𝔪 ν⁻¹ (fun τ : InfinitePlace E ↦ card (ι τ) + s₀) χ⁻¹ := by
-    rw [hν, inv_div, div_eq_inv_mul]
-    simpa [Pi.add_def, Pi.neg_def] using hα.inv.mul (hasWeight_upsilonU1_pow s₀)
-  obtain ⟨c, hc_norm, h_size_ne, hc⟩ := h_exch 𝔪 ν⁻¹ χ⁻¹ h_tame_inv
+  obtain ⟨h_tame_inv, h_tame, h_rank, h_split⟩ :=
+    exchange_character_relations (n := n) (a := a) (b := b) (l := l) h_card hs₀ hα
+  obtain ⟨c, hc_norm, h_size_ne, hc⟩ := h_exch 𝔪 (α / upsilonU1 ^ s₀)⁻¹ χ⁻¹ h_tame_inv
   refine ⟨c, hc_norm, h_size_ne, fun η g Φ Ψ h_matched ↦ ?_⟩
-  -- In the exchange identity `W` and `V'` have the character `γ = υ ^ l α`, and `I_a` has `1`.
-  set γ : AutChar E := upsilonU1 ^ card l * α with hγ
-  have h_tame : IsTameFor 𝔪 γ (fun τ : InfinitePlace E ↦ card l - card (ι τ)) χ := by
-    rw [hγ, mul_comm]
-    simpa [Pi.add_def, neg_add_eq_sub] using hα.mul (hasWeight_upsilonU1_pow (card l))
-  have h_rank : rankTwist ν⁻¹⁻¹ n = γ := by
-    rw [inv_inv, rankTwist, show card n / 2 = s₀ + card l by omega, pow_add, ← mul_assoc, hν,
-      div_mul_cancel, mul_comm]
-  have h_split : (1 : AutChar E).spaceChar (card a) * γ.spaceChar (card b) = ν⁻¹.baseChange⁻¹ := by
-    rw [← map_inv, ← spaceChar_rankTwist (n := n) ⟨card l + s₀, by omega⟩, h_rank, h_card]
-    simp [AutChar.spaceChar, pow_add, mul_comm (υ ^ card a)⁻¹, mul_assoc]
+  -- In the exchange identity `W` and `V'` have the character `υ ^ l α`, and `I_a` has `1`.
   have h_exchange (y : G E (blockSigns j)) :
-      thetaIntegral W (stdSpace E a) γ 1 (modDatum W (stdSpace E a) 𝔪 Φ v) y =
-        c * ∫ x : G E (blockSigns f), modKernel V' W γ γ 𝔪 Ψ Q₀ x y ∂V'.quotMeasure := by
-    simpa only [h_rank, modKernel] using hc 1 γ h_split Φ Ψ h_matched y
+      thetaIntegral W (stdSpace E a) (upsilonU1 ^ card l * α) 1
+          (modDatum W (stdSpace E a) 𝔪 Φ v) y =
+        c * ∫ x : G E (blockSigns f),
+          modKernel V' W (upsilonU1 ^ card l * α) (upsilonU1 ^ card l * α) 𝔪 Ψ Q₀ x y
+            ∂V'.quotMeasure := by
+    simpa only [h_rank, modKernel] using hc 1 (upsilonU1 ^ card l * α) h_split Φ Ψ h_matched y
   -- Twisting the standard characters by `α` multiplies the kernels by values of `α`.
   exact stdClassSum_mul_det_eq_mul_integral_modKernel W V' (upsilonU1 ^ card l) α 𝔪 c' c Φ Ψ
     (renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)) (matchedPoly f j η) g
