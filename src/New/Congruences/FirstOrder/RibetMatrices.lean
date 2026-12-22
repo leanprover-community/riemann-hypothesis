@@ -2,7 +2,6 @@ module
 
 import TauCeti.RepresentationTheory.GroupAlgebra.BlockRows
 import TauCeti.RepresentationTheory.GroupAlgebra.Character.Rows
-import TauCeti.RepresentationTheory.GroupAlgebra.TraceIdeal
 public import New.Congruences.FirstOrder.FittingBlock
 public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 
@@ -74,8 +73,8 @@ noncomputable def polyAction (J : Type) {n : Type} [Fintype n] [DecidableEq n]
 lemma polyAction_single {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O) (g : G)
     (c : MvPolynomial J O) :
     polyAction J ρ (MonoidAlgebra.single g c) =
-      c • (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) := by
-  simp [polyAction]
+      c • (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) :=
+  MonoidAlgebra.lift_single _ g c
 
 /-- The action of a polynomial in an element `g` of `G` is that polynomial in the matrix `ρ g`. -/
 lemma polyAction_aeval {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O) (g : G)
@@ -149,6 +148,14 @@ noncomputable def traceLeftIdeal : Submodule (MvPolynomial J O)[G] (MvPolynomial
     (fun x : Y ↦ algebraMap (MvPolynomial J O) (MvPolynomial J L)
       (polyAction J (u x) r * polyAction J (u x) (MonoidAlgebra.single g 1)).trace) ∈ 𝒥}
 
+/-- An element `r` lies in `traceLeftIdeal` if for every `g` the family of the traces of `r g` under
+the `u x` lies in `𝒥`. -/
+lemma mem_traceLeftIdeal_of_forall {r : (MvPolynomial J O)[G]}
+    (h_trace : ∀ g : G, (fun x : Y ↦ algebraMap (MvPolynomial J O) (MvPolynomial J L)
+      (polyAction J (u x) r * polyAction J (u x) (MonoidAlgebra.single g 1)).trace) ∈ 𝒥) :
+    r ∈ traceLeftIdeal u 𝒥 :=
+  subset_span h_trace
+
 /-- The augmentation ideal of `O[X j][G]`: the kernel of the trivial character. -/
 noncomputable abbrev augmentationIdeal (J : Type) :
     Submodule (MvPolynomial J O)[G] (MvPolynomial J O)[G] :=
@@ -160,33 +167,6 @@ noncomputable abbrev augmentationIdeal (J : Type) :
 noncomputable def tieIdeal (p : O) (τ φ : J × Bool → G) (ε : J → O[X])
     (ρ₀ : (MvPolynomial J O)[G]) : Submodule (MvPolynomial J O)[G] (MvPolynomial J O)[G] :=
   TauCeti.tieIdeal (fun x ↦ polyAction J (u x)) p Prod.fst τ φ ε ρ₀
-
-section TieIdeal
-
-variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
-
-/-- What every `u x` kills lies in the tie ideal. -/
-lemma ker_le_tieIdeal :
-    (⨅ x : Y, RingHom.ker
-      (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O))) ≤
-        tieIdeal u p τ φ ε ρ₀ :=
-  TauCeti.iInf_ker_le_tieIdeal
-
-/-- The tie `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the tie
-ideal. -/
-lemma tie_mem_tieIdeal (k : J × Bool) :
-    MonoidAlgebra.single (τ k) 1 - 1 - (MvPolynomial.X k.1 : MvPolynomial J O) •
-      (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
-        (MonoidAlgebra.single (φ k) 1 - 1)) ∈ tieIdeal u p τ φ ε ρ₀ :=
-  TauCeti.tie_mem_tieIdeal k
-
-/-- For `r` in the augmentation ideal, `r ρ₀` lies in the tie ideal. -/
-lemma mul_mem_tieIdeal {r : (MvPolynomial J O)[G]}
-    (hr : r ∈ augmentationIdeal (O := O) (G := G) J) :
-    r * ρ₀ ∈ tieIdeal u p τ φ ε ρ₀ :=
-  TauCeti.mul_mem_tieIdeal hr
-
-end TieIdeal
 
 /-- The tied rows: the rows `r` whose element `∑ r i (gen i - 1)` lies in the tie ideal. -/
 noncomputable def tiedRows {ι : Type} [Fintype ι] (gen : ι → G) (p : O) (τ φ : J × Bool → G)
@@ -203,7 +183,7 @@ lemma mem_tiedRows {ι : Type} [Fintype ι] {gen : ι → G} {p : O} {τ φ : J 
 
 /-- The row `c₁ z γ + (1 - e) z a` with `e = c₁ (γ - 1)`. If the `z g` are coordinates of the
 `u · g - 1`, its element is `e + (1 - e) (a - 1)` up to elements that every `u x` kills
-(`polyAction_rowValue_normalizerRow`). -/
+in every representation. -/
 noncomputable def normalizerRow {ι : Type} (z : G → ι → O) (γ a : G) (c₁ : O) :
     ι → (MvPolynomial J O)[G] :=
   c₁ • coordRows J ι (z γ) +
@@ -214,6 +194,13 @@ noncomputable def tiedNormalizer (J : Type) (γ a : G) (c₁ : O) : (MvPolynomia
   c₁ • (MonoidAlgebra.single γ (1 : MvPolynomial J O) - 1) +
     (1 - c₁ • (MonoidAlgebra.single γ (1 : MvPolynomial J O) - 1)) *
       (MonoidAlgebra.single a (1 : MvPolynomial J O) - 1)
+
+/-- The trace of a matrix over `O`, read in `MvPolynomial J L`, is the trace of its image over
+`O[X j]`. -/
+lemma C_algebraMap_trace (A : Matrix σ σ O) :
+    MvPolynomial.C (algebraMap O L A.trace) = algebraMap (MvPolynomial J O) (MvPolynomial J L)
+      ((Algebra.ofId O (MvPolynomial J O)).mapMatrix A).trace := by
+  simp [trace]
 
 /-- The generators in Ribet's method: the `δ w`, then the elements of `s₀`, then those of `s`. -/
 abbrev ribetGenerators {W' : Type} (δ : W' → G) (s₀ s : Finset G) : W' ⊕ s₀ ⊕ s → G :=
@@ -254,25 +241,20 @@ lemma polyAction_rowValue_coordRows_of_areCoordinates (hz : AreCoordinates u gen
       polyAction J (u x) (MonoidAlgebra.single g 1) - 1 := by
   simp only [polyAction_rowValue_coordRows, hz g, polyAction_single, one_smul, map_sub, map_one]
 
-/-- A row is tied if its value acts like an element of the tie ideal in every representation. -/
-private lemma mem_tiedRows_of_polyAction_eq {r : ι → (MvPolynomial J O)[G]}
-    {a : (MvPolynomial J O)[G]} (ha : a ∈ tieIdeal u p τ φ ε ρ₀)
-    (h : ∀ x : Y, polyAction J (u x) (rowValue J gen r) = polyAction J (u x) a) :
-    r ∈ tiedRows u gen p τ φ ε ρ₀ := by
-  have h_diff : rowValue J gen r - a ∈
-      ⨅ x : Y, RingHom.ker
-        (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O)) := by
-    simpa only [Submodule.mem_iInf, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub, sub_eq_zero]
-      using h
-  apply (mem_tiedRows u).2
-  simpa only [sub_add_cancel] using add_mem (ker_le_tieIdeal u h_diff) ha
+/-- Coordinate rows represent `g - 1` modulo the tie ideal. -/
+private lemma coordRows_sub_mem_tieIdeal (hz : AreCoordinates u gen z) (g : G) :
+    ∑ i, coordRows J ι (z g) i * (MonoidAlgebra.single (gen i) 1 - 1) -
+      (MonoidAlgebra.single g 1 - 1) ∈ tieIdeal u p τ φ ε ρ₀ :=
+  TauCeti.mem_tieIdeal_of_forall_eq_zero fun x ↦ by
+    simp only [map_sub, map_one, ← rowValue_apply,
+      polyAction_rowValue_coordRows_of_areCoordinates u hz, sub_self]
 
 /-- A row whose element `∑ r i (gen i - 1)` is killed by every `u x` is tied, that is, its element
 lies in the tie ideal. -/
 lemma mem_tiedRows_of_forall_eq_zero {r : ι → (MvPolynomial J O)[G]}
     (h_zero : ∀ x : Y, polyAction J (u x) (rowValue J gen r) = 0) :
     r ∈ tiedRows u gen p τ φ ε ρ₀ :=
-  mem_tiedRows_of_polyAction_eq u (zero_mem _) (by simpa only [map_zero] using h_zero)
+  (mem_tiedRows u).2 (TauCeti.mem_tieIdeal_of_forall_eq_zero h_zero)
 
 /-- The cocycle rule. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Then the row of
@@ -281,23 +263,17 @@ lemma coordRows_cocycle_mem_tiedRows (hz : AreCoordinates u gen z) (g h : G) :
     coordRows J ι (z (g * h) - z g) -
       MonoidAlgebra.single g (1 : MvPolynomial J O) • coordRows J ι (z h) ∈
       tiedRows u gen p τ φ ε ρ₀ := by
-  refine mem_tiedRows_of_forall_eq_zero u fun x ↦ ?_
-  -- The element acts as `(g h - 1) - (g - 1) - g (h - 1) = 0`.
-  have h_mul : polyAction J (u x) (MonoidAlgebra.single (g * h) 1) =
-      polyAction J (u x) (MonoidAlgebra.single g 1) *
-        polyAction J (u x) (MonoidAlgebra.single h 1) := by
-    rw [← map_mul, MonoidAlgebra.single_mul_single, one_mul]
-  simp [polyAction_rowValue_coordRows_of_areCoordinates u hz, h_mul, mul_sub]
+  rw [map_sub]
+  exact TauCeti.MonoidAlgebra.sub_sub_smul_mem_tiedRows (z := fun g ↦ coordRows J ι (z g))
+    (coordRows_sub_mem_tieIdeal u hz (g * h)) (coordRows_sub_mem_tieIdeal u hz g)
+    (coordRows_sub_mem_tieIdeal u hz h)
 
 /-- If the `z g` are coordinates of the `u · g - 1` (`hz`), then the row `coordRows J ι (z (gen i))`
 minus the unit vector `i` is tied: it lies in `tiedRows u gen p τ φ ε ρ₀`, so its element
 `∑ r i (gen i - 1)` lies in the tie ideal. -/
 lemma coordRows_gen_sub_single_mem_tiedRows [DecidableEq ι] (hz : AreCoordinates u gen z) (i : ι) :
-    coordRows J ι (z (gen i)) - Pi.single i 1 ∈ tiedRows u gen p τ φ ε ρ₀ := by
-  refine mem_tiedRows_of_forall_eq_zero u fun x ↦ ?_
-  have h_unit : rowValue (O := O) J gen (Pi.single i 1) = MonoidAlgebra.single (gen i) 1 - 1 := by
-    simp [rowValue]
-  simp [polyAction_rowValue_coordRows_of_areCoordinates u hz, h_unit]
+    coordRows J ι (z (gen i)) - Pi.single i 1 ∈ tiedRows u gen p τ φ ε ρ₀ :=
+  TauCeti.MonoidAlgebra.sub_single_mem_tiedRows_iff.2 (coordRows_sub_mem_tieIdeal u hz (gen i))
 
 /-- If the `z g` are coordinates of the `u · g - 1` in the `u · gen i - 1` (`AreCoordinates`) and
 `∑ θ g (u · g - 1) = 0`, then the row `coordRows` of `∑ θ g z g` lies in
@@ -334,19 +310,9 @@ lemma coordRows_tau_sub_mem_tiedRows {ι : Type} [Fintype ι] {gen : ι → G} {
     coordRows J ι (z (τ i)) - (MvPolynomial.X i.1 : MvPolynomial J O) •
       aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ i)) (ε i.1) • coordRows J ι (z (φ i)) ∈
         tiedRows u gen p τ φ ε ρ₀ := by
-  apply mem_tiedRows_of_polyAction_eq u (tie_mem_tieIdeal u i)
-  intro x
-  simp only [map_sub, map_one, LinearMap.map_smul_of_tower, map_smul, smul_eq_mul, map_mul,
-    polyAction_rowValue_coordRows_of_areCoordinates u hz]
+  exact TauCeti.sub_X_smul_mem_tiedRows_tieIdeal (z := fun g ↦ coordRows J ι (z g))
+    (coordRows_sub_mem_tieIdeal u hz (τ i)) (coordRows_sub_mem_tieIdeal u hz (φ i))
 
-/-- If the `z g` are coordinates of the `u · g - 1`, then the element of the row `normalizerRow`
-acts under every `u x` as `ρ₀ = e + (1 - e) (a - 1)`, `e = c₁ (γ - 1)` (`tiedNormalizer`). -/
-lemma polyAction_rowValue_normalizerRow {ι : Type} [Fintype ι] {gen : ι → G} {z : G → ι → O}
-    (hz : AreCoordinates u gen z) (γ a : G) (c₁ : O) (x : Y) :
-    polyAction J (u x) (rowValue J gen (normalizerRow z γ a c₁)) =
-      polyAction J (u x) (tiedNormalizer J γ a c₁) := by
-  simp [normalizerRow, tiedNormalizer, polyAction_rowValue_coordRows_of_areCoordinates u hz,
-    AlgHom.map_smul_of_tower]
 
 /-- The multiples of `ρ₀`. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`,
 with `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Put
@@ -357,12 +323,16 @@ lemma sub_one_smul_normalizerRow_mem_tiedRows {ι : Type} [Fintype ι] {gen : ι
     (hz : AreCoordinates u gen z) (γ a : G) (c₁ : O) (g : G) :
     (MonoidAlgebra.single g (1 : MvPolynomial J O) - 1) • normalizerRow z γ a c₁ ∈
       tiedRows u gen p τ φ ε (tiedNormalizer J γ a c₁) := by
-  have h_aug : MonoidAlgebra.single g (1 : MvPolynomial J O) - 1 ∈
-      augmentationIdeal (O := O) (G := G) J := by
-    simp [RingHom.mem_ker]
-  apply mem_tiedRows_of_polyAction_eq u (mul_mem_tieIdeal u h_aug)
-  intro x
-  simp only [map_smul, smul_eq_mul, map_mul, polyAction_rowValue_normalizerRow u hz]
+  have hrow : normalizerRow z γ a c₁ =
+      TauCeti.tiedNormalizerRow (fun g ↦ coordRows J ι (z g)) γ a c₁ := by
+    ext i; simp [normalizerRow]
+  have hnorm : tiedNormalizer J γ a c₁ = TauCeti.tiedNormalizer γ a c₁ :=
+    (TauCeti.tiedNormalizer_def γ a c₁).symm
+  rw [hrow, hnorm]
+  exact TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal (z := fun g ↦ coordRows J ι (z g))
+    (r := MonoidAlgebra.single g (1 : MvPolynomial J O) - 1)
+    (coordRows_sub_mem_tieIdeal u hz γ) (coordRows_sub_mem_tieIdeal u hz a)
+    (by simp [RingHom.mem_ker])
 
 /-- Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, and let the generators
 `gen` with index in `W'` be the `δ w`. Suppose that the polynomial `o w * (X - 1)` kills every
@@ -385,6 +355,49 @@ section TraceIdeal
 variable (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε)
 include h𝒥
 
+/-- If `𝒥` holds `p` times the traces of all `u · g` (part of `IsTraceIdeal`), then `p` lies in the
+left ideal spanned by the elements with traces in `𝒥`. -/
+lemma smul_one_mem_traceLeftIdeal :
+    p • (1 : (MvPolynomial J O)[G]) ∈ traceLeftIdeal u 𝒥 := by
+  refine mem_traceLeftIdeal_of_forall u 𝒥 fun g ↦ ?_
+  have h_act (x : Y) :
+      polyAction J (u x) (p • 1) * polyAction J (u x) (MonoidAlgebra.single g 1) =
+        (Algebra.ofId O (MvPolynomial J O)).mapMatrix (p • u x g) := by
+    rw [AlgHom.map_smul_of_tower, map_one, smul_one_mul, polyAction_single, one_smul, map_smul]
+  simpa only [h_act, ← C_algebraMap_trace, trace_smul] using h𝒥.smul_trace_mem g
+
+/-- If `𝒥` holds the traces of the ties against all `g` (part of `IsTraceIdeal`), then the tie
+`τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the left ideal spanned by
+the elements with traces in `𝒥`. -/
+lemma tie_mem_traceLeftIdeal (k : J × Bool) :
+    MonoidAlgebra.single (τ k) 1 - 1 - (MvPolynomial.X k.1 : MvPolynomial J O) •
+      (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
+        (MonoidAlgebra.single (φ k) 1 - 1)) ∈ traceLeftIdeal u 𝒥 := by
+  refine mem_traceLeftIdeal_of_forall u 𝒥 fun g ↦ ?_
+  have h_τ (x : Y) : polyAction J (u x) (MonoidAlgebra.single (τ k) 1 - 1) =
+      (Algebra.ofId O (MvPolynomial J O)).mapMatrix (u x (τ k) - 1) := by
+    rw [map_sub, map_sub, map_one, map_one, polyAction_single, one_smul]
+  have h_φ (x : Y) :
+      polyAction J (u x) (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
+        (MonoidAlgebra.single (φ k) 1 - 1)) =
+      (Algebra.ofId O (MvPolynomial J O)).mapMatrix (aeval (u x (φ k)) ((X - 1) * ε k.1)) := by
+    rw [← polyAction_aeval, mul_comm (X - 1 : O[X])]
+    simp
+  have h_act (x : Y) : polyAction J (u x) (MonoidAlgebra.single (τ k) 1 - 1 -
+      (MvPolynomial.X k.1 : MvPolynomial J O) •
+        (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
+          (MonoidAlgebra.single (φ k) 1 - 1))) * polyAction J (u x) (MonoidAlgebra.single g 1) =
+      (Algebra.ofId O (MvPolynomial J O)).mapMatrix ((u x (τ k) - 1) * u x g) -
+        (MvPolynomial.X k.1 : MvPolynomial J O) • (Algebra.ofId O (MvPolynomial J O)).mapMatrix
+          (aeval (u x (φ k)) ((X - 1) * ε k.1) * u x g) := by
+    rw [map_sub, map_smul, h_τ, h_φ, polyAction_single, one_smul, sub_mul, smul_mul_assoc,
+      ← map_mul, ← map_mul]
+  have h_X : algebraMap (MvPolynomial J O) (MvPolynomial J L) (MvPolynomial.X k.1) =
+      MvPolynomial.X k.1 := by simp
+  simp only [h_act]
+  simpa only [trace_sub, trace_smul, map_sub, smul_eq_mul, map_mul, h_X,
+    C_algebraMap_trace] using h𝒥.trace_relation_mem g k
+
 /-- Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`. If the `S`-module `𝒥`
 of families `Y → L[X j]` contains the traces under the `u x` of the `p g` and of the ties times `g`,
 for `g : G`, then the tie ideal lies in the sum of `I ρ₀` and the left ideal spanned by the `r` with
@@ -392,36 +405,18 @@ the traces of all `r g` in `𝒥` (`traceLeftIdeal`). -/
 lemma tieIdeal_le :
     tieIdeal u p τ φ ε ρ₀ ≤ traceLeftIdeal u 𝒥 ⊔
       (augmentationIdeal (O := O) (G := G) J).map (.mulRight (MvPolynomial J O)[G] ρ₀) := by
-  -- Transport `IsTraceIdeal` to Tau Ceti's `L`-valued formulation and apply its tie-ideal bound.
-  let F : Matrix σ σ O →ₐ[O] Matrix σ σ L := (Algebra.ofId O L).mapMatrix
-  have htr (A : Matrix σ σ O) : (F A).trace = algebraMap O L A.trace :=
-    (AddMonoidHom.map_trace (algebraMap O L).toAddMonoidHom A).symm
-  have hU (x : Y) (g : G) :
-      polyAction J (u x) (MonoidAlgebra.single g 1) =
-        (u x g).map (algebraMap O (MvPolynomial J O)) := by
-    rw [polyAction_single, one_smul]
-    rfl
-  have hT : TauCeti.IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ Prod.fst ε :=
-    { X_mem := h𝒥.X_mem
-      C_charpoly_coeff_mem g n := by
-        simp only [charpoly_map, Polynomial.coeff_map]
-        exact h𝒥.charpoly_coeff_mem g n
-      C_smul_trace_mem g := by
-        simp only [← AddMonoidHom.map_trace, Algebra.smul_def, ← map_mul]
-        exact h𝒥.smul_trace_mem g
-      tie_mem g k := by
-        have h_eq (x : Y) : (F (u x (τ k)) - 1) * F (u x g) = F ((u x (τ k) - 1) * u x g) ∧
-            aeval (F (u x (φ k))) ((X - 1) * ε k.1) * F (u x g) =
-              F (aeval (u x (φ k)) ((X - 1) * ε k.1) * u x g) := by
-          simp [aeval_algHom_apply]
-        change (fun x ↦ MvPolynomial.C ((F (u x (τ k)) - 1) * F (u x g)).trace -
-          MvPolynomial.X k.1 * MvPolynomial.C (aeval (F (u x (φ k))) ((X - 1) * ε k.1) *
-            F (u x g)).trace) ∈ 𝒥
-        simp only [h_eq, htr]
-        exact h𝒥.trace_relation_mem g k }
-  have h := hT.tieIdeal_le hU ρ₀
-  simp only [map_mul] at h
-  exact h
+  apply (TauCeti.tieIdeal_le_iff).2
+  -- The generators are the common kernel, the `p` multiples, the ties and the `ρ₀` multiples.
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · refine fun r hr ↦ mem_sup_left (mem_traceLeftIdeal_of_forall u 𝒥 fun g ↦ ?_)
+    have h_zero (x : Y) : polyAction J (u x) r = 0 :=
+      RingHom.mem_ker.1 ((Submodule.mem_iInf _).1 hr x)
+    simp [h_zero, ← Pi.zero_def]
+  · intro r _
+    rw [← mul_smul_one]
+    exact mem_sup_left (Ideal.mul_mem_left _ r (smul_one_mem_traceLeftIdeal u 𝒥 h𝒥))
+  · exact fun k ↦ mem_sup_left (tie_mem_traceLeftIdeal u 𝒥 h𝒥 k)
+  · exact fun r hr ↦ mem_sup_right (mem_map_of_mem hr)
 
 end TraceIdeal
 
@@ -480,7 +475,6 @@ lemma exists_tiedRows_addVal_det_le [DVR O] {r ι : Type} [Fintype r] [Decidable
     ∃ B₀ : Matrix ι ι (MvPolynomial J O)[G],
       (∀ i : ι, B₀ i ∈ tiedRows u gen p τ φ ε (tiedNormalizer J γ a c₁)) ∧
       addVal O (Matrix.comp ι ι r r O (B₀.map (polyActionAtZero J ρ))).det ≤ b₀ := by
-  -- `polyActionAtZero J ρ` is onto because its image contains `Set.range ρ`, which spans.
   have h_surj : Function.Surjective (polyActionAtZero J ρ) := by
     refine (polyActionAtZero J ρ).toLinearMap.range_eq_top.1 (top_unique (hρ_span ▸ span_le.2 ?_))
     rintro _ ⟨g, rfl⟩
@@ -495,7 +489,6 @@ lemma exists_tiedRows_addVal_det_le [DVR O] {r ι : Type} [Fintype r] [Decidable
     TauCeti.exists_tiedRows_addVal_det_le_length_ribetCocycles (K := FractionRing O)
       (sum_coordRows_mul_sub_mem_tieIdeal u hz) (polyActionAtZero J ρ) h_surj h_X
       (by rw [polyActionAtZero_single, hργ]) hc₁
-  -- Identify Tau Ceti's Ribet cocycle module with `ribetCocyclesVanishingOn`.
   have h_eq : TauCeti.ribetCocycles O (r → DivisibleQuot O)
       (fun h x ↦ polyAction J (u x) (MonoidAlgebra.single h 1) - 1)
       (fun g ↦ polyActionAtZero J ρ (MonoidAlgebra.single g 1)) (insert γ (Set.range τ)) =
@@ -555,43 +548,6 @@ structure CharacterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t :
   add_eq_mul_prod : ∀ e : Fin t, detSum e + correction e = multiplier e * ∏ j : J with ty j = e,
     MvPolynomial.X j
 
-/-- Transfer a `New.Selmer.HasTriangleCost` on `Z.map f` along `f = (funUnique Unit)⁻¹ ∘ _` to
-Tau Ceti's `Submodule.HasTriangleCost` on `Z`. -/
-private lemma hasTriangleCost_of_map_funUnique {O G J : Type} [CommRing O] [LinearOrder J]
-    {p C : O} {τ τ' φ φ' : J → G} {I : Finset J} {b : ℕ∞}
-    {Z : Submodule O (G → QuotSpan p)}
-    (h : New.Selmer.HasTriangleCost
-      (Z.map ((LinearEquiv.funUnique Unit O (QuotSpan p)).symm.toLinearMap.compLeft G))
-      τ τ' φ φ' I C b) :
-    Submodule.HasTriangleCost Z τ τ' φ φ' I C b := by
-  let e := (LinearEquiv.funUnique Unit O (QuotSpan p)).symm
-  let f := e.toLinearMap.compLeft G
-  obtain ⟨A, htri, hlen⟩ := h
-  have hvan : (Submodule.pi A (⊥ : G → Submodule O (Unit → QuotSpan p))).comap f =
-      Submodule.pi A (fun _ ↦ ⊥) := by
-    ext c
-    simp [Submodule.mem_pi, f, e, funext_iff]
-  have htor : (torsionBy O (G → Unit → QuotSpan p) C).comap f = torsionBy O (G → QuotSpan p) C := by
-    ext c
-    simp [mem_torsionBy_iff, f, e]
-  refine Submodule.hasTriangleCost_iff.mpr ⟨A, fun j hj c hc hτ hφ ↦ ?_, fun S hS hτ hφ ↦ ?_⟩
-  · apply e.injective
-    rw [map_smul, map_smul]
-    exact htri j hj (f c) ⟨mem_map_of_mem hc.1, hvan.ge hc.2⟩
-      fun i hi ↦ ⟨congrArg e (hτ i hi), fun hI ↦ congrArg e (hφ i hI hi)⟩
-  · have hSf : S.map f ≤ Z.map f ⊓ Submodule.pi A ⊥ :=
-      le_inf (map_mono (hS.trans inf_le_left))
-        (map_le_iff_le_comap.mpr (hvan ▸ hS.trans inf_le_right))
-    have bound := hlen (S.map f) hSf fun c hc ↦ by
-      obtain ⟨d, hd, rfl⟩ := hc
-      exact ⟨fun j ↦ ⟨e.map_eq_zero_iff.mpr (hτ d hd j).1, e.map_eq_zero_iff.mpr (hτ d hd j).2⟩,
-        fun j hj ↦ congrArg e (hφ d hd j hj)⟩
-    rw [← relLength_comap Z f, ← relLength_comap S f, hvan, htor] at bound
-    have hsub : (torsionBy O (G → QuotSpan p) C).comap S.subtype = torsionBy O S C := by
-      ext c
-      simp [mem_torsionBy_iff, Subtype.ext_iff, funext_iff]
-    rwa [relLength, relLength, submoduleOf, submoduleOf, hsub] at bound
-
 /-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, let `gen` list the
 `δ v` and the members of `s₀` and of `s` (`ribetGenerators`), with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`), and put
@@ -630,7 +586,6 @@ lemma nonempty_characterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G]
     Nonempty (CharacterRows u ξ δ o s₀ s γ a c₁ C p τ φ ε ty b) := by
   let eU := (LinearEquiv.funUnique Unit O (QuotSpan p)).symm
   let fU := eU.toLinearMap.compLeft G
-  -- Lift Tau Ceti character cocycles `G → O / p` to `G → Unit → O / p`.
   have h_lift (e : Fin t) {Z : Submodule O (G → QuotSpan p)}
       (hZ : ∀ c ∈ Z, TauCeti.IsCharacterCocycle
         (fun h x ↦ polyAction J (u x) (MonoidAlgebra.single h 1) - 1) (ξ e) (Set.range δ) γ a c) :
@@ -653,11 +608,10 @@ lemma nonempty_characterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G]
       polyAction_aeval, hδ_poly, map_zero]
   have hnorm : tiedNormalizer J γ a c₁ = TauCeti.tiedNormalizer γ a c₁ :=
     (TauCeti.tiedNormalizer_def γ a c₁).symm
-  -- Delegate the character-row construction to Tau Ceti and pack the fields into `CharacterRows`.
   obtain ⟨n, w, B, M, Γ, ζ, hM, hdet, hsum, hζ, hΓ⟩ :=
     TauCeti.exists_tiedRows_det_map_eq (sum_coordRows_mul_sub_mem_tieIdeal u hz)
       (fun e h ↦ by rw [polyChar_single, one_mul]) hξγ (fun e v ↦ hξδ v e) ho hp hε hq ty
-      (fun e Z hZ ↦ hasTriangleCost_of_map_funUnique (h_cost e (Z.map fU) (h_lift e hZ)))
+      (fun e Z hZ ↦ triangleCost_of_map_equiv eU (h_cost e (Z.map fU) (h_lift e hZ)))
       (fun e Z hZ ↦ Submodule.isDetectedBy_iff.2 fun c hc hcs ↦ by
         have h0 := h_detect e (Z.map fU) (h_lift e hZ) (fU c) (mem_map_of_mem hc)
           fun g hg ↦ funext fun _ ↦ hcs g ⟨⟨g, hg⟩, rfl⟩
@@ -674,7 +628,7 @@ lemma nonempty_characterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G]
             correction_mem_colon := fun e ↦ by
               rw [mem_colon_singleton, smul_eq_mul, mem_nonDivisorIdeal_iff_coeff_eq_zero]
               intro d hd
-              rw [neg_mul, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, hζ e d hd, neg_zero]
+              rw [neg_mul, AddMonoidAlgebra.coeff_neg, _root_.neg_apply, hζ e d hd, neg_zero]
             add_eq_mul_prod := fun e ↦ by rw [hsum, add_neg_cancel_right] }⟩
 
 end Steps
