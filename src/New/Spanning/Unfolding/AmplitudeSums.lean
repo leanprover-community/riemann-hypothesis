@@ -107,22 +107,26 @@ lemma measurePreserving_pi_orbitMeasure {A : Subgroup 𝔰.G₁} (ν : Measure A
       measurePreserving_orbitMeasure (ν := ν) (μ := (volume : Measure 𝔰.G₁))).comp
     (measurePreserving_arrowProdEquivProdArrow ..).symm
 
-/-- Let `g j`, for `j` in a countable index set `J`, be measurable functions with values in a
-finite-dimensional space `EuclideanSpace ℂ I`, and let the sum over `j` of the integrals of `‖g j‖`
-be finite. Then the `i`-th coordinate of `∑' j, ∫ g j` equals the integral of `∑' j, (g j x) i`. -/
-lemma tsum_integral_apply {X J I : Type*} [MeasurableSpace X] {μ : Measure X} [Countable J]
-    [Fintype I] {g : J → X → EuclideanSpace ℂ I} (hg_meas : ∀ j : J, Measurable (g j))
-    (hg_fin : ∑' j : J, ∫⁻ x : X, ‖g j x‖ₑ ∂μ < ∞) (i : I) :
-    (∑' j : J, ∫ x : X, g j x ∂μ) i = ∫ x : X, ∑' j : J, g j x i ∂μ := by
-  -- Take the `i`-th coordinate through the sum and the integral, then exchange the two.
-  have h_integrable (j) : Integrable (g j) μ := ⟨by fun_prop, (le_tsum _ j).trans_lt hg_fin⟩
-  have h_coord_fin : ∑' j, ∫⁻ x, ‖g j x i‖ₑ ∂μ < ∞ := by grw [PiLp.eNorm_apply_le, hg_fin]
+/-- If the integrals of the norms of `g j` are summable, so are those of `L ∘ g j` by the
+operator norm bound. Thus we can exchange the sum and integral after applying `L`. -/
+lemma map_tsum_integral {X J B C : Type*} [MeasurableSpace X] {μ : Measure X} [Countable J]
+    [NormedAddCommGroup B] [NormedSpace ℝ B] [CompleteSpace B]
+    [NormedAddCommGroup C] [NormedSpace ℝ C] [CompleteSpace C]
+    {g : J → X → B} (hg_meas : ∀ j, AEStronglyMeasurable (g j) μ)
+    (hg_fin : ∑' j, ∫⁻ x, ‖g j x‖ₑ ∂μ < ∞) (L : B →L[ℝ] C) :
+    L (∑' j, ∫ x, g j x ∂μ) = ∫ x, ∑' j, L (g j x) ∂μ := by
+  have h_integrable (j) : Integrable (g j) μ := ⟨hg_meas j, (le_tsum _ j).trans_lt hg_fin⟩
+  have h_map_fin : ∑' j, ∫⁻ x, ‖L (g j x)‖ₑ ∂μ < ∞ := by
+    grw [L.le_opENorm]
+    simp_rw [lintegral_const_mul' _ _ eNorm_ne_top, ENNReal.tsum_mul_left]
+    exact ENNReal.mul_lt_top eNorm_lt_top hg_fin
   have h_summable : Summable fun j ↦ ∫ x, g j x ∂μ :=
     .of_eNorm (ne_of_lt (by grw [eNorm_integral_le_lintegral_eNorm, hg_fin]))
   calc
-    _ = ∑' j, (∫ x, g j x ∂μ) i := (EuclideanSpace.proj i).map_tsum h_summable
-    _ = ∑' j, ∫ x, g j x i ∂μ := tsum_congr fun j ↦ eval_integral_piLp (h_integrable j).eval_piLp i
-    _ = ∫ x, ∑' j, g j x i ∂μ := (integral_tsum (by fun_prop) h_coord_fin.ne).symm
+    _ = ∑' j, L (∫ x, g j x ∂μ) := L.map_tsum h_summable
+    _ = ∑' j, ∫ x, L (g j x) ∂μ := tsum_congr fun j ↦ (L.integral_comp_comm (h_integrable j)).symm
+    _ = ∫ x, ∑' j, L (g j x) ∂μ :=
+      (integral_tsum (fun j ↦ (L.integrable_comp (h_integrable j)).1) h_map_fin.ne).symm
 
 /-- The group `S.ResidueGL`, a finite product of general linear groups over finite residue fields,
 is finite. -/
