@@ -1,8 +1,10 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Determinant.SharedColumns
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors
+import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.BorderedDeterminant
 import Lib.Cohomology.Etale.Basic
 import Lib.General.Analysis.HolomorphicIntegrals
@@ -32,6 +34,7 @@ Notions from other files:
 ## Main definitions and results
 
 * `New.volumeRatio`: the ratio `ν(y)` of the two volumes.
+* `New.RealPlace.IsNegativeBasis.volumeRatio_eq`: `ν(y)` in a basis of `y V₋ ∩ I^⊥`.
 * `New.RealPlace.IsTriangularBasis.norm_det_mul_le_volumeRatio`: the lower bound for `ν(y)`.
 * `New.RealPlace.differenceX₀_eq_add`: the dependence of `v` on the unipotent element.
 * `New.RealPlace.exists_majorant_volumeRatio_inv_pow`: an integrable majorant of `ν ^ (-(k + i))`.
@@ -68,27 +71,20 @@ lemma RealPlace.form_frameCols_mulVec (x : Fin (𝔰.ϱ + 1) → ℂ) :
   simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, sum_univ_castSucc, J₁_eq,
     RCLike.conj_mul, Matrix.one_apply]
 
-private lemma J₁_eq_tauCeti :
-    𝔰.J₁ = TauCeti.splitGram 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ)) := by
-  ext (a | (x | ⟨⟩) | a) (b | (y | ⟨⟩) | b) <;> simp [splitGram, middleGram, Matrix.one_apply]
-
-private lemma besselFrame_eq_tauCeti : 𝔰.besselFrame = TauCeti.besselFrame := by
-  funext b; cases b using lastCases <;> simp [besselFrame]
-
-private abbrev toTauG₁ (y : 𝔰.G₁) :
-    unitaryGroupOf (TauCeti.splitGram 𝔰.ϱ (TauCeti.middleGram (κ := 𝔰.κ) (1 : ℂ))) :=
-  ⟨y.val, J₁_eq_tauCeti ▸ y.property⟩
-
-private lemma frameVolume_eq_besselFrameVolume (y : 𝔰.G₁) :
-    frameVolume y = TauCeti.besselFrameVolume (toTauG₁ y) := by
-  rw [frameVolume, TauCeti.besselFrameVolume_def, conjTranspose_mul, conjTranspose_sub,
-    conjTranspose_one, isHermitian.eq, Matrix.mul_assoc 𝔰.frameColsᴴ,
-    conjTranspose_inclMatrix_mul_mul_inclMatrix, J₁_eq_tauCeti, besselFrame_eq_tauCeti]; rfl
-
 /-- For `γ ∈ G₁`, the volume `frameVolume γ` of the projection of the frame `e₁, …, e_ϱ, z` to the
 negative space `γ V₋` is positive. -/
-lemma frameVolume_pos (γ : 𝔰.G₁) : 0 < frameVolume γ :=
-  frameVolume_eq_besselFrameVolume γ ▸ TauCeti.besselFrameVolume_pos (toTauG₁ γ)
+lemma frameVolume_pos (γ : 𝔰.G₁) : 0 < frameVolume γ := by
+  -- Let `v` be in the kernel and `w = γ⁻¹ (frameCols v)`. Then `w` is fixed by `J₁`, so its form
+  -- is `|w| ^ 2`; the form is `≤ 0` on the span of the frame and `γ⁻¹` preserves it, so `w = 0`
+  -- and `v = 0`.
+  simp_rw [frameVolume, norm_pos_iff, ← exists_mulVec_eq_zero_iff.not, ← mulVec_mulVec]
+  intro ⟨v, hv, h_ker⟩
+  set w : 𝔰.BesselIndex → ℂ := γ⁻¹.val.val *ᵥ 𝔰.frameCols *ᵥ v
+  have hw : w = 0 := dotProduct_star_self_pos_iff.not_left.1 <| by
+    simp [(congrArg (star w ⬝ᵥ ·) (J₁_mulVec_eq_self h_ker).symm).trans
+      ((U.form_mulVec_mulVec γ⁻¹ _ _).trans (form_frameCols_mulVec v)), not_lt_of_ge]
+  simpa [w, inclMatrix_gram_eq_one besselFrame_injective, hv] using
+    congrArg (fun x => 𝔰.frameColsᴴ *ᵥ γ.val.val *ᵥ x) hw
 
 /-- The volume does not change when the point `y` is moved by a unipotent element `γ` that fixes
 every vector of the frame. -/
@@ -106,7 +102,7 @@ lemma continuous_frameVolume : Continuous (frameVolume : 𝔰.G₁ → ℝ) := b
 
 /-- The ratio `ν(y)` of the volumes of the projections of the frame of `γ` and of the standard
 frame to the negative space `y V₋`. Vectors shared by the two flags cancel in it
-(`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRatio_eq`). -/
+(`New.RealPlace.IsNegativeBasis.volumeRatio_eq`). -/
 def volumeRatio (y : 𝔰.G₁) : ℝ := frameVolume (γ⁻¹ * y) / frameVolume y
 
 /-- The ratio `volumeRatio γ y` is positive. -/
@@ -147,6 +143,20 @@ lemma RealPlace.posSemidef_neg_gram_mul_frameCols (γ : 𝔰.G₁) {m : Type}
     intro i; by_cases hi : i = 𝔰.top <;> simp [hi]
   simpa [Matrix.mul_assoc] using h.conjTranspose_mul_mul_same a
 
+/-- Let `X₀` be the positive definite part of the form `J₁`; its basis vectors are the columns of
+`definiteCols`, so `definiteColsᴴ * Y` holds the coordinates in `X₀` of the columns of `Y`. If
+these columns are orthogonal for `J₁` to the frame `e₁, …, e_ϱ, z`, their Gram matrix for `J₁` is
+the Euclidean Gram matrix of their coordinates in `X₀`. -/
+lemma RealPlace.gram_definiteCols_mul_eq {m : Type} {Y : Matrix 𝔰.BesselIndex m ℂ}
+    (hY : 𝔰.frameColsᴴ * 𝔰.J₁ * Y = 0) :
+    (𝔰.definiteColsᴴ * Y)ᴴ * (𝔰.definiteColsᴴ * Y) = Yᴴ * 𝔰.J₁ * Y := by
+  obtain ⟨h_eStar, h_z⟩ :
+      (∀ (a : Fin 𝔰.ϱ) (l : m), Y (eStar a) l = 0) ∧ ∀ l : m, Y 𝔰.z l = 0 := by
+    simpa [← ext_iff, inclMatrix, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply,
+      forall_fin_succ'] using hY
+  simp [← Matrix.ext_iff, inclMatrix, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply,
+    h_eStar, h_z]
+
 /-- The left inverse of `frameCols` that vanishes on the orthogonal complement of the negative
 space `y V₋`. It gives the coordinates of the projection to `y V₋` in the projected frame. -/
 def RealPlace.frameLeftInverse (y : 𝔰.G₁) : Matrix (Fin 𝔰.n) 𝔰.BesselIndex ℂ :=
@@ -158,6 +168,12 @@ lemma RealPlace.frameLeftInverse_mul_frameCols (y : 𝔰.G₁) :
     frameLeftInverse y * 𝔰.frameCols = 1 := by
   simpa [frameLeftInverse, Matrix.mul_assoc] using
     nonsing_inv_mul _ (norm_pos_iff.1 (frameVolume_pos y)).isUnit
+
+/-- The ratio is the modulus of the determinant of the projection of `γ f` to `y V₋`, written in
+the basis given by the projection of `f`. -/
+lemma RealPlace.volumeRatio_eq_norm_det (y : 𝔰.G₁) :
+    volumeRatio γ y = ‖(frameLeftInverse y * γ.val.val * 𝔰.frameCols).det‖ := by
+  simp [volumeRatio, frameVolume, frameLeftInverse, Matrix.mul_assoc, div_eq_inv_mul]
 
 /-- If the vector `frameCols x = γ frameCols x'` lies in the span of the frame `f` and in the span
 of `γ f`, then its products with the frame `γ f` are `(0, …, 0, -x' top)`. That is,
@@ -199,6 +215,61 @@ lemma RealPlace.J₁_mul_frameLeftInverse_conjTranspose (y : 𝔰.G₁) :
     conjTranspose_conjTranspose, conjTranspose_nonsing_inv, ← Matrix.mul_assoc,
     ← Matrix.mul_assoc 𝔰.J₁, J₁_mul_inv_conjTranspose, Matrix.mul_assoc y.val.val,
     J₁_mul_one_sub_J₁_mul, Matrix.mul_neg, Matrix.neg_mul]
+
+/-- The `-1` eigenspace `V₋` of `J₁` is spanned by the columns of `(1 - J₁) * frameCols`: a matrix
+`W` with `J₁ * W = -W` equals `(1 - J₁) * frameCols * a` for some matrix `a`. -/
+lemma RealPlace.exists_eq_one_sub_J₁_mul {m : Type} {W : Matrix 𝔰.BesselIndex m ℂ}
+    (hW : 𝔰.J₁ * W = -W) :
+    ∃ a : Matrix (Fin 𝔰.n) m ℂ, W = (1 - 𝔰.J₁) * 𝔰.frameCols * a := by
+  obtain ⟨h_eStar, h_X₀, -⟩ : (∀ (b : Fin 𝔰.ϱ) (l : m), W (eStar b) l = -W (.inl b) l) ∧
+      (∀ (x : 𝔰.κ) (l : m), W (𝔰.indexX₀ x) l = -W (𝔰.indexX₀ x) l) ∧
+      ∀ (b : Fin 𝔰.ϱ) (l : m), W (.inl b) l = -W (eStar b) l := by
+    simpa [← ext_iff, J₁_eq, inclMatrix, Matrix.mul_apply, Matrix.one_apply,
+      sum_univ_castSucc] using hW
+  have h_X₀_zero (x : 𝔰.κ) (l : m) : W (.inr (.inl (.inl x))) l = 0 := self_eq_neg.1 (h_X₀ x l)
+  refine ⟨of fun a l ↦ lastCases (W 𝔰.z l / 2) (fun b ↦ W (.inl b) l) a, ?_⟩
+  ext b l
+  obtain b | (b | ⟨⟩) | b := b <;>
+    simp [J₁_eq, inclMatrix, Matrix.mul_apply, Matrix.one_apply, sum_univ_castSucc, h_eStar,
+      h_X₀_zero, one_add_one_eq_two, mul_div_cancel₀]
+
+/-- A vector of the negative space `y V₋` is determined by its products for `J₁` with the frame
+`f`. Let `B = frameLeftInverse y` be the left inverse of `frameCols` (so `B f = 1`) that vanishes
+on the orthogonal complement of `y V₋` for `J₁`. If the columns of `y⁻¹ ω` lie in the `-1`
+eigenspace `V₋` of `J₁`, then `ω` is `J₁ Bᴴ` times the matrix `fᴴ J₁ ω` of these products. -/
+lemma RealPlace.eq_mul_of_J₁_mul_eq_neg {m : Type} {y : 𝔰.G₁} {ω : Matrix 𝔰.BesselIndex m ℂ}
+    (hω : 𝔰.J₁ * (y⁻¹.val.val * ω) = -(y⁻¹.val.val * ω)) :
+    ω = 𝔰.J₁ * (frameLeftInverse y)ᴴ * (𝔰.frameColsᴴ * 𝔰.J₁ * ω) := by
+  -- Both sides equal `y (F a)` for `y⁻¹ ω = F a`.
+  let F : Matrix 𝔰.BesselIndex (Fin 𝔰.n) ℂ := (1 - 𝔰.J₁) * 𝔰.frameCols
+  obtain ⟨a, ha⟩ : ∃ a : Matrix (Fin 𝔰.n) m ℂ, y⁻¹.val.val * ω = F * a :=
+    exists_eq_one_sub_J₁_mul hω
+  let M : 𝔰.FrameMatrix := Fᴴ * y⁻¹.val.val * 𝔰.frameCols
+  have hM_det : IsUnit Mᴴ.det := by
+    rw [det_conjTranspose]
+    exact (norm_pos_iff.1 (frameVolume_pos y)).isUnit.star
+  have h_products : 𝔰.frameColsᴴ * 𝔰.J₁ * ω = -(Mᴴ * a) := by
+    rw [← U.gram_invariant y⁻¹, Matrix.mul_assoc, hω, ha]
+    simp [M, Matrix.mul_assoc]
+  rw [h_products, J₁_mul_frameLeftInverse_conjTranspose, Matrix.neg_mul, Matrix.mul_neg,
+    neg_neg, Matrix.mul_assoc _ Mᴴ⁻¹, nonsing_inv_mul_cancel_left _ _ hM_det,
+    Matrix.mul_assoc y.val.val]
+  rwa [InvMemClass.coe_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible] at ha
+
+/-- Let the columns of `inclMatrix ℂ e` be the basis vectors at the indices `e l`, and let `pᴴ`
+be a left inverse of this matrix. Suppose that for each other index `b` the matrix `N` maps a
+vector `x'` to a vector `x` in the kernel of `pᴴ`, both with last nonzero coefficient at `b`,
+that of `x'` equal to `1` and that of `x` of modulus `1`. Then `|det N|` is the modulus of the
+determinant of the product of `pᴴ`, `N` and `inclMatrix ℂ e`. -/
+lemma RealPlace.norm_det_eq_norm_det_mul_inclMatrix {n m : ℕ} {e : Fin m → Fin n}
+    {N : Matrix (Fin n) (Fin n) ℂ} {p : Matrix (Fin n) (Fin m) ℂ} (hp : pᴴ * inclMatrix ℂ e = 1)
+    (h_off : ∀ b : Fin n, b ∉ Set.range e → ∃ x x' : Fin n → ℂ, N *ᵥ x' = x ∧ pᴴ *ᵥ x = 0 ∧
+      ‖x b‖ = 1 ∧ x' b = 1 ∧ ∀ a : Fin n, a > b → x a = 0 ∧ x' a = 0) :
+    ‖N.det‖ = ‖(pᴴ * (N * inclMatrix ℂ e)).det‖ := by
+  rw [mul_inclMatrix] at hp ⊢
+  refine Matrix.norm_det_eq_norm_det_mul_submatrix hp fun b hb ↦ ?_
+  obtain ⟨x, x', hN, hx, hx_norm, hx', h_above⟩ := h_off b hb
+  exact ⟨x, x', hN, hx, by rw [hx_norm, hx', norm_one], by rw [hx']; exact one_ne_zero, h_above⟩
 
 end Frame
 
@@ -245,14 +316,72 @@ matrix `Z` of the products of the frames. -/
 abbrev RealPlace.subframeBlock (Z : 𝔰.FrameMatrix) : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ :=
   Z.submatrix (subframeIndex hi) (subframeIndex hi)
 
-private lemma RealPlace.normOnePairOccursFrom_toTauCeti (hγ : NormOnePairOccursFrom j γ) :
-    TauCeti.BesselNormOnePairOccursFrom j γ.val.val := by
-  obtain ⟨c, hc, h_flag⟩ := hγ
-  refine TauCeti.besselNormOnePairOccursFrom_iff.2 ⟨c, hc, fun b hb ↦ ?_⟩
-  obtain ⟨x, y, h_eq, hx, hy, h_above⟩ := h_flag b hb
-  simp only [frameImage, mulVec_eq_sum, op_smul_eq_smul, besselFrame_eq_tauCeti] at h_eq
-  exact TauCeti.pairOccursInColumnsAt_iff_exists_sum_eq.2
-    ⟨x, y, h_eq, hx, hy, fun a ha ↦ h_above a (not_le.1 ha)⟩
+/-- The columns of `ω` lie in the negative space at `y`, are orthogonal to `I = A ∩ γ A`, where `A`
+is the isotropic space, and pair perfectly with the subframe. For `γ` with norm-one pairs occurring
+from level `j` with `i = min ϱ j` they are a basis of `y V₋ ∩ I^⊥`. -/
+structure RealPlace.IsNegativeBasis (γ y : 𝔰.G₁) (ω : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ) :
+    Prop where
+  /-- The columns of `y⁻¹ ω` lie in `V₋`. -/
+  J₁_mul : 𝔰.J₁ * (y⁻¹.val.val * ω) = -(y⁻¹.val.val * ω)
+  /-- The columns of `ω` are orthogonal to every vector `f x = γ f x'` that lies in `A`. -/
+  orthogonal : ∀ x x' : Fin (𝔰.ϱ + 1) → ℂ,
+    γ.val.val *ᵥ 𝔰.frameCols *ᵥ x' = 𝔰.frameCols *ᵥ x →
+    x 𝔰.top = 0 → (𝔰.frameColsᴴ * 𝔰.J₁ * ω)ᴴ *ᵥ x = 0
+  /-- The products of the subframe with the columns of `ω` form an invertible matrix. -/
+  det_ne_zero : ((subframeCols hi)ᴴ * 𝔰.J₁ * ω).det ≠ 0
+
+/-- **The weight modulo `I`.** Let `γ, y ∈ G₁`, let `f = (e₁, …, e_ϱ, z)` be the frame, `A` the span
+of the `e_a`, `I = A ∩ γ A` and `V₋` the `-1` eigenspace of `J₁`. Let `NormOnePairOccursFrom j γ`
+hold, with `i = min ϱ j`; `subframeCols` has the vectors `e₁, …, e_i, z` of the subframe as columns.
+Let `ω` be a negative basis (`IsNegativeBasis`): its `i + 1` columns lie in `y V₋`, are orthogonal
+to `I` for `J₁`, and their `J₁`-products with the subframe form an invertible matrix. Then
+`volumeRatio γ y`, the ratio `ν(y)` of the volumes of the projections of `γ f` and `f` to `y V₋`, is
+the modulus of the determinant of the products of `ω` with `γ e₁, …, γ e_i, γ z`, divided by that of
+the products of `ω` with `e₁, …, e_i, z`. -/
+theorem RealPlace.IsNegativeBasis.volumeRatio_eq (hi_le : i ≤ 𝔰.ϱ)
+    {ω : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ} (hω : IsNegativeBasis hi_le γ y ω)
+    (hγ : NormOnePairOccursFrom j γ) (hij : i = min 𝔰.ϱ j) :
+    volumeRatio γ y =
+      ‖(((γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) * subframeCols hi_le)ᴴ * 𝔰.J₁ * ω).det‖ /
+        ‖((subframeCols hi_le)ᴴ * 𝔰.J₁ * ω).det‖ := by
+  -- `N` is the matrix of the projection of `γ f` in the basis given by the projection of `f`.
+  -- `P` holds the products of the frame with `ω`, and `P * (inclᴴ * P)⁻¹` those with the basis
+  -- dual to the subframe. The shared vectors reduce `det N` to a determinant on the subframe.
+  obtain ⟨ζ, hζ, h_flag⟩ : ∃ ζ : ℂ, ζ * star ζ = 1 ∧
+      ∀ b : Fin (𝔰.ϱ + 1), j ≤ b.val → PairOccursAt γ ζ 1 b := hγ
+  have hζ_norm : ‖ζ‖ = 1 := CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.mpr hζ)
+  let incl : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := inclMatrix ℂ (subframeIndex hi_le)
+  let N : 𝔰.FrameMatrix := frameLeftInverse y * γ.val.val * 𝔰.frameCols
+  let P : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := 𝔰.frameColsᴴ * 𝔰.J₁ * ω
+  have h_subframe_products : (subframeCols hi_le)ᴴ * 𝔰.J₁ * ω = inclᴴ * P := by
+    simp only [P, incl, conjTranspose_mul, Matrix.mul_assoc]
+  have h_det : IsUnit (inclᴴ * P).det := by
+    simpa only [h_subframe_products, isUnit_iff_ne_zero] using hω.det_ne_zero
+  have h_image : (γ.val.val * subframeCols hi_le)ᴴ * 𝔰.J₁ * ω = (N * incl)ᴴ * P := by
+    conv_lhs => rw [eq_mul_of_J₁_mul_eq_neg hω.J₁_mul]
+    simp [N, P, incl, Matrix.mul_assoc, mul_mul_eq_of_mul_eq mul_self]
+  have h_left_inv : (P * (inclᴴ * P)⁻¹)ᴴ * incl = 1 := by
+    simpa [Matrix.mul_assoc] using congrArg conjTranspose (mul_nonsing_inv _ h_det)
+  have h_reduce : ‖N.det‖ = ‖((P * (inclᴴ * P)⁻¹)ᴴ * (N * incl)).det‖ := by
+    refine norm_det_eq_norm_det_mul_inclMatrix h_left_inv fun b hb ↦ ?_
+    obtain ⟨h_le, h_ne⟩ : i ≤ b ∧ b ≠ 𝔰.top := le_and_ne_top_of_notMem_range hi_le hb
+    have h_level : j ≤ b.val := by grind
+    obtain ⟨x, x', h_shared, hx_lead, h_lead, h_above⟩ : PairOccursAt γ ζ 1 b :=
+      h_flag b h_level
+    have h_frames : γ.val.val *ᵥ 𝔰.frameCols *ᵥ x' = 𝔰.frameCols *ᵥ x := by
+      rw [mulVec_mulVec, mul_inclMatrix]
+      exact h_shared.symm
+    have hx_top : x 𝔰.top = 0 := (h_above _ (lt_top_iff_ne_top.2 h_ne)).1
+    refine ⟨x, x', ?_, ?_, (congrArg norm hx_lead).trans hζ_norm, h_lead, h_above⟩
+    · simp [N, ← mulVec_mulVec, h_frames, mulVec_mulVec x, frameLeftInverse_mul_frameCols]
+    · rw [conjTranspose_mul, ← mulVec_mulVec, hω.orthogonal x x' h_frames hx_top, mulVec_zero]
+  calc
+    volumeRatio γ y = ‖((P * (inclᴴ * P)⁻¹)ᴴ * (N * incl)).det‖ :=
+      (volumeRatio_eq_norm_det γ y).trans h_reduce
+    _ = ‖((N * incl)ᴴ * P).det‖ / ‖(inclᴴ * P).det‖ := by
+      rw [← norm_star, ← det_conjTranspose]
+      simp [← Matrix.mul_assoc, det_mul _ (inclᴴ * P)⁻¹, div_eq_mul_inv]
+    _ = _ := by rw [h_image, h_subframe_products]
 
 /-- The products of the frame with the basis of the span of `γ e₁, …, γ e_i, γ z` that is dual to
 the subframe `e₁, …, e_i, z`, in terms of the matrix `Z` of the products of the two frames. -/
@@ -358,47 +487,23 @@ lemma conjTranspose_subframeCols_mul_J₁_mul_eq (h : IsTriangularBasis hi y Z �
   rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc 𝔰.frameColsᴴ,
     h.products_eq, ← Matrix.mul_assoc, inclMatrix_mul_dualProducts hi hδ, Matrix.one_mul]
 
-private lemma mul_subframeCols_eq_submatrix {m : Type*} (M : Matrix m 𝔰.BesselIndex ℂ) :
-    M * subframeCols hi = M.submatrix id (TauCeti.besselFrame ∘ TauCeti.besselSubframe hi) := by
-  rw [subframeCols, ← Matrix.mul_assoc, mul_inclMatrix, mul_inclMatrix, submatrix_submatrix,
-    besselFrame_eq_tauCeti]
-  congr 1; funext l; cases l using lastCases <;> simp
-
-private lemma conjTranspose_mul_J₁_mul_subframeCols (h : IsTriangularBasis hi y Z ω L)
-    (hδ : (subframeBlock hi Z).det ≠ 0) : ωᴴ * 𝔰.J₁ * subframeCols hi = Lᴴ := by
-  rw [← h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ]; simp [isHermitian.eq, Matrix.mul_assoc]
-
-/-- A triangular basis `ω` for `Z = realFrameGram γ` with invertible subframe block lies in
-`y V₋ ∩ (A ∩ γ A)^⊥` and pairs invertibly with the subframe. -/
-private lemma isBesselNegativeFrame (h : IsTriangularBasis hi y Z ω L)
+/-- Let `γ, y ∈ G₁`, let `Z` be the matrix of products of the frames `f` and `γ f` and let its block
+at the subframe `e₁, …, e_i, z` be invertible. Then a triangular basis `ω` is a negative basis: its
+columns lie in `y V₋`, pair perfectly with the subframe and are orthogonal to `A ∩ γ A`. -/
+lemma isNegativeBasis (h : IsTriangularBasis hi y Z ω L)
     (hZ : realFrameGram γ = Z) (hδ : (subframeBlock hi Z).det ≠ 0) :
-    TauCeti.IsBesselNegativeFrame hi (toTauG₁ γ) (toTauG₁ y) ω where
-  splitGram_mul := by simp only [← J₁_eq_tauCeti]; exact h.J₁_mul
-  orthogonal x x' hx h_shared := by
-    -- A vector of `I = A ∩ γ A` lies in `γ A`, so it is orthogonal to the frame of `γ`.
-    rw [← besselFrame_eq_tauCeti] at h_shared
-    obtain ⟨h_products, h_norm⟩ := conjTranspose_realFrameGram_mulVec
-      (by rw [mulVec_mulVec, mul_inclMatrix]; exact h_shared.symm)
-    have hx' : x' 𝔰.top = 0 := by rwa [hx, norm_zero, norm_eq_zero] at h_norm
-    have h_orth : Zᴴ *ᵥ x = 0 := by rw [← hZ, h_products, hx', neg_zero, Pi.single_zero]
-    rw [← J₁_eq_tauCeti, ← besselFrame_eq_tauCeti, ← mul_inclMatrix,
-      ← conjTranspose_conjTranspose (ωᴴ * 𝔰.J₁ * 𝔰.frameCols)]
-    simp [Matrix.mul_assoc, isHermitian.eq, h.products_eq, dualProducts, ← mulVec_mulVec, h_orth]
-  det_ne_zero := by
-    rw [← J₁_eq_tauCeti, ← mul_subframeCols_eq_submatrix,
-      h.conjTranspose_mul_J₁_mul_subframeCols hδ, det_conjTranspose]
-    exact star_ne_zero.2 h.det_ne_zero
-
-/-- The volume ratio `volumeRatio γ y` modulo `A ∩ γ A`, computed in a triangular basis `(ω, L)`. -/
-private lemma volumeRatio_eq (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ = Z)
-    (hγ : NormOnePairOccursFrom j γ) (hij : i = min 𝔰.ϱ j) (hδ : (subframeBlock hi Z).det ≠ 0) :
-    volumeRatio γ y = ‖(ωᴴ * 𝔰.J₁ * γ.val.val * subframeCols hi).det‖ / ‖L.det‖ := by
-  rw [volumeRatio, frameVolume_eq_besselFrameVolume, frameVolume_eq_besselFrameVolume]
-  refine (TauCeti.besselFrameVolumeRatio_def (toTauG₁ γ) (toTauG₁ y)).symm.trans ?_
-  rw [(h.isBesselNegativeFrame hZ hδ).besselFrameVolumeRatio_eq
-    (normOnePairOccursFrom_toTauCeti hγ) hij.ge]
-  simp only [← J₁_eq_tauCeti, ← mul_subframeCols_eq_submatrix,
-    h.conjTranspose_mul_J₁_mul_subframeCols hδ, det_conjTranspose, norm_star]
+    IsNegativeBasis hi γ y ω := by
+  have h_det : ((subframeCols hi)ᴴ * 𝔰.J₁ * ω).det ≠ 0 := by
+    rw [h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ]
+    exact h.det_ne_zero
+  refine ⟨h.J₁_mul, fun x x' h_shared hx ↦ ?_, h_det⟩
+  -- A vector of `I` lies in `γ A`, so it is orthogonal to the frame of `γ`.
+  obtain ⟨h_products, h_norm⟩ :
+      (realFrameGram γ)ᴴ *ᵥ x = Pi.single 𝔰.top (-x' 𝔰.top) ∧ ‖x' 𝔰.top‖ = ‖x 𝔰.top‖ :=
+    conjTranspose_realFrameGram_mulVec h_shared
+  have hx' : x' 𝔰.top = 0 := by rwa [hx, norm_zero, norm_eq_zero] at h_norm
+  have h_orth : Zᴴ *ᵥ x = 0 := by rw [← hZ, h_products, hx', neg_zero, Pi.single_zero]
+  simp [h.products_eq, dualProducts, ← mulVec_mulVec, h_orth]
 
 /-- The vectors `y⁻¹ ω_l` of a triangular basis are orthonormal in the `-1` eigenspace `V₋` of
 `J₁`, so the product for the form `J₁` of a vector `x` with `y⁻¹ ω_l` is at most the length of
@@ -408,15 +513,13 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
     ‖star x.ofLp ⬝ᵥ
       (𝔰.J₁ * (((y⁻¹ : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) * ω)).col l‖ ≤ ‖x‖ := by
   set W : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := y⁻¹.val.val * ω
-  have h_orthonormal : Wᴴ * W = 1 := by
+  have hW : Wᴴ * W = 1 := by
     exact neg_inj.mp ((gram_eq_neg_mul_of_J₁_mul h.J₁_mul).symm.trans h.gram_eq_neg_one)
   let w : EuclideanSpace ℂ 𝔰.BesselIndex := .toLp 2 (W.col l)
-  have h_cols : Orthonormal ℂ (fun j ↦ WithLp.toLp 2 (W.col j)) := by
-    refine orthonormal_iff_ite.mpr fun j k ↦ ?_
-    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-    exact (congrFun₂ h_orthonormal j k).trans Matrix.one_apply
+  have h_w : ‖w‖ = 1 := by
+    simpa [w, mulVec_single_one] using norm_toLp_mulVec_of_conjTranspose_mul_self hW (Pi.single l 1)
   rw [dotProduct_comm, col_mul_eq_mulVec_col]
-  exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_cols.norm_eq_one l, mul_one])
+  exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_w, mul_one])
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
@@ -485,11 +588,8 @@ be a triangular basis at `y`. Then the differences `imageBasis - ω` have the sa
 their classes `differenceX₀` in `X₀`. -/
 lemma gram_differenceX₀ (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ = Z) :
     (differenceX₀ hi γ Z ω L)ᴴ * differenceX₀ hi γ Z ω L =
-      (imageBasis hi γ Z L - ω)ᴴ * 𝔰.J₁ * (imageBasis hi γ Z L - ω) := by
-  rw [differenceX₀, conjTranspose_inclMatrix_mul, J₁_eq_tauCeti]
-  refine (Matrix.conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal _ ?_).symm
-  rw [← J₁_eq_tauCeti, ← besselFrame_eq_tauCeti, ← conjTranspose_inclMatrix_mul, ← Matrix.mul_assoc]
-  exact h.conjTranspose_frameCols_mul_J₁_mul_sub_eq_zero hZ
+      (imageBasis hi γ Z L - ω)ᴴ * 𝔰.J₁ * (imageBasis hi γ Z L - ω) :=
+  gram_definiteCols_mul_eq (h.conjTranspose_frameCols_mul_J₁_mul_sub_eq_zero hZ)
 
 /-- **A lower bound for the ratio.** Let norm-one pairs occur for `γ ∈ G₁` from level `j`, with
 `i = min ϱ j` and `Z` the products of the two frames. Let the determinant `δ` of the block of the
@@ -503,22 +603,40 @@ lemma norm_det_mul_le_volumeRatio (h : IsTriangularBasis hi y Z ω L)
     (hij : i = min 𝔰.ϱ j) (hδ : (subframeBlock hi Z).det ≠ 0) :
     ‖(subframeBlock hi Z).det‖ * ‖(1 + differenceX₀ hi γ Z ω L * (differenceX₀ hi γ Z ω L)ᴴ).det‖ ≤
       2 ^ (i + 1) * ‖L.det‖ ^ 2 * volumeRatio γ y := by
-  -- The form is `≤ 0` on the frame of `γ` and `gram_differenceX₀` identifies the difference Gram
-  -- matrix in `X₀`, so Tau Ceti's frame-difference Ostrowski–Taussky bound applies directly.
+  -- With `K = ωᴴ J ω'`, expanding the products of `ω' - ω` gives `-K - Kᴴ ≥ 1 + vᴴ v`, as the
+  -- form is `≤ 0` on the frame of `γ`. Apply the Ostrowski–Taussky inequality to `-K`.
   set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L with hω'
-  have hω'_eq : imageBasis hi γ Z L = γ.val.val * (𝔰.frameCols *
-      (inclMatrix ℂ (subframeIndex hi) * (subframeBlock hi Z)⁻¹ * L)) := by
-    simp only [imageBasis, Matrix.mul_assoc]
-  have h_ostrowski := isHermitian.norm_det_one_add_mul_conjTranspose_le_of_frame_difference
-    h.gram_eq_neg_one (hω'_eq.symm ▸ posSemidef_neg_gram_mul_frameCols γ _)
-    (h.gram_differenceX₀ hZ).symm
-  calc _ ≤ ‖(subframeBlock hi Z).det‖ * (2 ^ (i + 1) * ‖(ωᴴ * 𝔰.J₁ * ω').det‖) := by
-        rw [Fintype.card_fin] at h_ostrowski; grw [h_ostrowski]
+  set v : Matrix 𝔰.κ (Fin (i + 1)) ℂ := differenceX₀ hi γ Z ω L
+  let K : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ := ωᴴ * 𝔰.J₁ * ω'
+  have h_expand : -K + (-K)ᴴ - (1 + vᴴ * v) = -(ω'ᴴ * 𝔰.J₁ * ω') := by
+    rw [h.gram_differenceX₀ hZ, ← hω', conjTranspose_sub, Matrix.sub_mul, Matrix.sub_mul,
+      Matrix.mul_sub, Matrix.mul_sub, h.gram_eq_neg_one]
+    simp only [K, conjTranspose_neg, conjTranspose_mul, conjTranspose_conjTranspose,
+      isHermitian.eq, Matrix.mul_assoc]
+    abel
+  have h_negative : (-K + (-K)ᴴ - (1 + vᴴ * v)).PosSemidef := by
+    simpa only [h_expand, hω', imageBasis, Matrix.mul_assoc] using
+      posSemidef_neg_gram_mul_frameCols γ
+        (inclMatrix ℂ (subframeIndex hi) * (subframeBlock hi Z)⁻¹ * L)
+  have h_ostrowski : ‖(1 + vᴴ * v).det‖ ≤ 2 ^ (i + 1) * ‖(-K).det‖ := by
+    simpa only [Fintype.card_fin] using
+      (PosSemidef.one.add v.posSemidef_conjTranspose_mul_self).norm_det_le_two_pow_mul h_negative
+  have hL : 0 < ‖L.det‖ := norm_pos_iff.2 h.det_ne_zero
+  have h_det : ‖(-K).det‖ = volumeRatio γ y * ‖L.det‖ ^ 2 / ‖(subframeBlock hi Z).det‖ := by
+    have h_factor : K = ((γ.val.val * subframeCols hi)ᴴ * 𝔰.J₁ * ω)ᴴ * (subframeBlock hi Z)⁻¹ *
+      L := by
+      simp only [K, hω', imageBasis, conjTranspose_mul, conjTranspose_conjTranspose,
+        isHermitian.eq, Matrix.mul_assoc]
+    rw [(h.isNegativeBasis hZ hδ).volumeRatio_eq hi hγ hij,
+      h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ, det_neg, h_factor]
+    simp only [det_mul _ L, det_mul _ _⁻¹, det_conjTranspose, det_nonsing_inv, Ring.inverse_eq_inv,
+      norm_mul, norm_pow, norm_neg, norm_one, one_pow, norm_star, norm_inv]
+    field_simp
+  calc
+    _ = ‖(subframeBlock hi Z).det‖ * ‖(1 + vᴴ * v).det‖ := by rw [det_one_add_mul_comm]
+    _ ≤ ‖(subframeBlock hi Z).det‖ * (2 ^ (i + 1) * ‖(-K).det‖) := by grw [h_ostrowski]
     _ = _ := by
-      have hL := norm_ne_zero_iff.2 h.det_ne_zero; have hδ' := norm_ne_zero_iff.2 hδ
-      rw [h.volumeRatio_eq hZ hγ hij hδ, hω', imageBasis]
-      simp only [← Matrix.mul_assoc, det_mul, det_nonsing_inv, Ring.inverse_eq_inv, norm_mul,
-        norm_inv]
+      rw [h_det]
       field_simp
 
 end RealPlace.IsTriangularBasis
@@ -705,14 +823,13 @@ private lemma imageBasis_last_J₁_entries :
     have h_coeff : (subframeBlock hi Z)⁻¹ *ᵥ L.col (last i) = t • c := by
       rw [← one_mulVec (t • c), ← nonsing_inv_mul _ hδ.isUnit, ← mulVec_mulVec, mulVec_smul,
         h_block_mulVec, hL_col, ← Pi.single_smul, smul_eq_mul, ht_mul]
-    rw [imageBasis, ← mulVec_single_one, ← mulVec_mulVec, mulVec_single_one, ← mulVec_mulVec,
-      h_coeff, mulVec_smul, h_shared, mulVec_smul]
+    rw [imageBasis, col_mul_eq_mulVec_col, ← mulVec_mulVec, h_coeff, mulVec_smul, h_shared,
+      mulVec_smul]
   set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L
   have h_orth : (ω'ᴴ * 𝔰.J₁ * (ω' - ω)) (last i) (last i) = 0 := by
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ (ω' - ω).col (last i) = 0
-    rw [h_last, star_mulVec, vecMul_vecMul, ← dotProduct_mulVec, ← mulVec_single_one,
-      mulVec_mulVec, h.conjTranspose_frameCols_mul_J₁_mul_sub_eq_zero hZ, zero_mulVec,
-        dotProduct_zero]
+    rw [h_last, star_mulVec, vecMul_vecMul, ← dotProduct_mulVec, ← col_mul_eq_mulVec_col,
+      h.conjTranspose_frameCols_mul_J₁_mul_sub_eq_zero hZ, col_zero, Pi.zero_apply, dotProduct_zero]
   have h_self : (ω'ᴴ * 𝔰.J₁ * ω') (last i) (last i) = -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ ω'.col (last i) = _
     rw [← dotProduct_mulVec, h_last, form_frameCols_mulVec]
