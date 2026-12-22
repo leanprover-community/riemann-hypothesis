@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.GroupTheory.Index.Pi
+import TauCeti.RepresentationTheory.Automorphic.Bessel.FrameMoment
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 public import New.Spanning.Unfolding.FrameMass
 public import New.Spanning.Unfolding.PoincareSeries
@@ -29,9 +30,9 @@ general filling theorem applies.
   place has at most `b ^ (2 k)` coordinates, and their tensor product at most `b ^ (2 k f)`.
 * `New.Data.log_filling_besselDegree_mem_Icc`: two-sided bounds for the logarithm of the degree of
   the Bessel systems.
-* `New.Data.card_mul_card_classes_mul_prod_le`, `New.Data.card_sq_mul_mass_mul_prod_le`: two
-  products built from group orders, class number, masses, dimensions and degrees are at most
-  `(1 + b⁻⁹)` times `New.Filling.mainSecondMoment`.
+* `New.Data.card_mul_card_classes_mul_prod_le`: the product built from the reduced group order,
+  class number, frame masses, dimensions and degrees is at most `(1 + b⁻⁹)` times
+  `New.Filling.mainSecondMoment`.
 
 Notions from other files:
 * `New.Data.spaceY`: for an index `j`, the hermitian space `Y_j` with its adelic frame, hence its
@@ -397,68 +398,6 @@ lemma prod_frameMass_mul_div_eq :
         D.filling.besselDegree := by
   rw [prod_div_distrib, prod_mul_distrib, prod_pow, Fintype.card_pi, Nat.cast_prod, besselDegree]
 
-/-- At an infinite place `v`, let `fr_v` be the frame mass, `sph_k` the mass of the unit sphere in
-the rank `k` of `X₀`, `d_v` and `deg_v` the number of coordinates and the degree of the Bessel
-system, and `c_v = fr_v N ^ k d_v ^ 2 / (sph_k deg_v)`, with `N` the prime level. The product of
-the `sph_k c_v` over the `f` infinite places is `N ^ (k f) (∏ fr_v) d ^ 2 / deg`, where
-`d = ∏ d_v` and `deg = ∏ deg_v`: the masses `sph_k` cancel. -/
-lemma prod_unitSphereMass_mul_div_eq :
-    ∏ v : D.Φ, D.unitSphereMass D.k v * (D.frameMass v * D.N ^ D.k *
-        Fintype.card (D.filling.besselSystem v).Index ^ 2 /
-          (D.unitSphereMass D.k v * (D.filling.besselSystem v).deg)) =
-      (D.N ^ D.k) ^ D.f * ((∏ v : D.Φ, D.frameMass v) * Fintype.card D.filling.BesselCoord ^ 2 /
-        D.filling.besselDegree) := by
-  have h_const : ((D.N : ℝ) ^ D.k) ^ D.f = ∏ _v : D.Φ, (D.N : ℝ) ^ D.k := by simp
-  rw [← D.prod_frameMass_mul_div_eq, h_const, ← prod_mul_distrib]
-  congr! 1 with v
-  field_simp [(D.unitSphereMass_pos D.k v).ne']
-
-/-- The main second moment of the filling data is
-`(|H̄| (N ^ k - 1) ^ f mass_k d) ^ 2 / (deg mass_r)`, where `H̄` is the reduced image of `besselH`,
-`mass_l` is `New.mass` in rank `l`, and `d`, `deg` are the dimension and the degree of the tensor
-product of the Bessel systems. -/
-lemma filling_mainSecondMoment_eq :
-    D.filling.mainSecondMoment =
-      (Nat.card (D.filling.reducedImage besselH) * (D.N ^ D.k - 1) ^ D.f * mass D.E D.k *
-        Fintype.card D.filling.BesselCoord) ^ 2 / (D.filling.besselDegree * mass D.E D.r) := by
-  rw [mainSecondMoment, sourceDim, Nat.cast_mul, card_classes_eq_card_mul_pow_mul_mass, Shape.r,
-    D.card_rowIndex]
-
-/-- For the filling data of admissible data `D`, let `H̄` be the reduced image of `besselH`, `d_v`
-and `deg_v` the dimension and the degree of the Bessel system at `v`, `fr_v` the frame mass, `sph_k`
-the mass of the sphere in rank `k`, `mass_l` the mass `New.mass` in rank `l` and
-`c_v = fr_v N ^ k d_v ^ 2 / (sph_k deg_v)`. Then `|H̄| ^ 2 mass_k ∏ sph_k c_v` is at most
-`(1 + b⁻⁹)` times the main second moment `(n_X ∏ d_v) ^ 2 / (mass_r ∏ deg_v)`. Here `n_X` is the
-number of classes, `k`, `r` are the ranks of `X₀`, `Y₀`, and `b = D.b` is the weight at the
-`b`-places. -/
-theorem card_sq_mul_mass_mul_prod_le :
-    Nat.card (D.filling.reducedImage besselH) ^ 2 * mass D.E D.k *
-        ∏ v : D.Φ, D.unitSphereMass D.k v * (D.frameMass v * D.N ^ D.k *
-          Fintype.card (D.filling.besselSystem v).Index ^ 2 /
-            (D.unitSphereMass D.k v * (D.filling.besselSystem v).deg)) ≤
-      (1 + D.b⁻¹ ^ 9) * D.filling.mainSecondMoment := by
-  -- The left side is the left side of `prod_frameMass_mul_le` times the number `multiplier`.
-  let multiplier : ℝ := D.filling.mainSecondMoment / ((D.N ^ D.k) ^ D.f * mass D.E D.k)
-  have N_pos : (0 : ℝ) < D.N := mod_cast D.N_prime.pos
-  have deg_pos : 0 < D.filling.besselDegree := D.filling.besselDegree_pos
-  have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
-  have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
-  have pred_pos : (0 : ℝ) < D.N ^ D.k - 1 := D.pow_sub_one_pos
-  have multiplier_nonneg : 0 ≤ multiplier := by
-    simp only [multiplier, filling_mainSecondMoment_eq]
-    positivity
-  rw [D.prod_unitSphereMass_mul_div_eq]
-  calc
-    _ = (∏ v : D.Φ, D.frameMass v) * mass D.E D.r * (D.N ^ D.k / (D.N ^ D.k - 1)) ^ (2 * D.f) *
-        multiplier := by
-      simp only [multiplier, filling_mainSecondMoment_eq, div_pow, mul_comm 2 D.f, pow_mul]
-      field_simp
-    _ ≤ (1 + D.b⁻¹ ^ 9) * ((D.N ^ D.k) ^ D.f * mass D.E D.k) * multiplier :=
-      mul_le_mul_of_nonneg_right D.prod_frameMass_mul_le multiplier_nonneg
-    _ = (1 + D.b⁻¹ ^ 9) * D.filling.mainSecondMoment := by
-      simp only [multiplier]
-      field_simp
-
 /-- For the filling data of admissible data `D`, let `H̄` be the reduced image of `besselH`, `n_X`
 the number of classes, `d_v` and `deg_v` the dimension and the degree of the Bessel system at `v`
 and `fr_v` the frame mass. Then `|H̄| n_X ∏ fr_v d_v ^ 2 / deg_v` is at most `(1 + b⁻⁹)` times the
@@ -469,24 +408,14 @@ theorem card_mul_card_classes_mul_prod_le :
         ∏ v : D.Φ, D.frameMass v * Fintype.card (D.filling.besselSystem v).Index ^ 2 /
           (D.filling.besselSystem v).deg ≤
       (1 + D.b⁻¹ ^ 9) * D.filling.mainSecondMoment := by
-  -- With `n_X = |H̄| (N ^ k - 1) ^ f mass_k` the left side is at most the left side of
-  -- `card_sq_mul_mass_mul_prod_le`, which has `N ^ k` in place of `N ^ k - 1`.
-  let H : ℝ := Nat.card (D.filling.reducedImage besselH)
-  let Q : ℝ := (∏ v : D.Φ, D.frameMass v) * Fintype.card D.filling.BesselCoord ^ 2 /
-    D.filling.besselDegree
-  have frame_pos : 0 < ∏ v : D.Φ, D.frameMass v := prod_pos fun v _ ↦ D.frameMass_pos v
-  have deg_pos : 0 < D.filling.besselDegree := D.filling.besselDegree_pos
-  have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
-  have pred_pos : (0 : ℝ) < D.N ^ D.k - 1 := D.pow_sub_one_pos
-  rw [D.prod_frameMass_mul_div_eq, card_classes_eq_card_mul_pow_mul_mass]
-  calc
-    _ = H ^ 2 * mass D.E D.k * ((D.N ^ D.k - 1) ^ D.f * Q) := by ring
-    _ ≤ H ^ 2 * mass D.E D.k * ((D.N ^ D.k) ^ D.f * Q) := by
-      gcongr
-      linarith
-    _ ≤ (1 + D.b⁻¹ ^ 9) * D.filling.mainSecondMoment := by
-      rw [← D.prod_unitSphereMass_mul_div_eq]
-      exact D.card_sq_mul_mass_mul_prod_le
+  have h := (TauCeti.card_mul_prod_frameMass_le
+    (fun v : D.Φ ↦ (Fintype.card (D.filling.besselSystem v).Index : ℝ))
+    (sub_pos.mp D.pow_sub_one_pos) (prod_nonneg fun v _ ↦ (D.frameMass_pos v).le)
+    D.filling.besselDegree_pos.le (mass_pos D.E D.r) D.card_classes_eq_card_mul_pow_mul_mass
+    (by rw [mul_assoc (1 + _)]; exact D.prod_frameMass_mul_le)).1
+  rw [mainSecondMoment, sourceDim, besselDegree, Shape.r, D.card_rowIndex,
+    Fintype.card_pi, Nat.cast_mul, Nat.cast_prod, ← mul_div_assoc]
+  exact h
 
 /-- The order of the reduced unipotent group `Ū` of `D.filling`, cast to `ℝ`, is
 `M ^ (f * (ϱ * (2 * k + 2 * ϱ + 1)))`. -/
