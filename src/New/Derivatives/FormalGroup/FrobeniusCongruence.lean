@@ -2,12 +2,12 @@ module
 
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
 public import Lib.CM.FormalGroup.PrimeNotation
 public import Lib.CM.Integrality.LogTheta
 import Lib.CM.FormalGroup.FormalParameter
 import Lib.CM.GoodReduction
 import Lib.CM.Integrality.IntegralSections
-import Lib.General.Algebra.SeriesBounds
 
 /-!
 # Frobenius congruence for `θ` and the coefficient of `z ^ (p - 1)` in `x`
@@ -212,37 +212,30 @@ lemma norm_coeff_smul_negLogTheta_sub_rescale_le (hp : chiK d p ≠ 1) {n : ℕ}
       _ = ‖π‖ * (‖π‖ * ‖coeff (k + 2) C.negLogTheta‖) := by ring
       _ ≤ ‖π‖ := mul_le_of_le_one_right (norm_nonneg π) h_bound
 
-/-- For `x = z² + ⋯` and `2 * R.natDegree < q_p`, a norm bound of `‖π‖` on the coefficients
-of `R(x)` below degree `q_p` bounds every coefficient of `R` by `‖π‖`. Thus `π⁻¹ • R(x)`
-lies in the integral series ring. -/
-private lemma inv_smul_aeval_translatedX_mem_integralSeriesRing
-    (R : Polynomial ℂ_[p]) {π : ℂ_[p]} (h_degree : 2 * R.natDegree < primeNorm d p)
-    (h_series : ∀ n < primeNorm d p, ‖coeff n (R.aeval (taylorVia ιₚ C.translatedX))‖ ≤ ‖π‖) :
-    π⁻¹ • R.aeval (taylorVia ιₚ C.translatedX) ∈ C.integralSeriesRing := by
-  let x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX
-  have hx : x ∈ C.integralSeriesRing := C.taylorVia_translatedX_mem_integralSeriesRing
-  have h_polynomial_coeff (i : ℕ) (hi : 2 * i < primeNorm d p) : ‖R.coeff i‖ ≤ ‖π‖ :=
-    norm_coeff_le_of_aeval C.X_sq_dvd_taylorVia_translatedX C.coeff_two_taylorVia_translatedX
-      (fun k hk ↦ C.norm_coeff_le_one_of_lt hx hk) h_series hi
-  change π⁻¹ • R.aeval x ∈ C.integralSeriesRing
-  rw [Polynomial.aeval_eq_sum_range, Finset.smul_sum]
-  refine sum_mem fun i hi ↦ ?_
-  rw [smul_smul]
-  refine C.isSeriesGenerator_translatedY.smul_mem ?_ (pow_mem hx i)
-  rw [norm_mul, norm_inv]
-  exact inv_mul_le_one_of_le₀ (h_polynomial_coeff i (by grind)) (norm_nonneg π)
-
-/-- If `θ(π_p z) = θ(z) ^ q_p * R(x)` at a non-split prime `p`, then the coefficients of
-`(R - 1)(x)` below degree `q_p` have norm at most `‖π_p‖`. -/
-private lemma norm_coeff_sub_one_aeval_translatedX_le (hp : chiK d p ≠ 1) {R : Polynomial ℂ_[p]}
-    (h_theta_factorization : rescale (ιₚ (piPrime d p)) (taylorVia ιₚ C.θ) =
-      taylorVia ιₚ C.θ ^ primeNorm d p * R.aeval (taylorVia ιₚ C.translatedX))
-    {n : ℕ} (hn : n < primeNorm d p) :
-    ‖coeff n ((R - 1).aeval (taylorVia ιₚ C.translatedX))‖ ≤ ‖ιₚ (piPrime d p)‖ := by
-  rw [map_sub, map_one, ← C.expSubst_smul_negLogTheta_sub_rescale_eq h_theta_factorization]
-  exact norm_coeff_expSubst_sub_one_le (norm_piPrime_le_rpow hp)
-    (constantCoeff_smul_sub_rescale C.constantCoeff_negLogTheta _ _)
-    (fun k hk ↦ C.norm_coeff_smul_negLogTheta_sub_rescale_le hp hk) hn
+/-- Both Frobenius congruences in `𝒪[[y]]`, from `exp (q_p g(z) - g(π_p z)) = R(x)`. -/
+private lemma exists_frobenius_congruences (hp : chiK d p ≠ 1) :
+    ∃ H ∈ C.integralSeriesRing, ∃ H' ∈ C.integralSeriesRing,
+      rescale (ιₚ (piPrime d p)) (taylorVia ιₚ C.θ) =
+        taylorVia ιₚ C.θ ^ primeNorm d p * (1 + ιₚ (piPrime d p) • H) ∧
+      (primeNorm d p : ℂ_[p]) • C.negLogTheta - rescale (ιₚ (piPrime d p)) C.negLogTheta =
+        ιₚ (piPrime d p) • H' := by
+  obtain ⟨R, h_deg, h_theta⟩ := C.exists_rescale_theta_eq_pow_mul_aeval hp
+  have h_exp := C.expSubst_smul_negLogTheta_sub_rescale_eq h_theta
+  have hy := C.isSeriesGenerator_translatedY (p := p)
+  obtain ⟨H, H', hH, hH', h_mul, h_log⟩ := exists_subst_exp_frobenius_congruence_of_cubic
+    (by rw [← one_div]; exact norm_piPrime_le_rpow hp) (norm_primeNorm hp).le
+    C.constantCoeff_negLogTheta C.coeff_one_negLogTheta
+    (fun _ _ hn ↦ C.norm_piPrime_mul_coeff_negLogTheta_le_one hn) C.norm_a₁_le_one
+    C.constantCoeff_taylorVia_translatedX hy.constantCoeff_eq_zero
+    (by rw [hy.coeff_one, norm_one])
+    (fun _ hn ↦ C.norm_coeff_le_one_of_lt hy.generator_mem hn)
+    (C.taylorVia_curve_eq ιₚ) h_deg (by rwa [← Nat.cast_smul_eq_nsmul ℂ_[p]])
+  rcases mem_range_seriesToCp.2 hH, mem_range_seriesToCp.2 hH' with
+    ⟨⟨H₀, rfl⟩, ⟨H'₀, rfl⟩⟩
+  exact ⟨_, C.mem_integralSeriesRing.2 ⟨H₀, rfl⟩,
+    _, C.mem_integralSeriesRing.2 ⟨H'₀, rfl⟩,
+    by rw [h_theta, ← h_exp, expSubst, Nat.cast_smul_eq_nsmul, h_mul],
+    by rw [Nat.cast_smul_eq_nsmul, h_log]⟩
 
 /-- The Frobenius congruence. Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split
 in `ℚ(√-d)`. The Taylor series of `θ` at `0`, mapped by the chosen `ιₚ : ℂ →+* ℂ_[p]`, satisfies
@@ -251,21 +244,8 @@ lemma exists_rescale_theta_eq_pow_mul_one_add_smul (hp : chiK d p ≠ 1) :
     ∃ H : ℂ_[p]⟦X⟧, H ∈ C.integralSeriesRing ∧
       rescale (ιₚ (piPrime d p)) (taylorVia ιₚ C.θ) =
         taylorVia ιₚ C.θ ^ primeNorm d p * (1 + ιₚ (piPrime d p) • H) := by
-  set π : ℂ_[p] := ιₚ (piPrime d p)
-  set x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX
-  obtain ⟨R, h_degree_bound, h_theta_factorization⟩ : ∃ R : Polynomial ℂ_[p],
-      2 * R.natDegree < primeNorm d p ∧
-      rescale π (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ primeNorm d p * R.aeval x :=
-    C.exists_rescale_theta_eq_pow_mul_aeval hp
-  -- `R(x) = exp (q g(z) - g(π z))` is `1` modulo `π` below the degree `q`.
-  have h_low_series_coeff (n : ℕ) (hn : n < primeNorm d p) : ‖coeff n ((R - 1).aeval x)‖ ≤ ‖π‖ :=
-    norm_coeff_sub_one_aeval_translatedX_le C hp h_theta_factorization hn
-  have h_sub_degree_bound : (R - 1).natDegree ≤ R.natDegree := by simpa using R.natDegree_sub_le 1
-  have h_low_degree := (Nat.mul_le_mul_left 2 h_sub_degree_bound).trans_lt h_degree_bound
-  refine ⟨π⁻¹ • (R - 1).aeval x,
-    C.inv_smul_aeval_translatedX_mem_integralSeriesRing (R - 1) h_low_degree h_low_series_coeff, ?_⟩
-  rw [smul_inv_smul₀ ((map_ne_zero ιₚ).2 (piPrime_ne_zero d)), map_sub, map_one, add_sub_cancel,
-    h_theta_factorization]
+  obtain ⟨H, hH, -, -, h_mul, -⟩ := C.exists_frobenius_congruences hp
+  exact ⟨H, hH, h_mul⟩
 
 /-- The logarithm of the Frobenius congruence. Let `d ≡ 7` modulo `8` be a prime and `p` a prime
 that does not split in `ℚ(√-d)`. Then `q_p g(z) - g(π_p z) = π_p H` for some `H ∈ 𝒪[[y]]`. -/
@@ -273,21 +253,8 @@ lemma exists_negLogTheta_frobenius_congruence (hp : chiK d p ≠ 1) :
     ∃ H : ℂ_[p]⟦X⟧, H ∈ C.integralSeriesRing ∧
       (primeNorm d p : ℂ_[p]) • C.negLogTheta - rescale (ιₚ (piPrime d p)) C.negLogTheta =
         ιₚ (piPrime d p) • H := by
-  set π : ℂ_[p] := ιₚ (piPrime d p)
-  obtain ⟨H, hH, h_theta_congruence⟩ : ∃ H : ℂ_[p]⟦X⟧, H ∈ C.integralSeriesRing ∧
-      rescale π (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ primeNorm d p * (1 + π • H) :=
-    C.exists_rescale_theta_eq_pow_mul_one_add_smul hp
-  have hπ : π ≠ 0 := (map_ne_zero ιₚ).2 (piPrime_ne_zero d)
-  let G : ℂ_[p]⟦X⟧ := π⁻¹ • ((primeNorm d p : ℂ_[p]) • C.negLogTheta - rescale π C.negLogTheta)
-  have h_log_factorization :
-      π • G = (primeNorm d p : ℂ_[p]) • C.negLogTheta - rescale π C.negLogTheta :=
-    smul_inv_smul₀ hπ _
-  have h_log_constant_zero : constantCoeff G = 0 := by
-    rw [constantCoeff_smul, constantCoeff_smul_sub_rescale C.constantCoeff_negLogTheta, smul_zero]
-  have h_exp_congruence : expSubst (π • G) = 1 + π • H := by
-    rw [h_log_factorization, C.expSubst_smul_negLogTheta_sub_rescale_eq h_theta_congruence]
-  exact ⟨G, C.isSeriesGenerator_translatedY.mem_of_expSubst_smul_eq hπ (norm_piPrime_le_rpow hp)
-    h_log_constant_zero hH h_exp_congruence, h_log_factorization.symm⟩
+  obtain ⟨-, -, H', hH', -, h_log⟩ := C.exists_frobenius_congruences hp
+  exact ⟨H', hH', h_log⟩
 
 end CMLattice
 
