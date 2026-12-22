@@ -1,17 +1,20 @@
 module
 
+import Mathlib.Algebra.AffineMonoid.UniqueSums
+import Mathlib.FieldTheory.Finite.Extension
+import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Tactic.Linter.Style
-import TauCeti.Analysis.Real.Inequalities
+import TauCeti.FieldTheory.Finite.CharpolyMulLeft
+import TauCeti.FieldTheory.Finite.Irreducible
 public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
-import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
-import TauCeti.NumberTheory.SecondMoment.LabelStructure
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Bounds
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 
 /-!
 # Green's characters of GL_n over a finite field: θ_x, τ_P, labels and their degrees
@@ -230,13 +233,59 @@ lemma thetaChar_eq_apply_norm_pow (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) {r a : �
 
 variable [IsFaithfulMulChar K T]
 
+/-- Let `T` be faithful (`New.IsFaithfulMulChar`) and `a` a unit of the finite field `k`. If θ_a,
+formed with Q = |k|, is trivial on the units of `k`, then `a = 1`. -/
+lemma eq_one_of_thetaChar_algebraMap_eq_one {a : kˣ}
+    (h_theta_one :
+      ∀ y : kˣ, thetaChar T (Nat.card k) (algebraMap k K a) (algebraMap k K y) = 1) :
+    a = 1 := by
+  set e := T.thetaExponent (Nat.card k - 1) (algebraMap k K a)
+  have hTa := T.apply_eq_exp_pow_thetaExponent (sub_ne_zero_of_lt one_lt_card)
+    (algebraMap_pow_card_pred_eq_one a)
+  have h_one {x : k} (hx : T (algebraMap k K x) = 1) : x = 1 := by
+    simpa [map_eq_one_iff T IsFaithfulMulChar.injective] using hx
+  -- `T y ^ e = 1` gives `y ^ e = 1` for all units `y`, so the order of the cyclic group `kˣ`
+  -- divides `e`.
+  have h_pow (y : kˣ) : y ^ e = 1 := by
+    have hy : T ((Units.map (algebraMap k K : k →* K) y : Kˣ) : K) ^ e = 1 := by
+      rw [← pow_apply_coe, ← T.thetaChar_def]
+      exact h_theta_one y
+    have hy_pow : T (algebraMap k K ↑(y ^ e)) = 1 := by simpa using hy
+    exact val_eq_one.mp (h_one hy_pow)
+  have h_dvd : Nat.card k - 1 ∣ e := by
+    rw [← card_units, ← IsCyclic.exponent_eq_card]
+    exact Monoid.exponent_dvd_of_forall_pow_eq_one h_pow
+  -- Hence `T a`, the `e`-th power of a root of unity of that order, is `1`.
+  have h_prim :
+      IsPrimitiveRoot (exp (2 * Real.pi * I / (Nat.card k - 1 : ℕ))) (Nat.card k - 1) :=
+    isPrimitiveRoot_exp _ (sub_ne_zero_of_lt one_lt_card)
+  rw [(h_prim.pow_eq_one_iff_dvd e).mpr h_dvd] at hTa
+  exact val_eq_one.mp (h_one hTa)
+
 /-- For `T` faithful (`New.IsFaithfulMulChar`), the group isomorphism χ ↦ x_χ from the
 multiplicative characters of `k` to `kˣ`, inverse to a ↦ θ_a restricted to `k`, with θ_a formed
 with Q = |k|. -/
-@[no_expose] noncomputable def charName : MulChar k ℂ ≃* kˣ :=
-  T.thetaCharMulEquiv fun _ hx ↦
-    val_eq_one.mp ((map_eq_one_iff (algebraMap k K) (algebraMap k K).injective).mp
-      ((map_eq_one_iff T IsFaithfulMulChar.injective).mp hx))
+noncomputable def charName : MulChar k ℂ ≃* kˣ :=
+  -- `R a` is the restriction of θ_a to `k`.
+  let R : kˣ →* MulChar k ℂ :=
+    MonoidHom.mk'
+      (fun a ↦ ⟨(thetaChar T (Nat.card k) (algebraMap k K a)).toMonoidHom.comp (algebraMap k K),
+        by simp⟩)
+      (fun a b ↦ MulChar.ext fun y ↦ by
+        -- At `y`, this is θ_{ab} = θ_a θ_b on the (|k| - 1)-th roots of unity.
+        change thetaChar T (Nat.card k) (algebraMap k K ↑(a * b)) (algebraMap k K y) =
+          thetaChar T (Nat.card k) (algebraMap k K a) (algebraMap k K y) *
+            thetaChar T (Nat.card k) (algebraMap k K b) (algebraMap k K y)
+        simp [thetaChar_mul T one_lt_card, algebraMap_pow_card_pred_eq_one])
+  MulEquiv.symm
+    (MulEquiv.ofBijective R (by
+      -- `R` is injective, and `kˣ` has as many elements as its character group.
+      have h_inj : Function.Injective R :=
+        (injective_iff_map_eq_one R).mpr fun a ha ↦
+          eq_one_of_thetaChar_algebraMap_eq_one T fun y ↦
+            -- `R a y` is by definition the value of θ_a at `y`.
+            (DFunLike.congr_fun ha (y : k)).trans (MulChar.one_apply_coe y)
+      exact h_inj.bijective_of_nat_card_le (card_eq_card_units_of_hasEnoughRootsOfUnity k ℂ).le))
 
 /-- Let `T` be faithful (`K` algebraically closed, `T : K → ℂ` injective), and let θ_a = T^j
 (j = `MulChar.thetaExponent`) be formed with Q = |k|. Let x_χ = `charName T χ` ∈ kˣ be the element
@@ -244,7 +293,7 @@ attached to a multiplicative character χ of `k` by inverting the isomorphism a 
 `k`. Then θ_{x_χ}(y) = χ(y) for all y ∈ k, so every χ is the restriction of θ_{x_χ} to `k`. -/
 lemma thetaChar_charName (χ : MulChar k ℂ) (y : k) :
     thetaChar T (Nat.card k) (algebraMap k K (charName T χ)) (algebraMap k K y) = χ y := by
-  exact T.thetaChar_thetaCharMulEquiv _ χ y
+  exact DFunLike.congr_fun ((charName T).symm_apply_apply χ) y
 
 variable {T}
 
@@ -264,7 +313,8 @@ Here `x` is a chosen root of `P` in `K` and `Q = |k|^d`. `rankPart d` keeps rank
 
 section GreenTau
 
-open Polynomial Hall IsAlgClosed FiniteField Multiset UniqueFactorizationMonoid
+open Polynomial Hall IsAlgClosed FiniteField LinearMap Finset minpoly Multiset Module
+  UniqueFactorizationMonoid ComplexConjugate AdjoinRoot
 
 variable {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K] {T : MulChar K ℂ} {P : k[X]}
 
@@ -278,34 +328,6 @@ lemma labelChar_eq_greenTau (T : MulChar K ℂ) (hP : Irreducible P) (hP_monic :
   classical
   simp [labelChar, normalizedFactors_irreducible hP, hP_monic.normalize_eq_self, hP.ne_zero]
 
-/-- For irreducible `P` with a root in `K`, the Hall equivalence identifies `New.greenTau T P`
-with Tau Ceti's `greenTau T P`. -/
-private lemma hallEquiv_greenTau (hP : Irreducible P) {x : K} (hx : P.aeval x = 0) :
-    hallEquiv (greenTau T P) = TauCeti.HallAlgebra.greenTau T P := by
-  rw [greenTau, hallEquiv_smul, hallEquiv_rankPart_greenCuspidal,
-    TauCeti.HallAlgebra.greenTau_eq T hP (aeval_chosenRoot hx)]
-  rfl
-
-/-- Over an algebraically closed field `K`, the Hall equivalence sends `labelChar T c` to
-Tau Ceti's `labelChar T c`. -/
-private lemma hallEquiv_labelChar [IsAlgClosed K] (T : MulChar K ℂ) (c : k[X]) :
-    hallEquiv (labelChar T c) = TauCeti.HallAlgebra.labelChar T c := by
-  classical
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp [labelChar]
-  · rw [show labelChar T c = ((normalizedFactors c).map (greenTau T)).prod by simp [labelChar, hc],
-      TauCeti.HallAlgebra.labelChar_apply_of_ne_zero T hc]
-    have h_irred : ∀ P ∈ normalizedFactors c, Irreducible P := irreducible_of_normalized_factor
-    generalize normalizedFactors c = s at h_irred ⊢
-    induction s using Multiset.induction with
-    | empty => simp
-    | cons P s ih =>
-      have hP : Irreducible P := h_irred P (Multiset.mem_cons_self P s)
-      obtain ⟨x, hx⟩ := IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne'
-      rw [Multiset.map_cons, Multiset.prod_cons, hallEquiv_mul, hallEquiv_greenTau hP hx,
-        ih (fun Q hQ ↦ h_irred Q (Multiset.mem_cons_of_mem hQ)),
-        Multiset.map_cons, Multiset.prod_cons]
-
 /-- Let `T` be any multiplicative character of the field `K` over `k`, and let P be any polynomial
 over `k`, of degree d. Green's class function τ_P is (−1)^d times the rank d part of
 `greenCuspidal k θ_x`, where x = `chosenRoot K P` and θ_x = T^j (j = `MulChar.thetaExponent`) is
@@ -316,9 +338,12 @@ This is the cuspidality assertion in the theorem of Green and Deligne–Lusztig 
 over a finite field attached to the Coxeter torus, for τ_P defined by Green's formula.
 Irreducibility is not stated here. -/
 lemma isCuspidal_greenTau : (greenTau T P).IsCuspidal := by
-  let := Fintype.ofFinite k
-  rw [isCuspidal_iff_tauCeti, greenTau, hallEquiv_smul, hallEquiv_rankPart_greenCuspidal]
-  exact ((TauCeti.HallAlgebra.isCuspidal_greenCuspidal K _).rankPart P.natDegree).smul _
+  -- In rank `P.natDegree` it is a multiple of the cuspidal `greenCuspidal`, in other ranks zero.
+  intro a
+  simp_intro b ha hb [blockAverage, greenTau]
+  split
+  · simpa [blockAverage] using isCuspidal_greenCuspidal _ a b ha hb
+  · simp
 
 lemma greenTau_eq_zero_of_dim_ne (c : SimClass k) (hc : c.dim ≠ P.natDegree) :
     greenTau T P c = 0 := by
@@ -343,10 +368,7 @@ lemma root_pow_card_pow_pred_eq_one (hP : Irreducible P) (hP_coeff : P.coeff 0 �
     (hx : P.aeval x = 0) :
     x ^ (Nat.card k ^ P.natDegree - 1) = 1 ∧ 2 ≤ Nat.card k ^ P.natDegree := by
   have hQ : 2 ≤ Nat.card k ^ P.natDegree := Nat.one_lt_pow hP.natDegree_pos.ne' Finite.one_lt_card
-  have hx0 : x ≠ 0 := fun h ↦ hP_coeff (by simpa [h, aeval_def] using hx)
-  have h_fix : x ^ Nat.card k ^ P.natDegree = x :=
-    (root_pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
-  exact ⟨(pow_pred_eq_one_iff hQ).mpr ⟨hx0, h_fix⟩, hQ⟩
+  exact ⟨hP.pow_card_pow_natDegree_sub_one_eq_one hx hP_coeff, hQ⟩
 
 /-- For `a ≠ 0`, in rank `deg P` (`rankPart` keeps the values on classes of dimension `deg P` and is
 zero elsewhere), replacing the root `x` by `x ^ a` in `θ_x` has the same effect on
@@ -362,21 +384,37 @@ lemma rankPart_greenCuspidal_pow (hP : Irreducible P) (hP_coeff : P.coeff 0 ≠ 
   exact TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow T
     hP.natDegree_pos.ne' hx_pow (NeZero.ne a)
 
+/-- For irreducible `P` with a root in `K`, the Hall equivalence identifies `New.greenTau T P`
+with Tau Ceti's `greenTau T P`. -/
+private lemma hallEquiv_greenTau (hP : Irreducible P) {x : K} (hx : P.aeval x = 0) :
+    hallEquiv (greenTau T P) = TauCeti.HallAlgebra.greenTau T P := by
+  rw [greenTau, hallEquiv_smul, hallEquiv_rankPart_greenCuspidal,
+    TauCeti.HallAlgebra.greenTau_eq T hP (aeval_chosenRoot hx)]
+  rfl
+
+variable [IsFaithfulMulChar K T]
+
 /-- For irreducible `P` with `P.coeff 0 ≠ 0`, any root `x` of `P` may replace the chosen one in the
 definition of `greenTau T P`.
 
 This is a case of Green's independence of the cuspidal character from the chosen root, with the
 class function defined by Green's formula rather than by Deligne–Lusztig induction. -/
-lemma greenTau_eq [IsFaithfulMulChar K T] (hP : Irreducible P) (_h0 : P.coeff 0 ≠ 0)
-    {x : K} (hx : P.aeval x = 0) :
+lemma greenTau_eq (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) {x : K} (hx : P.aeval x = 0) :
     greenTau T P = (-1 : ℂ) ^ P.natDegree •
       (greenCuspidal k (thetaChar T (Nat.card k ^ P.natDegree) x)).rankPart P.natDegree := by
-  apply hallEquiv.injective
-  rw [hallEquiv_greenTau hP hx, hallEquiv_smul, hallEquiv_rankPart_greenCuspidal,
-    TauCeti.HallAlgebra.greenTau_eq T hP hx]
-  rfl
-
-variable [IsFaithfulMulChar K T]
+  -- The chosen root is a Frobenius conjugate `x ^ Nat.card k ^ i` of `x`, and Frobenius permutes
+  -- the eigenvalues over which `brauerLift` sums.
+  obtain ⟨i, -, hi⟩ : ∃ i < P.natDegree, x ^ Nat.card k ^ i = chosenRoot K P :=
+    exists_pow_card_pow_eq_of_root hP hx (aeval_chosenRoot hx)
+  have h_roots (c : SimClass k) :
+      (c.charpoly.aroots K).map (fun z : K ↦ z ^ Nat.card k ^ i) = c.charpoly.aroots K := by
+    let h_fintype : Fintype k := Fintype.ofFinite k
+    rw [← aroots_map_frobenius_pow (.id k) (by simp [pow_card_pow]), c.charpoly.map_id]
+  have h_brauer (η : K → ℂ) :
+      brauerLift k (fun z : K ↦ η (z ^ Nat.card k ^ i)) = brauerLift k η := by
+    funext c
+    simpa [brauerLift] using congrArg (fun s ↦ (s.map η).sum) (h_roots c)
+  simp_rw [greenTau, ← hi, rankPart_greenCuspidal_pow hP h0 hx, greenCuspidal, h_brauer]
 
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
@@ -394,8 +432,6 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
       rankInner P.natDegree (greenTau T P) (greenTau T S) = if P = S then 1 else 0) ∧
     -- (b)
     (P.eval 1 ≠ 0 → skew P.natDegree (greenTau T P) constOne = 0) := by
-  -- Both parts follow by transporting Tau Ceti's orthonormality and orthogonality to `constOne`
-  -- along `hallEquiv`.
   let := Classical.decEq k
   let := Fintype.ofFinite k
   have hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1} :=
@@ -415,13 +451,14 @@ end GreenTau
 /-!
 ## Lower bound for the degrees of Green's characters
 
-The degree positivity and Plancherel-weight lower bound for `New.labelChar T c` are transported
-from `TauCeti.HallAlgebra` along `hallEquiv`.
+Idea: pair with the indicator function of the identity maps times `moebius`. Each factor
+`New.greenTau T P` multiplies the pairing by `(-1) ^ d / (q ^ d - 1)`, with `d = deg P` and
+`q = |k|`, by `mulMoebius_greenCuspidal_one_mul`.
 -/
 
 section LabelDegree
 
-open Complex Hall ComplexOrder
+open Module Matrix Finset Complex Hall Fintype ComplexOrder LinearMap GeneralLinearGroup
 
 variable {k n : Type*} {r : ℕ}
   (K : Type*) [Field k] [Field K] [Algebra k K]
@@ -436,13 +473,20 @@ lemma IsLabel.induction_irreducible_mul [IsAlgClosed K] {p : ℕ → Polynomial 
       P.coeff 0 ≠ 0 → P.aeval ξ = 0 → p r c →
       p (P.natDegree + r) (P * c)) :
     p r c := by
-  obtain ⟨h_monic, h_sqfree, rfl, h_coeff⟩ := hc
-  refine (TauCeti.SecondMoment.isLabel_iff.mpr ⟨h_monic, h_sqfree, h_coeff⟩
-    ).induction_on_irreducible_mul (p := fun c ↦ p c.natDegree c)
-    (by rw [Polynomial.natDegree_one]; exact h_one) fun P c hPm hPi hP0 hc _ ih ↦ ?_
-  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero K P hPi.degree_pos.ne'
-  rw [hPm.natDegree_mul hc.monic]
-  exact h_step P c.natDegree c ξ hPm hPi hP0 hξ ih
+  -- Strong induction on the degree: split off a monic irreducible factor.
+  induction r using Nat.strongRec generalizing c with
+  | ind r ih =>
+    obtain ⟨h_monic, h_sqfree, rfl, h_coeff⟩ := hc
+    by_cases h_unit : IsUnit c
+    · simpa [h_monic.isUnit_iff.1 h_unit] using h_one
+    obtain ⟨P, hP_monic, hP_irred, c, rfl⟩ := c.exists_monic_irreducible_factor h_unit
+    obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero K P hP_irred.degree_pos.ne'
+    have hc_monic : c.Monic := hP_monic.of_mul_monic_left h_monic
+    rw [Polynomial.mul_coeff_zero, mul_ne_zero_iff] at h_coeff
+    rw [hP_monic.natDegree_mul hc_monic] at ih ⊢
+    exact h_step P _ c ξ hP_monic hP_irred h_coeff.left hξ
+      (ih _ (Nat.lt_add_of_pos_left hP_irred.natDegree_pos)
+        ⟨hc_monic, h_sqfree.of_mul_right, rfl, h_coeff.right⟩)
 
 variable [Finite k]
 
@@ -457,8 +501,107 @@ q^(m+1) ∏_{i<m} q^i, this says that ∏_{i<m} (1 - q^(-(i+1))) is at least 1 -
 lemma _root_.sub_mul_pow_mul_prod_le_mul_prod {q : ℝ} (hq : 1 < q) (m : ℕ) :
     (q - m) * q ^ m * ∏ i ∈ Finset.range m, q ^ i ≤
       q * ∏ i ∈ Finset.range m, (q ^ (i + 1) - 1) := by
-  rw [Finset.prod_pow_eq_pow_sum, Finset.sum_range_id, ← Nat.choose_two_right]
-  exact Real.sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one hq.le m
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    -- One more factor on each side; it suffices that `q - m ≤ q ^ (m + 1)`.
+    have h_factor_nonneg : 0 ≤ q ^ (m + 1) - 1 := sub_nonneg.2 (one_le_pow₀ hq.le)
+    have h_key : (q - (m + 1)) * q ^ (m + 1) ≤ (q - m) * (q ^ (m + 1) - 1) := by
+      linarith only [le_self_pow₀ hq.le m.add_one_ne_zero, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+    push_cast [Finset.prod_range_succ]
+    calc (q - (m + 1)) * q ^ (m + 1) * ((∏ i ∈ Finset.range m, q ^ i) * q ^ m)
+        ≤ (q - m) * (q ^ (m + 1) - 1) * ((∏ i ∈ Finset.range m, q ^ i) * q ^ m) := by gcongr
+      _ = (q - m) * q ^ m * (∏ i ∈ Finset.range m, q ^ i) * (q ^ (m + 1) - 1) := by ring
+      _ ≤ q * (∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1) := by gcongr
+      _ = q * ((∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1)) := by ring
+
+variable (k) in
+/-- The power basis of `k` over itself with generator `1`. -/
+private def powerBasisOne : PowerBasis k k := ⟨1, 1, .singleton (Fin 1) k, by simp⟩
+
+variable (k) in
+open Classical in
+/-- The indicator function of the classes of identity maps, in every dimension: for a class `c`,
+`c.out.2` is a chosen endomorphism in it. -/
+private def identityIndicator : Hall k := fun c : SimClass k ↦ if ∀ x, c.out.2 x = x then 1 else 0
+
+/-- The pointwise product `mulMoebius` with `moebius` of Green's cuspidal function
+`greenCuspidal k η` at the identity of `Fin d → k`, times `q ^ d - 1` with `q = |k|`, is `η 1` times
+the order of `GL_d(k)`. This is `mulMoebius_greenCuspidal_lsmul` at the generator `1`. -/
+private lemma mulMoebius_greenCuspidal_one_mul (d : ℕ) [NeZero d] (η : K → ℂ) :
+    (greenCuspidal k η).mulMoebius (simClassOf (1 : End k (Fin d → k))) * (Nat.card k ^ d - 1) =
+      η 1 * Nat.card (End k (Fin d → k))ˣ := by
+  have h := mulMoebius_greenCuspidal_lsmul (V := Fin d → k) (powerBasisOne k) η
+  simp [minpoly.eq_X_sub_C'] at h
+  simpa [powerBasisOne, Nat.card_fun, ← Nat.card_congr (generalLinearEquiv ..).toEquiv] using h
+
+omit [IsFaithfulMulChar K T] in
+/-- Let `δ` be the indicator function of the identity classes and `q = |k|`. Pairing with
+`δ.mulMoebius`, a factor `τ_P` of degree `d = deg P` in front of `F` multiplies the pairing by
+`(-1) ^ d / (q ^ d - 1)`. -/
+private lemma rankInner_greenTau_mul_mulMoebius (P : Polynomial k) (hP : Irreducible P) (m : ℕ)
+    (F : Hall k) :
+    rankInner (P.natDegree + m) (greenTau T P * F) (identityIndicator k).mulMoebius *
+        (Nat.card k ^ P.natDegree - 1 : ℕ) =
+      (-1) ^ P.natDegree * rankInner m F (identityIndicator k).mulMoebius := by
+  classical
+  have h_deg_ne : NeZero P.natDegree := .of_pos hP.natDegree_pos
+  have h_mulMu_one (η : K → ℂ) :
+      (greenCuspidal k η).mulMoebius (simClassOf (1 : End k (Fin P.natDegree → k))) *
+          (Nat.card k ^ P.natDegree - 1) =
+        η 1 * Nat.card (End k (Fin P.natDegree → k))ˣ :=
+    mulMoebius_greenCuspidal_one_mul K P.natDegree η
+  -- Move `τ_P` to the other side of the pairing by adjunction. Conjugating turns the conjugates in
+  -- `rankInner` into plain values; on both sides only the identity classes contribute.
+  rw [rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, ← star_inj]
+  set one : SimClass k := simClassOf (1 : End k (Fin P.natDegree → k))
+  set one_m : SimClass k := simClassOf (1 : End k (Fin m → k))
+  have h_theta_one :
+      greenCuspidal k (thetaChar T (Nat.card k ^ P.natDegree) (chosenRoot K P)) one *
+          moebius one * ((Nat.card k : ℂ) ^ P.natDegree - 1) =
+        Fintype.card (End k (Fin P.natDegree → k))ˣ := by
+    simpa using h_mulMu_one (thetaChar T (Nat.card k ^ P.natDegree) (chosenRoot K P))
+  simp [identityIndicator, skew, greenTau, field, ite_div, ite_and, forall_and,
+    LinearMap.ext_iff (M := _ × _), rankInner, finMean, finsum_eq_sum_of_fintype,
+    simClassOf_out_eq_one_iff]
+  -- The goal now reads `F(1) C(1) μ(1) μ'(1) (q ^ d - 1) = F(1) μ'(1) |GL_d|`, where `C` is
+  -- `greenCuspidal k θ_x` and `μ`, `μ'` are `moebius` at the identities of rank `d`, `m`.
+  -- This is `h_mulMu_one` at `η = θ_x`, where `θ_x 1 = 1`, multiplied by `F(1) μ'(1)`.
+  linear_combination (F one_m * moebius one_m) * h_theta_one
+
+/-- Let `c` be a label of degree `r`, `q = |k|` and `δ` the indicator function of the identity
+classes. There is a natural number `B ≤ q ^ r` such that the pairing of `labelChar T c` with
+`δ.mulMoebius` in rank `r`, times `B`, is `(-1) ^ r`. -/
+private lemma exists_le_rankInner_labelChar_mul_eq (hc : IsLabel r c) :
+    ∃ B ≤ Nat.card k ^ r,
+      rankInner r (labelChar T c) (identityIndicator k).mulMoebius * B = (-1) ^ r := by
+  -- Induction over the irreducible factors, each contributing `q ^ deg P - 1` to `B`.
+  refine hc.induction_irreducible_mul K ⟨1, ?_⟩ fun P m c' _ξ hm hP _hP_coeff _hξ ih ↦ ?_
+  · simp [identityIndicator, mulMoebius, moebius_eq_one_of_dim_eq_zero, rankInner, finMean,
+      finsum_eq_sum_of_fintype, simClassOf_out_eq_one_iff, eq_iff_true_of_subsingleton]
+  obtain ⟨B, hB, h_pair⟩ := ih
+  refine ⟨(Nat.card k ^ P.natDegree - 1) * B, ?_, ?_⟩
+  · grw [pow_add, hB, Nat.sub_le]
+  · rw [map_mul, labelChar_eq_greenTau T hP hm, Nat.cast_mul, ← mul_assoc,
+      rankInner_greenTau_mul_mulMoebius K P hP, mul_assoc, h_pair, pow_add]
+
+/-- Pairing a Hall algebra element `F` in rank `card n` with `(identityIndicator k).mulMoebius`
+isolates its value at `1 : GL n k`: only the identity class contributes, with Möbius factor
+`∏ i < card n, (-|k| ^ i)`. -/
+private lemma rankInner_mulMoebius_identityIndicator [DecidableEq n] (F : Hall k) :
+    rankInner (card n) F (identityIndicator k).mulMoebius =
+      star (F.evalGL (1 : GL n k)) * (∏ i ∈ range (card n), -(Nat.card k : ℂ) ^ i) /
+        Nat.card (GL n k) := by
+  classical
+  have μ_one :
+      moebius (simClassOf (1 : End k (n → k))) = ∏ i ∈ range (card n), -(Nat.card k : ℂ) ^ i := by
+    simpa [powerBasisOne, Lagrange.eval_nodal] using
+      moebius_simClassOf_lsmul (V := n → k) (powerBasisOne k)
+  rw [← finrank_pi k, rankInner_eq_classInner_simClassOf, classInner]
+  -- `↓`: the count of `GL n k` is rewritten before simp turns it into a count of units.
+  simp [mulMoebius, identityIndicator, μ_one, evalGL, ← End.one_eq_id, field,
+    ↓← Nat.card_congr toLin.toEquiv, finMean, finsum_eq_sum_of_fintype,
+    simClassOf_out_eq_one_iff]
 
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
 (`IsFaithfulMulChar`), and let `c` be a label of degree `r = card n`, i.e. a monic squarefree
@@ -473,26 +616,40 @@ lemma labelChar_degree_bounds [DecidableEq n] (hc : IsLabel (Fintype.card n) c) 
     0 ≤ d.re ∧
     ((1 - Fintype.card n / Nat.card k) / Nat.card k ^ Fintype.card n : ℝ) ≤
       d / Nat.card (GL n k) * star d := by
-  -- Identify `Ξ(1)` with Tau Ceti's `toClassFunction` at `1`, where it is real and positive.
-  set d' := ((TauCeti.HallAlgebra.labelChar T c).toClassFunction n).val 1
-  have hd : (labelChar T c).evalGL (n := n) 1 = d' := by
-    dsimp only [d']
-    rw [TauCeti.HallAlgebra.toClassFunction_apply, ← hallEquiv_labelChar, hallEquiv_apply,
-      simClassEquiv_symm_ofEnd]
-    rfl
-  have hsplits : (c.map (algebraMap k K)).Splits := IsAlgClosed.splits _
-  have him : d'.im = 0 := TauCeti.HallAlgebra.toClassFunction_labelChar_one_im T hsplits
-  have hre_eq : d' = (d'.re : ℂ) := Complex.ext rfl (by rw [Complex.ofReal_im, him])
-  refine ⟨?_, ?_⟩
-  · rw [hd]
-    exact (TauCeti.HallAlgebra.toClassFunction_labelChar_one_re_pos T hc.1.ne_zero hsplits
-      hc.2.2.1.symm).le
-  · rw [hd, hre_eq, star_def, conj_ofReal,
-      show (d'.re : ℂ) / (Nat.card (GL n k) : ℂ) * (d'.re : ℂ) =
-        ((d'.re ^ 2 / (Nat.card (GL n k) : ℝ) : ℝ) : ℂ) by push_cast; ring]
-    exact Complex.real_le_real.mpr <|
-      TauCeti.HallAlgebra.one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_GL
-        T hc.1.ne_zero hsplits hc.2.2.1.symm
+  classical
+  -- With `q = |k|`, `r = |n|`: the value at `1` is `|GL| / (B ∏_(i<r) q ^ i)` for a natural number
+  -- `B ≤ q ^ r`. To find it, pair with `(identityIndicator k).mulMoebius`, the indicator function
+  -- of the identity maps times `moebius`.
+  have hq : 1 < Nat.card k := Finite.one_lt_card
+  obtain ⟨B, hB, h_pair⟩ :
+      ∃ B ≤ Nat.card k ^ card n,
+        rankInner (card n) (labelChar T c) (identityIndicator k).mulMoebius * B = (-1) ^ card n :=
+    exists_le_rankInner_labelChar_mul_eq K hc
+  -- `B = 0` would make the left side of `h_pair` vanish.
+  have hB₀ : B ≠ 0 := by
+    rintro rfl
+    simp [eq_comm (a := (0 : ℂ))] at h_pair
+  -- Only `1` contributes to the pairing, which isolates `Ξ(1)`.
+  let v : ℝ := Nat.card (GL n k) / B / ∏ i ∈ range (card n), (Nat.card k : ℝ) ^ i
+  have value : (labelChar T c).evalGL (1 : GL n k) = v := by
+    rw [rankInner_mulMoebius_identityIndicator, ← star_inj] at h_pair
+    -- The pairing identity now reads `Ξ(1) * ∏_(i<r) q ^ i * B = |GL|`.
+    have h_val : (labelChar T c).evalGL (1 : GL n k) *
+        (∏ i ∈ range (card n), (Nat.card k : ℂ) ^ i) * B = Nat.card (GL n k) := by
+      simpa [prod_neg, field, NeZero.ne] using h_pair
+    simp_all [v, ← eq_div_iff, prod_eq_zero_iff, NeZero.ne]
+  suffices h : 0 ≤ v ∧
+      (1 - card n / Nat.card k : ℝ) / Nat.card k ^ card n ≤ v / Nat.card (GL n k) * v by
+    simp only [value, star_def, conj_ofReal]
+    exact_mod_cast h
+  rify at hq hB hB₀
+  refine ⟨by positivity, ?_⟩
+  -- The product inequality `∏_(i<r) (1 - q ^ (-i-1)) ≥ 1 - r / q`, with denominators cleared.
+  have h_prod := sub_mul_pow_mul_prod_le_mul_prod hq (card n)
+  -- Bound `B` by `q ^ r` and insert `|GL| = ∏_(i<r) q ^ i (q ^ (i + 1) - 1)`.
+  unfold v
+  grw [hB, hB]
+  simpa [card_GL_eq_prod, field, prod_mul_distrib] using h_prod
 
 end LabelDegree
 
