@@ -75,7 +75,7 @@ private lemma hallEquiv_moebius :
 
 /-- The Hall equivalence carries pointwise multiplication by the Möbius function
 to the same operation. -/
-private lemma hallEquiv_mulMoebius :
+lemma hallEquiv_mulMoebius :
     hallEquiv B.mulMoebius = fun c ↦ hallEquiv B c * TauCeti.HallAlgebra.moebius c := by
   rw [← hallEquiv_moebius]
   rfl
@@ -126,9 +126,8 @@ lemma hallEquiv_greenCuspidal :
     hallEquiv (greenCuspidal k η) = TauCeti.HallAlgebra.greenCuspidal K η := by
   have hβ : hallEquiv (brauerLift k η) = TauCeti.HallAlgebra.eigenvalueSum K η :=
     TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by simp
-  rw [greenCuspidal, hallEquiv_mul, hallEquiv_constOne]
-  exact (TauCeti.HallAlgebra.greenCuspidal_eq_mul_constOne K η fun _ ↦ by
-    simp [mulMoebius, ← hβ, ← hallEquiv_moebius]).symm
+  rw [greenCuspidal, hallEquiv_mul, hallEquiv_constOne, hallEquiv_mulMoebius, hβ]
+  exact (TauCeti.HallAlgebra.greenCuspidal_eq_mul_constOne K η fun _ ↦ rfl).symm
 
 /-- The Hall equivalence matches similarity classes of the same dimension and identifies the two
 cuspidal functions. Restricting to rank `n` therefore commutes with the equivalence, so rank-wise
@@ -136,9 +135,7 @@ identities for Tau Ceti's cuspidal function apply to ours. -/
 lemma hallEquiv_rankPart_greenCuspidal (n : ℕ) :
     hallEquiv ((greenCuspidal k η).rankPart n) =
       TauCeti.HallAlgebra.rankPart n (TauCeti.HallAlgebra.greenCuspidal K η) := by
-  funext c
-  obtain ⟨c, rfl⟩ := simClassEquiv.surjective c
-  simp [TauCeti.HallAlgebra.rankPart_apply, ← hallEquiv_greenCuspidal]
+  rw [hallEquiv_rankPart, hallEquiv_greenCuspidal]
 
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
 `New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`.

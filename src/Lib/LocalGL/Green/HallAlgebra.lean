@@ -346,6 +346,12 @@ def hallEquiv : Hall k ≃ TauCeti.HallAlgebra k :=
     hallEquiv (Hall.constOne : Hall k) = TauCeti.HallAlgebra.constOne := by ext c; simp
 @[simp] lemma hallEquiv_one : hallEquiv (1 : Hall k) = 1 := by ext c; simp [← dim_simClassEquiv]
 
+/-- The Hall equivalence commutes with rank projection. -/
+lemma hallEquiv_rankPart (m : ℕ) (F : Hall k) :
+    hallEquiv (F.rankPart m) = TauCeti.HallAlgebra.rankPart m (hallEquiv F) := by
+  ext c
+  simp [Hall.rankPart, ← dim_simClassEquiv]
+
 @[simp]
 lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
   ext c
@@ -778,9 +784,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
       ∏ a ∈ s, TauCeti.HallAlgebra.rankPart (Fintype.card {i // b i = a}) (hallEquiv (F a)) := by
     change hm _ = _
     rw [map_prod]
-    refine Finset.prod_congr rfl fun a _ ↦ ?_
-    ext c
-    simp [hm, ← dim_simClassEquiv]
+    exact Finset.prod_congr rfl fun a _ ↦ hallEquiv_rankPart _ (F a)
   let eP : parabolic (R := k) b ≃ TauCeti.blockTriangularGroup k b :=
     Equiv.subtypeEquivRight fun _ ↦ TauCeti.mem_blockTriangularGroup_iff.symm
   have h_block (a : ι) (g : TauCeti.blockTriangularGroup k b) :
