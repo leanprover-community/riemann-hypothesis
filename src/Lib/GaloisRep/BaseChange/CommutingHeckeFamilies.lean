@@ -1,9 +1,10 @@
 module
 
+import TauCeti.RepresentationTheory.HeckeOperator.Retraction
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Weil.Unramified.SplitHecke
 public import Lib.GaloisRep.BaseChange.Defs
-import TauCeti.RepresentationTheory.HeckeOperator.Retraction
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
 
 /-!
 # Steps E'/E of base change and commuting families of Hecke operators
@@ -428,6 +429,35 @@ structure IsHeckeFunctionRelation (family : J ⊕ X × ℕ → Module.End ℂ (l
 
 variable {π L₀ B C F}
 
+/-- Let `A` be a retract at `S` through `a` and `r`, and let `L` be the level given by `L₀` through
+`r` and by a subgroup `N` that contains the image of `a`. Then the `L`-fixed vectors are those fixed
+by `L₀` acting through `a` and by the part of `L` that is trivial on `S`. -/
+private lemma levelSpace_eq_inf_of_isLocalRetraction {N : Subgroup (Gf E n)}
+    (h_retract : IsLocalRetraction a r S) (hL : L = L₀.comap r ⊓ N) (h_local : ∀ g : A, a g ∈ N) :
+    levelSpace π L = levelSpace (π.comp a) L₀ ⊓ levelSpace π (trivialOn n S ⊓ L) := by
+  obtain ⟨-, h_retr, h_ker⟩ : (∀ g : A, a g ∈ supportedOn n S) ∧ (∀ g : A, r (a g) = g) ∧
+      r.ker = trivialOn n S := h_retract
+  have h_mem (g : A) (hg : g ∈ L₀) : a g ∈ L := by
+    have hg_comap : a g ∈ L₀.comap r := by simpa [h_retr] using hg
+    exact hL.ge ⟨hg_comap, h_local g⟩
+  -- An element `k` of `L` is `k * (a (r k))⁻¹`, which is trivial on `S`, times `a (r k)`.
+  apply le_antisymm
+  · intro v hv
+    have hv_local : v ∈ levelSpace (π.comp a) L₀ :=
+      mem_levelSpace.2 fun g ↦ mem_levelSpace.1 hv ⟨a g, h_mem g g.prop⟩
+    exact ⟨hv_local, levelSpace_anti inf_le_right hv⟩
+  rintro v ⟨hv_local, hv_off⟩ ⟨k, hk⟩
+  obtain ⟨hk_local, -⟩ : r k ∈ L₀ ∧ k ∈ N := Subgroup.mem_inf.1 (hL.le hk)
+  have hk_ker : k * (a (r k))⁻¹ ∈ r.ker := by simp [h_retr]
+  have hk_L : k * (a (r k))⁻¹ ∈ L := L.mul_mem hk (L.inv_mem (h_mem (r k) hk_local))
+  have hk_off : k * (a (r k))⁻¹ ∈ trivialOn n S ⊓ L := ⟨h_ker.le hk_ker, hk_L⟩
+  have h_fix_local : π (a (r k)) v = v := by
+    simpa using mem_levelSpace.1 hv_local ⟨r k, hk_local⟩
+  calc π k v = π (k * (a (r k))⁻¹) (π (a (r k)) v) := by
+        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
+    _ = π (k * (a (r k))⁻¹) v := by rw [h_fix_local]
+    _ = (1 : ℂ) • v := mem_levelSpace.1 hv_off ⟨k * (a (r k))⁻¹, hk_off⟩
+
 /-- Let `A` be a retract at `S`, and let `L ≤ New.stdLevel` be the level given by `L₀` through `r`
 and by a subgroup `N` that contains the image of `a`. Let `F j` be `L₀`-bi-invariant functions with
 commuting operators, and let `u x` be split places off `S ∪ S̄` where `L` is maximal. Then
@@ -442,11 +472,10 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
     IsCommutingHeckeFamily π S a L L₀ F hu := by
   let ρ : Representation ℂ A W := π.comp a
   let V : Submodule ℂ W := levelSpace π (trivialOn n S ⊓ L)
+  have h_fixed : levelSpace π L = levelSpace ρ L₀ ⊓ V :=
+    levelSpace_eq_inf_of_isLocalRetraction a r L h_retract hL h_local
   obtain ⟨h_on, h_retr, h_ker⟩ := h_retract
   have hL₀ : L₀ ≤ L.comap a := fun g hg ↦ hL.ge ⟨by change r (a g) ∈ L₀; rwa [h_retr], h_local g⟩
-  have h_fixed : levelSpace π L = levelSpace ρ L₀ ⊓ V := by
-    simp only [V, levelSpace_eq_weightSpace]; rw [← h_ker]
-    exact Representation.weightSpace_eq_inf_of_retraction π h_retr hL₀ (hL.le.trans inf_le_left)
   -- The image of `a` is supported on `S ∪ S̄`, so it commutes with the elements trivial on `S`.
   have h_apply_mem (g : A) : ∀ v ∈ V, π (a g) v ∈ V := fun _ hv ↦ map_mem_levelSpace_of_commute hv
     fun k ↦ (commute_supportedOn_trivialOn (h_on g) k.prop.1).symm.map π
@@ -507,8 +536,7 @@ lemma exists_isHeckeFunctionRelation (h_retract : IsLocalRetraction a r S)
     ∃ s : Module.End ℂ (levelSpace π L), t = family (.inl k) * s ∧
       ∀ i : J, IsOperatorOf π L (family (.inl i) * s) (F i ∘ r * (φ * indicator C 1))
   refine ⟨h_family, R, fun k ↦ ⟨1, rfl, fun i ↦ ?_⟩, ?_, ?_, ?_⟩
-  · -- The identity is the operator of `1_L`; apply the local Hecke operator via the retraction.
-    rw [mul_one, ← mul_one (family (.inl i))]
+  · rw [mul_one, ← mul_one (family (.inl i))]
     refine .heckeFun_mul (f := (L : Set (Gf E n)).indicator 1) (hF i).1 ?_ ⟨1,
       funext fun _ ↦ by simp [cosetFn, Finsupp.single_apply, QuotientGroup.eq, indicator], by simp⟩
     rw [heckeFun_eq_heckeOperator, show (leftTranslation : Representation ℂ (Gf E n) _) =
