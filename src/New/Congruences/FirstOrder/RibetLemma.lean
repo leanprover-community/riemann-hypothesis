@@ -5,6 +5,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.TotallySplit
 public import New.Congruences.FirstOrder.RibetMatrices
 import New.Congruences.FirstOrder.RibetMethod
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Ribet
 
 /-!
 # Ribet's method to first order over a discrete valuation ring
@@ -512,32 +513,17 @@ lemma comp_mem_ribetCocyclesIn_iff
 
 /-- Let `u x` be a finite family of representations of `G` over a discrete valuation ring `O` with
 fraction field `K`. The cocycles of `ρ` with values in `K/O` that obey the linear relations among
-the families `(u x g - 1)_x` are torsion: by the coordinates of
-`exists_areCoordinates_ribetGenerators` the values of a member are combinations of finitely many of
-them, and each element of `K/O` has a nonzero denominator. -/
+the families `(u x g - 1)_x` are torsion: the target `Y → M_σ(O)` is noetherian, and each element of
+`(K/O)^r` has a nonzero denominator. -/
 lemma exists_smul_eq_zero_of_mem_ribetCocyclesIn [DVR O] [Fintype Y]
     {ρ : G →* Matrix r r O} {c : G → r → DivisibleQuot O}
     (hc : c ∈ ribetCocyclesIn u ρ (DivisibleQuot O)) : ∃ a : O, a ≠ 0 ∧ a • c = 0 := by
-  obtain ⟨-, h_rel⟩ := (mem_ribetCocyclesIn_iff u).1 hc
-  obtain ⟨s₀, z, hz⟩ : ∃ (s₀ : Finset G) (z : G → Empty ⊕ s₀ ⊕ (∅ : Finset G) → O),
-      AreCoordinates u (ribetGenerators Empty.elim s₀ ∅) z :=
-        exists_areCoordinates_ribetGenerators u Empty.elim ∅
-  let gen : Empty ⊕ s₀ ⊕ (∅ : Finset G) → G := ribetGenerators Empty.elim s₀ ∅
-  -- The value at `g` is the combination of the values at the generators with coefficients `z g`.
-  have h_val (g : G) : c g = ∑ i : Empty ⊕ s₀ ⊕ (∅ : Finset G), z g i • c (gen i) := by
-    have h_g : Fintype.linearCombination O (fun i x ↦ u x (gen i) - 1) (z g) =
-        fun x ↦ u x g - 1 := hz g
-    have hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1)
-        (Finsupp.single g 1 - ∑ i : Empty ⊕ s₀ ⊕ (∅ : Finset G), Finsupp.single (gen i) (z g i)) =
-          0 := by
-      simp [map_sub, map_sum, Finsupp.linearCombination_single, ← h_g,
-        Fintype.linearCombination_apply]
-    simpa [map_sub, map_sum, Finsupp.linearCombination_single, sub_eq_zero] using h_rel _ hθ
-  obtain ⟨a, ha, h⟩ := exists_common_denominator
-    (fun p : (Empty ⊕ s₀ ⊕ (∅ : Finset G)) × r ↦ c (gen p.1) p.2)
-  refine ⟨a, ha, funext fun g ↦ funext fun k ↦ ?_⟩
-  simp only [Pi.smul_apply, Pi.zero_apply, h_val g, Finset.sum_apply, Finset.smul_sum]
-  exact Finset.sum_eq_zero fun i _ ↦ by rw [smul_comm a, h (i, k), smul_zero]
+  have hV : Module.IsTorsion' (r → DivisibleQuot O) (nonZeroDivisors O) := fun v ↦ by
+    obtain ⟨a, ha, hv⟩ := exists_common_denominator v
+    exact ⟨⟨a, mem_nonZeroDivisors_of_ne_zero ha⟩, funext hv⟩
+  obtain ⟨a, ha, h⟩ := TauCeti.exists_mem_forall_smul_eq_zero_of_isTorsion' hV
+    ((mem_ribetCocyclesIn_iff u).1 hc).2
+  exact ⟨a, nonZeroDivisors.ne_zero ha, funext h⟩
 
 /-- Dividing by a nonzero element `a` identifies the Ribet cocycles modulo `a` that vanish on
 `T` and at `γ` with the `a`-torsion of the same cocycles in `Frac(O) / O`. In particular the two
