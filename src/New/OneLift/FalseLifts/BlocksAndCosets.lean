@@ -148,7 +148,7 @@ end Hyperplane
 section Covered
 
 variable {E r n : Type} [Field E] [NumberField E] [Fintype r] [DecidableEq r] [Fintype n]
-  {w : FinPlace E} {ι : r ↪ n} {chosen : Prop} {x : Matrix n r (LocField w)}
+  [DecidableEq n] {w : FinPlace E} {ι : r ↪ n} {chosen : Prop} {x : Matrix n r (LocField w)}
 
 /-- Let `x'` be the square block of the rows `ι` of `x`, and `x''` the block of the other rows. The
 matrix `x` has an integral block ratio if `x'` is invertible and `x'' x'⁻¹` is integral, and also
@@ -176,13 +176,13 @@ structure IsAnnihilatingRow (ι : r ↪ n) (chosen : Prop) (x : Matrix n r (LocF
   /-- At a place that is not chosen the part `λ'` of the row is zero modulo `w`. -/
   residue_eq_zero : ¬chosen → ∀ a : n, a ∉ Set.range ι → residue (LocInt w) (l a) = 0
 
+omit [DecidableEq n] in
 /-- **Points without an integral block ratio.** If `x` has no integral block ratio, there is an
 integral row `(λ, λ')` with `λ x' + λ' x'' = 0`, `λ ≢ 0` modulo `w`, and `λ' ≡ 0` modulo `w` unless
 `chosen` holds. -/
 lemma exists_isAnnihilatingRow_of_not_hasIntegralBlockRatio
     (hx : ¬HasIntegralBlockRatio ι chosen x) :
     ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
-  -- Reduce to a valuation-level annihilating row over `LocField w`, small outside `ι` if `¬chosen`.
   suffices ∃ l : n → LocField w, Matrix.IsAnnihilatingRow (v : Valuation (LocField w) _) ι x l ∧
       (¬chosen → ∀ a : n, a ∉ Set.range ι → v (l a) < 1) by
     obtain ⟨l, hl, h_small⟩ := this
@@ -194,13 +194,13 @@ lemma exists_isAnnihilatingRow_of_not_hasIntegralBlockRatio
       exact residueOrZero_eq_zero.1 h_res hb
     · rw [← residueOrZero_coe, residueOrZero_eq_zero.2 (h_small h_not a ha).ne]
   by_cases h_chosen : chosen
-  · -- At a chosen place, `x` fails to have a small block ratio.
+  ·
     have h_not : ¬Matrix.HasSmallBlockRatio (v : Valuation (LocField w) _) ι x := fun h ↦
       let ⟨h_unit, h_lt⟩ := Matrix.hasSmallBlockRatio_iff.1 h
       hx ⟨h_unit, fun a ha b ↦ (h_lt a ha b).le, fun _ ↦ h_lt⟩
     obtain ⟨l, hl⟩ := Matrix.exists_isAnnihilatingRow_iff_not_hasSmallBlockRatio.2 h_not
     exact ⟨l, hl, absurd h_chosen⟩
-  · -- At a non-chosen place, `x` fails to have an integral block ratio.
+  ·
     have h_not : ¬Matrix.HasIntegralBlockRatio (v : Valuation (LocField w) _) ι x := fun h ↦
       let ⟨h_unit, h_le⟩ := Matrix.hasIntegralBlockRatio_iff.1 h
       hx ⟨h_unit, fun a _ b ↦ h_le a b, fun hc ↦ absurd hc h_chosen⟩
