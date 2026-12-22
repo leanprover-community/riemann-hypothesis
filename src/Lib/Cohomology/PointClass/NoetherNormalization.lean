@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.NoetherNormalization.AffineChart
 public import Aesop.BuiltinRules
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.FieldTheory.PurelyInseparable.Exponent
@@ -627,42 +628,21 @@ lemma IsCoordsWithUnit.exists_universal_chart (hξ : IsCoordsWithUnit L ξ g)
         IsUnit (w i) →
         ∃ φ : D ⟶ C,
           (∀ d : D, Associated (aeval w (G d)) (φ d)) ∧ IsCoordsWithUnit L (y.map φ) w := by
-  -- `D` is the coordinate ring of the affine chart `X i = 1`: polynomials modulo those vanishing at
-  -- `(g i)⁻¹ • g`. Homogeneous relations of `g` hold for `w`, so evaluation at `(w i)⁻¹ • w`
-  -- factors through `D`.
-  have hgi : IsUnit (g i) := by simpa [hvi] using hv (isHomogeneous_X _ i)
-  -- `homog P` is homogeneous (`h_homog_deg`) and agrees with `P` under algebra maps with `X i ↦ 1`
-  -- (`h_chart`).
-  have h_homog (P : MvPolynomial ι k) : ∃ G : MvPolynomial ι k, G.IsHomogeneous P.totalDegree ∧
-      ∀ {A : Type} [CommRing A] [Algebra k A] (φ : MvPolynomial ι k →ₐ[k] A),
-        φ (X i) = 1 → φ G = φ P :=
-    exists_homogenization (isHomogeneous_X k i) P le_rfl
-  choose homog h_homog_deg h_chart using h_homog
-  -- Evaluation at `(w i)⁻¹ • w` agrees up to a unit with evaluating the homogenisation at `w`.
-  have h_eval {C : CommAlg k} {w : ι → C} (u : IsUnit (w i)) :
-      ∃ φ : MvPolynomial ι k →ₐ[k] C,
-        w i • φ ∘ X = w ∧ ∀ P, Associated ((homog P).aeval w) (φ P) := by
-    refine ⟨aeval (u.unit⁻¹.val • w), by simp [← mul_assoc, funext_iff], fun P ↦ ?_⟩
-    simp [← h_chart P, (h_homog_deg _).aeval_smul_of_algebra, associated_unit_mul_right,
-      IsUnit.pow]
-  -- (`@` keeps `C` and `w` implicit in the chosen functions)
-  choose φ hφX hφG using @h_eval
-  -- `D = k[X] / ker (φ hgi)` embeds in `F`, so `ξ` descends to `y` with coordinates `X` mod kernel.
-  obtain ⟨y, hy, hξy⟩ :=
-    hξ.exists_descend_of_injective (ofHom _) (kerLiftAlg_injective (φ hgi)) (v := fun l ↦ ⟦X l⟧)
-      (hφX hgi)
-  refine ⟨.of k (MvPolynomial ι k ⧸ RingHom.ker (φ hgi : MvPolynomial ι k →+* F)), y,
-    ofHom (kerLiftAlg (φ hgi)),
-    fun d ↦ homog d.out, ⟨kerLiftAlg_injective _, hξy⟩, fun hw u ↦ ?_⟩
-  have h_ker (P : MvPolynomial ι k) (hP : P ∈ RingHom.ker (φ hgi : MvPolynomial ι k →+* F)) :
-      φ u P = 0 :=
-    (hφG u P).eq_zero_iff.mp (hw (h_homog_deg P) ((hφG hgi P).eq_zero_iff.mpr hP))
-  refine ⟨ofHom (Quotient.liftₐ _ (φ u) h_ker), fun d ↦ ?_, ?_⟩
+  have hgi : IsUnit (g i) := Ne.isUnit fun h ↦
+    hvi (aeval_X (R := k) v i ▸ hv (isHomogeneous_X k i) ((aeval_X (R := k) g i).trans h))
+  let j₀ := TauCeti.ConeAffineChart.specialize (k := k) hgi (TauCeti.liesOnCone_refl g) hgi
+  have hj_inj : Function.Injective j₀ := TauCeti.ConeAffineChart.specialize_self_injective hgi
+  obtain ⟨y, hy, hξy⟩ := hξ.exists_descend_of_injective (ofHom j₀) hj_inj
+    (v := TauCeti.ConeAffineChart.coord (k := k) g hgi)
+    (TauCeti.ConeAffineChart.smul_specialize_coord hgi (TauCeti.liesOnCone_refl g) hgi)
+  refine ⟨.of k (TauCeti.ConeAffineChart k g hgi), y, ofHom j₀,
+    fun d ↦ d.out.homogenizeWith (X i) d.out.totalDegree, ⟨hj_inj, hξy⟩, fun {C} {w} hw u ↦ ?_⟩
+  have hwc : TauCeti.LiesOnCone k g w := TauCeti.liesOnCone_iff.mpr fun _ _ hP h0 ↦ hw hP h0
+  refine ⟨ofHom (TauCeti.ConeAffineChart.specialize hgi hwc u), fun d ↦ ?_, ?_⟩
   · conv_rhs => rw [← Quotient.out_eq d]
-    exact hφG u d.out
-  · -- The image of `y` has coordinates `w i • φ u ∘ X = w`. (`rw` cannot replace `w` here, as
-    -- `φ u` depends on it.)
-    exact (hφX u).subst (hy.map_unit_smul _ u.unit)
+    exact TauCeti.ConeAffineChart.associated_aeval_homogenizeWith_X_mk hgi hwc u d.out
+  · exact (TauCeti.ConeAffineChart.smul_specialize_coord hgi hwc u).subst
+      (hy.map_unit_smul _ u.unit)
 
 /-- Let `Y` be a scheme over `Spec R` with a line bundle `L` embedding it in projective space, and
 let `k` be an algebraically closed `R`-algebra. Let `ξ` be an `F`-point of `Y` over a field `F ⊇ k`
