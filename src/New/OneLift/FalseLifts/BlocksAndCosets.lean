@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 public import Lib.General.LinearAlgebra.BlockEmbeddings
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.Weil.MixedModel.SchwartzBruhat
@@ -41,8 +42,7 @@ unchanged. -/
 lemma rowShear_mul_eq_self_of_vecMul_eq_zero {v : r → R} {l : n → R} {x : Matrix n r R}
     (hlx : l ᵥ* x = 0) :
     rowShear ι v l * x = x := by
-  ext a b
-  simp [rowShear, Matrix.add_mul, vecMulVec_mul, hlx]
+  exact Matrix.one_add_vecMulVec_mul_eq_self hlx _
 
 /-- The matrix `rowShear ι v l` is block upper triangular with first block `1 + v λ`, where
 `λ = l ∘ ι`. -/
@@ -67,8 +67,10 @@ lemma transpose_rowShear_mul_inclMatrix [DecidableEq r] (v : r → R) {l : n →
 /-- The determinant of `rowShear ι v l` is that of its first block `1 + v λ`, where `λ = l ∘ ι`. -/
 lemma det_rowShear [DecidableEq r] (v : r → R) (l : n → R) :
     (rowShear ι v l).det = (1 + vecMulVec v (l ∘ ι)).det := by
-  simp [rowShear, vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow, dotProduct_mulVec,
-    vecMul_inclMatrix]
+  have hdet {m : Type} [Fintype m] [DecidableEq m] (a b : m → R) :
+      (1 + vecMulVec a b).det = 1 + b ⬝ᵥ a := by
+    simpa only [one_smul, one_mul] using TauCeti.det_one_add_smul_vecMulVec (1 : R) a b
+  simp only [rowShear, hdet, dotProduct_mulVec, vecMul_inclMatrix]
 
 omit [Fintype n] in
 /-- Applying a ring homomorphism `f` entrywise to `rowShear ι v l` gives
