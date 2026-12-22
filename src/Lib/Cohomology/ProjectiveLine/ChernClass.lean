@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Category.Grp.KummerSequence
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
 import all TauCeti.Algebra.Category.Ring.Projective.Line
@@ -97,13 +98,7 @@ n ≥ 1, so all primes are included, not only ℓ. -/
 abbrev tateModule : AbFunctor C := (kummerSeq g).X₁
 
 instance : HasFlatValues (tateModule g) where
-  flat c := by
-    -- Homomorphisms from `ℚ` form a `ℚ`-vector space, so their subgroups are torsion-free.
-    let : Module ℚᵐᵒᵖ (ℚ →+ (ringOf g ⋙ Gm) c) := AddMonoidHom.instDomMulActModule
-    have : HasUniqueDiv (ℚ →+ (ringOf g ⋙ Gm).obj c) :=
-      HasUniqueDiv.of_isTorsionFree ℚᵐᵒᵖ (ℚ →+ (ringOf g ⋙ Gm) c)
-    let φ : (ℚ →+ (ringOf g ⋙ Gm).obj c) →+ (ringOf g ⋙ Gm).obj c := AddMonoidHom.eval 1
-    exact inferInstanceAs (Flat ℤ φ.ker)
+  flat c := (CategoryTheory.Functor.tateFunctor_hasFlatValues (ringOf g ⋙ Gm)).flat c
 
 /-- Along a functor g to tests over A, the Kummer sequence 0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0, with
 last map evaluation at 1, is short exact. -/
