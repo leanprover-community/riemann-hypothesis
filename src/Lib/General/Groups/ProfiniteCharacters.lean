@@ -5,7 +5,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Connected.Separation
@@ -16,6 +15,8 @@ public import Lib.General.Topology
 import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Character
 
 /-!
 # ℚ/ℤ, characters of profinite groups, and extension of homomorphisms
@@ -89,11 +90,9 @@ lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 :=
 necessarily injective. Every homomorphism `u : A →+ W` that kills the kernel of `f` is equal to
 `v ∘ f` for some homomorphism `v : B →+ W`. -/
 lemma exists_extend [IsDivisibleBy W ℕ] (f : A →+ B) (u : A →+ W) (h_ker : f.ker ≤ u.ker) :
-    ∃ v : B →+ W, ∀ a : A, v (f a) = u a := by
-  -- A divisible group is injective, so the map induced by `u` on `A ⧸ ker f` extends to `B`.
-  obtain ⟨v, hv⟩ : ∃ v : B →+ W, v.comp (kerLift f) = QuotientAddGroup.lift f.ker u h_ker :=
-    (Module.Baer.of_isDivisibleBy W).extension_property_addMonoidHom _ (kerLift_injective f) _
-  exact ⟨v, fun a ↦ DFunLike.congr_fun hv (a : A ⧸ f.ker)⟩
+    ∃ v : B →+ W, ∀ a : A, v (f a) = u a :=
+  let ⟨v, hv⟩ := (f.exists_comp_eq_iff_ker_le_ker_of_isDivisibleBy u).2 h_ker
+  ⟨v, DFunLike.congr_fun hv⟩
 
 /-- An element of an abelian group that is killed by every homomorphism to `ℚ/ℤ` is zero. -/
 lemma eq_zero_of_forall_hom_eq_zero {a : A} (h_eval : ∀ u : A →+ QZ, u a = 0) : a = 0 :=
@@ -239,56 +238,20 @@ lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
 
 variable [CompactSpace G]
 
-/-- A character `χ : G → ℚ/ℤ` of a compact group has finite order: it is killed by the index of
-its open kernel. -/
-lemma isOfFinAddOrder_of_compactSpace (χ : QZChar G) : IsOfFinAddOrder χ := by
-  have h_fin : Finite (G ⧸ ker χ) := quotient_finite_of_isOpen (ker χ) (isOpen_ker χ)
-  refine isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨(ker χ).index, h_fin.card_pos, ?_⟩
-  ext g
-  exact congrArg Multiplicative.toAdd (toHom_pow_index_ker χ g)
-
-/-- A subgroup `E` of the dual `T →+ ℚ/ℤ` of a finite abelian group `T` that separates points of
-`T` is the whole dual `⊤`. -/
-private lemma eq_top_of_separates_hom_QZ {T : Type*} [AddCommGroup T] [Finite T]
-    (E : AddSubgroup (T →+ QZ)) (h_sep : Function.Injective (E.subtype.flip : T →+ E →+ QZ)) :
-    E = ⊤ := by
-  -- As a finite group and its dual have the same order, `E` is all of the dual of `T`.
-  have h_card : Nat.card (T →+ QZ) ≤ Nat.card E :=
-    calc Nat.card (T →+ QZ) = Nat.card T := card_hom_QZ T
-      _ ≤ Nat.card (E →+ QZ) := card_le_card_of_injective _ h_sep
-      _ = Nat.card E := card_hom_QZ E
-  exact E.eq_top_of_le_card h_card
-
-/-- Let `G` be a compact group and `t` an additive map from the characters `G → ℚ/ℤ` to `ℚ/ℤ`. On
-a finite set `S` of characters, `t` is evaluation at some point of `G`. -/
-lemma exists_eval_eq_on_finset (t : QZChar G →+ QZ) (S : Finset (QZChar G)) :
-    ∃ g : G, ∀ χ ∈ S, χ.val g = t χ := by
-  -- Characters have finite order, so `S` generates a finite group `T`.
-  let T : AddSubgroup (QZChar G) := AddSubgroup.closure (S : Set (QZChar G))
-  have h_fin : Finite T := AddCommGroup.finite_of_fg_isAddTorsion T fun χ ↦
-    T.subtype_injective.isOfFinAddOrder_iff.1 (isOfFinAddOrder_of_compactSpace χ.val)
-  -- `E` is the group of the homomorphisms `T →+ QZ` that are evaluation at a point of `G`.
-  let pair : QZChar G →+ Additive G →+ QZ := .mk' (fun χ ↦ toAdditiveLeft (toHom χ)) fun _ _ ↦ rfl
-  let ev : Additive G →+ T →+ QZ := (pair.domRestrict T).flip
-  let E : AddSubgroup (T →+ QZ) := ev.range
-  -- Evaluations separate characters, so `T` embeds in the dual of `E`.
-  have h_inj : Function.Injective (E.subtype.flip : T →+ E →+ QZ) := by
-    intro χ ψ h_eq
-    ext g
-    change ev (.ofMul g) χ = ev (.ofMul g) ψ
-    exact DFunLike.congr_fun h_eq (ev.rangeRestrict (.ofMul g))
-  obtain ⟨g, hg⟩ : ∃ g : Additive G, ev g = t.domRestrict T :=
-    AddMonoidHom.range_eq_top.1 (eq_top_of_separates_hom_QZ E h_inj) _
-  exact ⟨g.toMul, fun χ hχ ↦ DFunLike.congr_fun hg ⟨χ, AddSubgroup.subset_closure hχ⟩⟩
+private def ofOpenKerHom [SeparatelyContinuousMul G] :
+    Additive (TauCeti.openKerHom G (Multiplicative (AddCircle (1 : ℚ)))) →+ QZChar G :=
+  .mk' (fun ψ ↦ ⟨fun g ↦ (ψ.toMul.val g).toAdd, continuous_toAdd.comp
+    (MonoidHom.continuous_of_isOpen_ker (F := Multiplicative QZ) ψ.toMul.val
+      (TauCeti.mem_openKerHom.1 ψ.toMul.property)),
+    fun g h ↦ congrArg Multiplicative.toAdd (map_mul _ g h)⟩) fun _ _ ↦ rfl
 
 /-- For a compact group `G`, an additive map `t` from the characters `G → ℚ/ℤ` to `ℚ/ℤ` is
 evaluation at some point of `G`. -/
 lemma exists_eval_eq (t : QZChar G →+ QZ) : ∃ g : G, ∀ χ : QZChar G, χ.val g = t χ := by
-  -- These are closed conditions on a compact space, and finitely many of them can be met.
-  have h_nonempty : (⋂ χ : QZChar G, {g : G | χ.val g = t χ}).Nonempty :=
-    CompactSpace.iInter_nonempty (fun χ ↦ isClosed_eq (continuous_val χ) continuous_const)
-      fun S ↦ by simpa [Set.Nonempty] using exists_eval_eq_on_finset t S
-  simpa [Set.Nonempty] using h_nonempty
+  obtain ⟨g, hg⟩ := TauCeti.exists_forall_openKerHom_apply_eq
+    (t.comp ofOpenKerHom).toMultiplicativeRight
+  refine ⟨g, fun χ ↦ ?_⟩
+  exact congrArg Multiplicative.toAdd (hg ⟨toHom χ, TauCeti.mem_openKerHom.2 (isOpen_ker χ)⟩)
 
 variable [TotallyDisconnectedSpace G]
 
