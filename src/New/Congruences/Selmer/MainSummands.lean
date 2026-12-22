@@ -57,26 +57,41 @@ lemma IsLatticeIn.normLength_addVal_det_sub_one (hu : IsLatticeIn R u) (g : AbsG
 
 variable [PadicIso ℓ]
 
+/-- The Selmer datum `T` computes crystalline Selmer groups of the representation `R` over `ℚ̄_ℓ`. A
+Selmer datum by itself does not mention `R` and leaves the local conditions open; here its lattice
+comes from `R`, and its conditions are those that define the crystalline Selmer groups of lattices
+in `R`. So a bound for the twisted Selmer groups of `T` gives one for the twists of `R`
+(`New.Selmer.SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe`). -/
+structure SelmerDatum.IsCrystallineFor {g₀ : AbsGal D}
+    (T : SelmerDatum ℓ (badPlaces D ℓ) g₀ O n) (R : GalRep ℓ D.E n) : Prop where
+  /-- The representation of the datum is a lattice in `R`: the two are conjugate over `ℚ̄_ℓ`. -/
+  isLatticeIn : IsLatticeIn R T.ρ
+  /-- Before twisting, cocycles may ramify only above `ℓ p₀ p₁`, not at the other bad places, those
+  that divide the level. -/
+  places_eq : (T.places : Set (FinPlace D.E)) = placesAboveEllM D ℓ
+  /-- The local conditions are the crystalline ones: the linear relations imposed on cocycles are
+  those that hold on the crystalline cocycles at the places above `ℓ`. -/
+  localRelations_eq : T.localRelations = crysRelations T.ρ
+
+namespace IsMainSummandLike
+
+variable (hrow : IsMainSummandLike D t J R)
+include hrow
+
 /-- The index type `n` of a main summand `R` (`IsMainSummandLike`) is nonempty. -/
-lemma IsMainSummandLike.nonempty (hrow : IsMainSummandLike D t J R) : Nonempty n :=
+lemma nonempty : Nonempty n :=
   card_pos_iff.1 hrow.rank_mem.1
 
 /-- Conjugate self-duality of a lattice `u` in a main summand `R`, on traces: `tr u
 (g^c) = cyclotomicInv(g) ^ (t - 1) * tr u (g⁻¹)` (truncated `ℕ` subtraction), where
 `g^c = conjGal g` is the conjugate of `g` by complex conjugation and `cyclotomicInv` is the inverse
 of the cyclotomic character `cyc`. -/
-lemma IsMainSummandLike.trace_lattice_conjGal (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u) (g : AbsGal D) :
+lemma trace_lattice_conjGal (hu : IsLatticeIn R u) (g : AbsGal D) :
     (u (conjGal g)).trace = cyclotomicInv ℓ D.E O g ^ (t - 1) * (u g⁻¹).trace := by
   have h_dual : (R (conjGal g)).val.trace =
       cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ (t - 1) * (R g⁻¹).val.trace := hrow.trace_conj g
   rw [← hu.trace_eq, ← hu.trace_eq] at h_dual
   simpa [Subtype.ext_iff, cyclotomicInv] using h_dual
-
-namespace IsMainSummandLike
-
-variable (hrow : IsMainSummandLike D t J R)
-include hrow
 
 /-- Let `u` be an `O`-lattice (`IsLatticeIn R u`) in a main summand `R`
 (`IsMainSummandLike D t J R`, of which conjugate self-duality is used) whose image spans all
@@ -171,8 +186,6 @@ lemma normLength_congruenceTerm_le (hu : IsLatticeIn R u)
   grw [h_term, O.normLength_natCast_mul, O.normLength_addVal, h_gap,
     ellVal_levelPrime_pow_sub_one_le D ℓ l hd]
 
-end IsMainSummandLike
-
 /-- The local term. Let `u` be an `O`-lattice (`IsLatticeIn R u`) in a main summand `R` and `v` a
 place above one of the primes `p₀, p₁` of the data and prime to `ℓ`. The number `localTerm u v` is
 the supremum, over nonzero `a` in `O`, of the excess over the length of `W = (O / a) ^ n` of the
@@ -180,8 +193,8 @@ length of the module of restrictions to the decomposition group at `v` of the lo
 global cocycles with values in `W`. Normalised so that `O / ℓ` has length `1`, it is at most
 `card n` times the `ℓ`-adic valuation of `D.chosenGroupOrder`, the product of the orders of
 `GL (D.r * D.t)` over the residue fields of the chosen places above `p₀` and `p₁`. -/
-lemma IsMainSummandLike.normLength_localTerm_le (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u) {v : FinPlace D.E} (hv : v ∈ placesAboveM D \ placesDividing D.E ℓ) :
+lemma normLength_localTerm_le (hu : IsLatticeIn R u) {v : FinPlace D.E}
+    (hv : v ∈ placesAboveM D \ placesDividing D.E ℓ) :
     O.normLength (localTerm u v) ≤ card n * padicValNat ℓ D.chosenGroupOrder := by
   -- The term is at most the valuation of `det (u γ - 1)` for the inertial `γ` of the row.
   obtain ⟨γ, m, -, hm_unit : (placeOver v).valuation m = 1,
@@ -206,8 +219,8 @@ lemma IsMainSummandLike.normLength_localTerm_le (hrow : IsMainSummandLike D t J 
 number `firstPrimeTerms ℓ u γ` is the sum of the valuations of `det (u g - 1)` for `g = γ` and
 `g = (conjGal γ)⁻¹`. Its normalised length `O.normLength` is at most `2 · card n` times the `ℓ`-adic
 valuation of `D.chosenGroupOrder`. -/
-lemma IsMainSummandLike.normLength_firstPrimeTerms_le (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u) {w : FinPlace D.E} (hw_chosen : D.IsChosen w)
+lemma normLength_firstPrimeTerms_le (hu : IsLatticeIn R u) {w : FinPlace D.E}
+    (hw_chosen : D.IsChosen w)
     (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
     O.normLength (firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
       2 * (card n * padicValNat ℓ D.chosenGroupOrder) := by
@@ -224,8 +237,7 @@ to `ℓ`. Add the terms `localTerm u v` at the places `v` of `S` prime to `ℓ` 
 (`firstPrimeTerms`). The normalised sum is at most `(4 f + 2) · card n` times the `ℓ`-adic valuation
 of `D.chosenGroupOrder`, the product of the orders of `GL (D.r * D.t)` over the residue fields of
 the chosen places above `p₀` and `p₁`; `f = D.f` is the number of infinite places. -/
-lemma IsMainSummandLike.normLength_placeTerms_add_firstPrimeTerms_le
-    (hrow : IsMainSummandLike D t J R) (hu : IsLatticeIn R u)
+lemma normLength_placeTerms_add_firstPrimeTerms_le (hu : IsLatticeIn R u)
     {S : Finset (FinPlace D.E)} (hS : ↑S = placesAboveEllM D ℓ) {w : FinPlace D.E}
     (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
     O.normLength (placeTerms ℓ u S +
@@ -249,8 +261,7 @@ lemma IsMainSummandLike.normLength_placeTerms_add_firstPrimeTerms_le
 /-- For an `O`-lattice `u` (`IsLatticeIn R u`) in a main summand `R`, some element `γ` of an inertia
 group (`inertiaAbove`) at a place above the primes `p₀ p₁` of the data `D` and prime to `ℓ` acts
 through `u` by a scalar `ζ` in `O` such that `ζ ^ 2 - 1` is a unit. -/
-lemma IsMainSummandLike.exists_mem_inertiaAbove_eq_smul_one_isUnit
-    (hrow : IsMainSummandLike D t J R) (hu : IsLatticeIn R u) :
+lemma exists_mem_inertiaAbove_eq_smul_one_isUnit (hu : IsLatticeIn R u) :
     ∃ γ ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ), ∃ ζ : ↑O,
       u γ = ζ • 1 ∧ IsUnit (ζ ^ 2 - 1) := by
   obtain ⟨i⟩ := hrow.nonempty
@@ -264,27 +275,11 @@ lemma IsMainSummandLike.exists_mem_inertiaAbove_eq_smul_one_isUnit
   refine Matrix.ext fun j k ↦ Subtype.ext ?_
   simpa [Matrix.one_apply, apply_ite Subtype.val] using congrFun₂ h_conj j k
 
-/-- The Selmer datum `T` computes crystalline Selmer groups of the representation `R` over `ℚ̄_ℓ`. A
-Selmer datum by itself does not mention `R` and leaves the local conditions open; here its lattice
-comes from `R`, and its conditions are those that define the crystalline Selmer groups of lattices
-in `R`. So a bound for the twisted Selmer groups of `T` gives one for the twists of `R`
-(`New.Selmer.SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe`). -/
-structure SelmerDatum.IsCrystallineFor {g₀ : AbsGal D}
-    (T : SelmerDatum ℓ (badPlaces D ℓ) g₀ O n) (R : GalRep ℓ D.E n) : Prop where
-  /-- The representation of the datum is a lattice in `R`: the two are conjugate over `ℚ̄_ℓ`. -/
-  isLatticeIn : IsLatticeIn R T.ρ
-  /-- Before twisting, cocycles may ramify only above `ℓ p₀ p₁`, not at the other bad places, those
-  that divide the level. -/
-  places_eq : (T.places : Set (FinPlace D.E)) = placesAboveEllM D ℓ
-  /-- The local conditions are the crystalline ones: the linear relations imposed on cocycles are
-  those that hold on the crystalline cocycles at the places above `ℓ`. -/
-  localRelations_eq : T.localRelations = crysRelations T.ρ
-
 /-- Given an `O`-lattice `u` in `R` spanning all `n × n` matrices over `O` and a finite set `S` of
 places equal to `placesAboveEllM D ℓ` whose global and local terms are finite, package `u` with
 its crystalline local relations into a `SelmerDatum` with `T.ρ = u` and `T.places = S`. -/
-private lemma IsMainSummandLike.exists_selmerDatum_of_ne_top (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u) {w : FinPlace D.E} {S : Finset (FinPlace D.E)}
+private lemma exists_selmerDatum_of_ne_top (hu : IsLatticeIn R u) {w : FinPlace D.E}
+    {S : Finset (FinPlace D.E)}
     (hS : ↑S = placesAboveEllM D ℓ)
     (h_span_top : Submodule.span O (Set.range u) = ⊤)
     (h_global_ne : congruenceTerm ℓ u ≠ ⊤)
@@ -326,8 +321,8 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_ne_top (hrow : IsMainSumma
 congruence term satisfies the global bound `h_global`, construct a `SelmerDatum` for `u` with
 crystalline local relations and normalised length of `T.β` at most `(4 * D.f + 3) * #n` times the
 `ℓ`-adic valuation of `D.chosenGroupOrder`. -/
-private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u) {w : FinPlace D.E} (hw_chosen : D.IsChosen w)
+private lemma exists_selmerDatum_of_lattice (hu : IsLatticeIn R u) {w : FinPlace D.E}
+    (hw_chosen : D.IsChosen w)
     (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ)
     (h_span_top : Submodule.span O (Set.range u) = ⊤)
     (h_global : O.normLength (congruenceTerm ℓ u) ≤ card n * padicValNat ℓ D.chosenGroupOrder) :
@@ -369,8 +364,8 @@ Over all large coefficient rings `O` there is a Selmer datum `T` for `γ` and th
 `ℓ p₀ p₁`, and its local conditions are the crystalline ones above `ℓ`. Moreover `T.β` has
 normalised length `O.normLength T.β` at most `(4 f + 3) · card n` times the `ℓ`-adic valuation of
 `D.chosenGroupOrder`, with `f = D.f` the number of infinite places. -/
-theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLike D t J R)
-    {w : FinPlace D.E} (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
+theorem eventually_exists_selmerDatum {w : FinPlace D.E} (hw_chosen : D.IsChosen w)
+    (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
     ∀ᶠ O : CoeffRing ℓ in .atTop,
       ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
         T.IsCrystallineFor R ∧
@@ -381,5 +376,7 @@ theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLik
   obtain ⟨h_span_top, g, l, α, h_cyc, hg⟩ := h_span_scalar u hu
   exact hrow.exists_selmerDatum_of_lattice hu hw_chosen hw h_span_top
     (hrow.normLength_congruenceTerm_le hu h_span_top h_cyc hg)
+
+end IsMainSummandLike
 
 end New.Selmer
