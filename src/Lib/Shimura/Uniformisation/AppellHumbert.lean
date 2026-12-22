@@ -1,9 +1,11 @@
 module
 
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Analytic.DilationEquation.Linear
-import TauCeti.Analysis.Analytic.DilationEquation.Multiplicative
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
+import Lib.General.Analysis.HolomorphicIntegrals
+import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Existence in Appell–Humbert: projective embeddings are given by theta functions
@@ -13,6 +15,8 @@ group A(ℂ) = V/L whose class satisfies the parallelogram law.
 
 * `New.Uniformisation.appell_humbert`: the coordinates of N are theta functions for some
   Appell–Humbert data (L, B, χ) with positive Riemann form.
+* `New.exists_analyticAt_double_eq`, `New.exists_extension_double`, `New.induction_on_double`: the
+  doubling equation near 0, and its continuation to the whole space by halving.
 
 Idea: the parallelogram law gives a frame on A × A, and its values define a function c. After
 multiplying c by exp q(z, z) for a suitable quadratic form q, the doubling equation
@@ -50,7 +54,145 @@ Math. 78 (1963); A. Borel, Some finiteness properties of adele groups over numbe
 
 @[expose] public section
 
-open CategoryTheory CartesianMonoidalCategory Complex Over New LineBundle PointFn
+open CategoryTheory CartesianMonoidalCategory Complex Over New LineBundle PointFn NormedAddGroup
+
+/-- For `f` analytic at `0`, the equation `g (2z) = 4 g z + f z` has a solution analytic at `0`, up
+to a quadratic form. -/
+lemma New.exists_analyticAt_double_eq {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {f : V → ℂ} (hf : AnalyticAt ℂ f 0) :
+    ∃ (g : V → ℂ) (q : V →L[ℂ] V →L[ℂ] ℂ),
+      AnalyticAt ℂ g 0 ∧ ∀ᶠ z : V in nhds 0, g (z + z) = 4 * g z + f z + q z z := by
+  obtain ⟨g, hg, h⟩ := hf.exists_comp_smul_eq_smul_add_sub (a := 2) (b := 4) (k := 2)
+    (by norm_num) (by norm_num)
+  let q := -(Nat.factorial 2 : ℂ)⁻¹ • iteratedFDeriv ℂ 2 f 0
+  refine ⟨g, continuousMultilinearCurryFin1 ℂ V _ q.curryRight, hg, ?_⟩
+  filter_upwards [h] with z hz
+  have hsnoc : Fin.snoc (Fin.snoc (0 : Fin 0 → V) z) z = fun _ : Fin 2 ↦ z := by
+    simp [funext_iff, Fin.forall_fin_two]
+  simpa only [two_smul, smul_eq_mul, continuousMultilinearCurryFin1_apply,
+    ContinuousMultilinearMap.curryRight_apply, hsnoc, q, smul_apply,
+    neg_mul, sub_eq_add_neg] using hz
+
+/-- For `r > 0` and `‖z‖ ≥ r`, halving `z` lowers `⌊‖z‖ / r⌋₊`. -/
+lemma New.floor_norm_half_div_lt {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
+    (hr : 0 < r) {z : V} (hz : ¬‖z‖ < r) :
+    ⌊‖(2⁻¹ : ℝ) • z‖ / r⌋₊ < ⌊‖z‖ / r⌋₊ := by
+  -- Halving divides `‖z‖ / r ≥ 1` by two, which lowers its floor.
+  have h_le : r ≤ ‖z‖ := not_lt.1 hz
+  grw [Nat.floor_lt, ← Nat.div_two_lt_floor]
+  · rw [norm_smul, norm_inv, Real.norm_ofNat, inv_mul_eq_div, div_right_comm]
+  · exact (one_le_div hr).2 h_le
+  · positivity
+
+/-- Induction by doubling: a property that holds on the ball of radius `r > 0` around `0` and
+passes from `z` to `z + z` holds on the whole space. -/
+lemma New.induction_on_double {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
+    (hr : 0 < r) {p : V → Prop} (h_small : ∀ z : V, ‖z‖ < r → p z)
+    (h_double : ∀ z : V, p z → p (z + z)) (z : V) :
+    p z := by
+  induction z using (measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wf.induction with
+  | h z ih =>
+    by_cases hz : ‖z‖ < r
+    · exact h_small z hz
+    · have h := h_double _ (ih _ (floor_norm_half_div_lt hr hz))
+      rwa [← two_smul ℝ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul] at h
+
+/-- A solution of `σ (2z) = σ z ^ 4 * c z` on a ball around `0` extends to the whole space. -/
+lemma New.exists_extension_double {V α : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    [Monoid α] {r : ℝ} (hr : 0 < r) {σ₀ c : V → α}
+    (h₀ : ∀ z : V, ‖z‖ < r → ‖z + z‖ < r → σ₀ (z + z) = σ₀ z ^ 4 * c z) :
+    ∃ σ : V → α, (∀ z : V, ‖z‖ < r → σ z = σ₀ z) ∧ ∀ z : V, σ (z + z) = σ z ^ 4 * c z := by
+  -- Outside the ball put `σ z = σ (z / 2) ^ 4 * c (z / 2)`, a recursion on `⌊‖z‖ / r⌋₊`.
+  obtain ⟨σ, hσ⟩ : ∃ σ : V → α, ∀ z : V,
+      σ z = if ‖z‖ < r then σ₀ z else σ ((2⁻¹ : ℝ) • z) ^ 4 * c ((2⁻¹ : ℝ) • z) :=
+    ⟨_, (measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wf.fix_eq fun z F ↦ if hz : ‖z‖ < r then σ₀ z else
+      F _ (floor_norm_half_div_lt hr hz) ^ 4 * c ((2⁻¹ : ℝ) • z)⟩
+  refine ⟨σ, fun z hz ↦ by rw [hσ, ite_eq_left hz], fun z ↦ ?_⟩
+  by_cases hz : ‖z + z‖ < r
+  · have hz' : ‖z‖ < r := by linarith [(SameRay.refl z).norm_add, norm_nonneg z]
+    rw [hσ (z + z), hσ z, ite_eq_left hz, ite_eq_left hz', h₀ z hz' hz]
+  · rw [hσ (z + z), ite_eq_right hz, ← two_smul ℝ z, smul_smul, inv_mul_cancel₀ two_ne_zero,
+      one_smul]
+
+/-- Let `σ (2z) = σ z ^ 4 * (exp (q z z) * c z)` for all `z`, with `c x ≠ 0`, `Φ x` without zero
+near `x` and `y ↦ c y * Φ (2x) (2y) / Φ x y ^ 4` analytic at `x`. If `σ x ≠ 0` and `σ * Φ x` is
+analytic at `x`, then `σ (2x) ≠ 0` and `σ * Φ (2x)` is analytic at `2x`. -/
+private lemma New.ne_zero_and_analyticAt_mul_double {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {Φ : V → V → ℂ} {c σ : V → ℂ} {q : V →L[ℂ] V →L[ℂ] ℂ} {x : V}
+    (Φ_ne : ∀ᶠ w : V in nhds x, Φ x w ≠ 0) (c_ne : c x ≠ 0)
+    (c_an : AnalyticAt ℂ (fun y : V ↦ c y * Φ (x + x) (y + y) / Φ x y ^ 4) x)
+    (σ_double : ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * c z)) (h_ne : σ x ≠ 0)
+    (h_an : AnalyticAt ℂ (σ * Φ x) x) :
+    σ (x + x) ≠ 0 ∧ AnalyticAt ℂ (σ * Φ (x + x)) (x + x) := by
+  -- By the doubling equation, `y ↦ (σ * Φ (2x)) (2y)` is a product of functions analytic at `x`.
+  have q_an : AnalyticAt ℂ (fun y : V ↦ q y y) x :=
+    (q.analyticAt_bilinear (x, x)).comp₂ analyticAt_id analyticAt_id
+  have h_double : AnalyticAt ℂ (fun y : V ↦ (σ * Φ (x + x)) (y + y)) x := by
+    refine (((h_an.pow 4).mul c_an).mul q_an.cexp).congr ?_
+    filter_upwards [Φ_ne] with y hy
+    simp only [Pi.pow_apply, Pi.mul_apply, Function.comp_apply]
+    rw [σ_double y, mul_pow, mul_div_assoc', mul_right_comm (σ y ^ 4),
+      ← mul_assoc (σ y ^ 4), mul_div_cancel_right₀ _ (pow_ne_zero 4 hy)]
+    ring
+  -- Compose with the halving map.
+  have h_half : AnalyticAt ℂ (fun y : V ↦ (2⁻¹ : ℂ) • y) (x + x) :=
+    analyticAt_const.smul analyticAt_id
+  have h_id (y : V) : (2⁻¹ : ℂ) • y + (2⁻¹ : ℂ) • y = y := by
+    rw [← two_smul ℂ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+  refine ⟨?_, ?_⟩
+  · rw [σ_double]
+    exact mul_ne_zero (pow_ne_zero 4 h_ne) (mul_ne_zero (exp_ne_zero _) c_ne)
+  · exact (h_double.comp_of_eq h_half (by
+      rw [← two_smul ℂ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul])).congr
+      (.of_forall fun y ↦ congrArg (σ * Φ (x + x)) (h_id y))
+
+/-- Let `Φ z` have no zero near `z`, with `Φ 0 / Φ z` analytic at `z` and `Φ 0 0 = 1`. Let `c`
+have no zero, with `c 0 = 1` and `x ↦ c x * Φ (2a) (2x) / Φ a x ^ 4` analytic at `a`.
+Then the doubling equation `σ (2z) = σ z ^ 4 * exp (q z z) * c z` holds for some bilinear form `q`
+and some `σ` without zero such that `σ * Φ z` is analytic at `z`. -/
+private lemma New.exists_analyticAt_mul_double_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {Φ : V → V → ℂ} {c : V → ℂ} (Φ_zero : Φ 0 0 = 1)
+    (Φ_ne : ∀ z : V, ∀ᶠ w : V in nhds z, Φ z w ≠ 0)
+    (Φ_an : ∀ z : V, AnalyticAt ℂ (fun w : V ↦ Φ 0 w / Φ z w) z)
+    (c_zero : c 0 = 1) (c_ne : ∀ z : V, c z ≠ 0)
+    (c_an : ∀ a : V, AnalyticAt ℂ (fun x : V ↦ c x * Φ (a + a) (x + x) / Φ a x ^ 4) a) :
+    ∃ (σ : V → ℂ) (q : V →L[ℂ] V →L[ℂ] ℂ),
+      (∀ z : V, σ z ≠ 0) ∧
+      (∀ z : V, AnalyticAt ℂ (σ * Φ z) z) ∧
+      ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * c z) := by
+  -- Near `0`, `σ` is `exp g / Φ 0`, with `g` solving the logarithm of the doubling equation.
+  let f (z : V) : ℂ := log (c z * Φ 0 (z + z) / Φ 0 z ^ 4)
+  have hf : AnalyticAt ℂ f 0 := by
+    have h_an : AnalyticAt ℂ (fun z : V ↦ c z * Φ 0 (z + z) / Φ 0 z ^ 4) 0 := by
+      simpa only [add_zero] using c_an 0
+    exact h_an.clog (by simp [c_zero, Φ_zero])
+  obtain ⟨g, q, hg, hg_double⟩ := exists_analyticAt_double_eq hf
+  obtain ⟨r, hr, h_small⟩ : ∃ r > 0, ∀ ⦃z : V⦄, ‖z‖ < r →
+      Φ 0 z ≠ 0 ∧ AnalyticAt ℂ g z ∧ g (z + z) = 4 * g z + f z + q z z :=
+    nhds_zero_basis_norm_lt.eventually_iff.1 ((Φ_ne 0).and (hg.eventually_analyticAt.and hg_double))
+  -- The doubling equation holds there, so `σ` extends to `V`.
+  obtain ⟨σ, hσ, σ_double⟩ : ∃ σ : V → ℂ, (∀ z : V, ‖z‖ < r → σ z = exp (g z) / Φ 0 z) ∧
+      ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * c z) := by
+    refine exists_extension_double hr fun z hz hz₂ ↦ ?_
+    obtain ⟨h_ne, -, h_double⟩ := h_small hz
+    obtain ⟨h_ne₂, -⟩ := h_small hz₂
+    have h_arg : c z * Φ 0 (z + z) / Φ 0 z ^ 4 ≠ 0 :=
+      div_ne_zero (mul_ne_zero (c_ne z) h_ne₂) (pow_ne_zero 4 h_ne)
+    rw [h_double, exp_add, exp_add, show f z = log (c z * Φ 0 (z + z) / Φ 0 z ^ 4) from rfl,
+      exp_log h_arg, div_pow, ← Nat.cast_ofNat (n := 4), exp_natCast_mul]
+    field_simp [h_ne, h_ne₂]
+    exact mul_comm _ _
+  suffices σ_spec : ∀ z : V, σ z ≠ 0 ∧ AnalyticAt ℂ (σ * Φ z) z from
+    ⟨σ, q, fun z ↦ (σ_spec z).1, fun z ↦ (σ_spec z).2, σ_double⟩
+  refine induction_on_double hr (fun z hz ↦ ?_) fun x ⟨h_ne, h_an⟩ ↦ ?_
+  · -- Inside the ball `σ * Φ z` is `exp g` divided by the analytic function `Φ 0 / Φ z`.
+    obtain ⟨h_ne, hg_an, -⟩ := h_small hz
+    have h_an : AnalyticAt ℂ (fun y : V ↦ exp (g y) / (Φ 0 y / Φ z y)) z :=
+      hg_an.cexp.div (Φ_an z) (div_ne_zero h_ne (Φ_ne z).self_of_nhds)
+    refine ⟨by rw [hσ z hz]; exact div_ne_zero (exp_ne_zero _) h_ne, h_an.congr ?_⟩
+    filter_upwards [tendsto_norm (gt_mem_nhds hz)] with y (hy : ‖y‖ < r)
+    rw [Pi.mul_apply, hσ y hy, div_div_eq_mul_div, div_mul_eq_mul_div]
+  · exact ne_zero_and_analyticAt_mul_double (Φ_ne x) (c_ne x) (c_an x) σ_double h_ne h_an
 
 namespace New
 
@@ -127,13 +269,12 @@ private lemma exists_linear_logDeriv_of_periodic :
     obtain ⟨C, h_const⟩ := exists_double_eq_mul_pow_of_periodic W_ne W_an h_per x
     exact logDeriv_add_self_of_double_eq_mul_pow W_ne hP h_const
   -- A map that is differentiable at `0` and commutes with doubling is linear.
-  have hP_diff : DifferentiableAt ℂ P 0 :=
-    ((W_an 0).differentiableAt.inv (W_ne 0)).smul
-      ((W_an 0).fderiv.differentiableAt.clm_comp (differentiableAt_const _))
-  have P_lin : P = fderiv ℂ P 0 :=
-    hP_diff.eq_fderiv_of_comp_smul_eq_smul (a := (2 : ℂ)) (by norm_num)
-      fun u ↦ by rw [two_smul, two_smul, P_double]
-  exact ⟨fderiv ℂ P 0, fun x y ↦ by rw [← P_lin]; exact hP x y⟩
+  have P_lin : ∀ u : V × V, P u = fderiv ℂ P 0 u :=
+    eq_fderiv_of_smul P
+      (((W_an 0).differentiableAt.inv (W_ne 0)).smul
+        ((W_an 0).fderiv.differentiableAt.clm_comp (differentiableAt_const _)))
+      (a := (2 : ℂ)) (by simp) (fun x ↦ by simpa only [two_smul] using P_double x)
+  exact ⟨fderiv ℂ P 0, fun x y ↦ by simpa only [← P_lin] using hP x y⟩
 
 end PeriodicDoubling
 
@@ -397,23 +538,11 @@ private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpa
   obtain ⟨σ, q, σ_ne, σ_an, σ_double⟩ : ∃ (σ : V → ℂ) (q : V →L[ℂ] V →L[ℂ] ℂ),
       (∀ z : V, σ z ≠ 0) ∧ (∀ z : V, AnalyticAt ℂ (fun w : V ↦ σ w * Φ (e z) (e w)) z) ∧
       ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * C (e z) (e z)) := by
-    obtain ⟨σ, q, σ_an, σ_ne, σ_double⟩ :=
-      TauCeti.exists_forall_analyticAt_mul_comp_smul_eq_pow_mul
-        (Φ := fun z w : V ↦ Φ (e z) (e w)) (c := fun z ↦ C (e z) (e z))
-        (a := 2) (k := 2) (d := 4) Φ_ne Φ_an (fun _ ↦ C_ne _ _) (fun a ↦ by
-          refine ((C_an a a).comp₂ analyticAt_id analyticAt_id).congr (.of_forall fun x ↦ ?_)
-          simp only [id, sub_self, map_zero, Φ_self, two_smul]
-          ring) (by norm_num) (by norm_num)
-    -- Curry the degree-2 multilinear form `q` into a continuous bilinear form `b`.
-    let b : V →L[ℂ] V →L[ℂ] ℂ := continuousMultilinearCurryFin1 ℂ V _ q.curryRight
-    have hb (z : V) : b z z = q fun _ ↦ z := by
-      rw [continuousMultilinearCurryFin1_apply, ContinuousMultilinearMap.curryRight_apply]
-      congr 1
-      ext i
-      fin_cases i <;> rfl
-    refine ⟨σ, b, σ_ne, σ_an, fun z ↦ ?_⟩
-    rw [hb, mul_comm (exp _), ← two_smul ℂ z]
-    exact σ_double z
+    refine exists_analyticAt_mul_double_eq (Φ := fun z w : V ↦ Φ (e z) (e w)) (Φ_self _) Φ_ne Φ_an
+      (by simp [C_zero]) (fun _ ↦ C_ne _ _) fun a ↦ ?_
+    refine ((C_an a a).comp₂ analyticAt_id analyticAt_id).congr (.of_forall fun x ↦ ?_)
+    simp only [id, sub_self, Φ_self]
+    ring
   -- The factor of automorphy `σ (l + ·) / σ` has constant logarithmic derivative.
   have h_log (l : L) : ∃ a : V →L[ℂ] ℂ, ∀ z : V,
       HasFDerivAt (fun w : V ↦ σ (l + w) / σ w) ((σ (l + z) / σ z) • a) z :=
