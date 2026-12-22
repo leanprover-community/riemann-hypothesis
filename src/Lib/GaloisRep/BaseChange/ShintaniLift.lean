@@ -4,6 +4,7 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.RingTheory.Frobenius
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.RepresentationTheory.HeckeOperator.Inflate
 import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
@@ -69,31 +70,6 @@ private lemma mem_of_inflateConj_ne {χ : GL n (ResField w) → ℂ} {g}
 private noncomputable def reduceGLLift : GL n (ResField w) → GL n (LocField w) :=
   Subtype.val ∘ surjInv reduceGL_surjective
 
-/-- Every lifted matrix `reduceGLLift x` lies in `GL n 𝒪_w`. -/
-private lemma reduceGLLift_mem (x : GL n (ResField w)) :
-    reduceGLLift x ∈ intGL n Valued.v.integer :=
-  (surjInv reduceGL_surjective x).property
-
-/-- Reducing `reduceGLLift x` modulo `w` recovers `x`. -/
-private lemma reduceGL_reduceGLLift (x : GL n (ResField w)) :
-    reduceGL ⟨reduceGLLift x, reduceGLLift_mem x⟩ = x :=
-  surjInv_eq reduceGL_surjective x
-
-open scoped Classical in
-/-- The lifts `reduceGLLift x` of distinct elements of `GL n (ResField w)` lie in distinct cosets
-of `localCongruence n w 0`. -/
-private lemma reduceGLLift_injOn_quotient : Set.InjOn
-    (fun x : GL n (ResField w) ↦ (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0))
-    (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
-  intro x _ y _ hxy
-  simp only [QuotientGroup.eq, mem_localCongruence_zero] at hxy
-  obtain ⟨h_mem, h_red⟩ := hxy
-  have h_eq : x⁻¹ * y = 1 := by
-    have : (⟨(reduceGLLift x)⁻¹ * reduceGLLift y, h_mem⟩ : intGL n Valued.v.integer) =
-        ⟨reduceGLLift x, reduceGLLift_mem x⟩⁻¹ * ⟨reduceGLLift y, reduceGLLift_mem y⟩ := rfl
-    simpa [this, reduceGL_reduceGLLift] using h_red
-  exact inv_mul_eq_one.1 h_eq
-
 open scoped Classical in
 /-- For a representation `π` of `GL n (LocField w)` on a complex vector space `V` and a vector `v`
 fixed by the congruence subgroup `localCongruence n w 0`, the Hecke operator of `inflateConj χ`
@@ -104,28 +80,18 @@ private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module �
     (hv : v ∈ levelSpace π (localCongruence n w 0)) :
     heckeFun π (localCongruence n w 0) (inflateConj χ) v =
       ∑ x : GL n (ResField w), conj (χ x) • π (reduceGLLift x) v := by
-  -- The cosets of the lifts modulo `localCongruence n w 0` are distinct and cover `GL n 𝒪_w`,
-  -- off which `inflateConj χ` is zero.
-  have h_right : ∀ (g : GL n (LocField w)) (k : localCongruence n w 0),
-      inflateConj χ (g * k) = inflateConj χ g := by
-    simp +contextual [inflateConj, mem_localCongruence_zero, mul_mem_cancel_right,
-      ← MulMemClass.mk_mul_mk]
-  have h_inj : Set.InjOn (fun x ↦ (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0))
-      (SetLike.coe (⊤ : Finset (GL n (ResField w)))) :=
-    reduceGLLift_injOn_quotient
-  have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
-      ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
-        (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
-    intro g hg
-    have hg_mem : g ∈ intGL n Valued.v.integer := mem_of_inflateConj_ne hg
-    let k : intGL n Valued.v.integer := ⟨g, hg_mem⟩
-    refine ⟨reduceGL k, by simp, ?_⟩
-    simp only [QuotientGroup.eq, mem_localCongruence_zero]
-    refine ⟨mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem, ?_⟩
-    change reduceGL ((⟨_, reduceGLLift_mem (reduceGL k)⟩ : intGL n Valued.v.integer)⁻¹ * k) = 1
-    simp [reduceGL_reduceGLLift]
-  obtain ⟨-, h_eq⟩ := heckeFun_eq_sum (r := reduceGLLift) (s := ⊤) h_right hv h_inj h_cover
-  simpa [inflateConj, reduceGLLift_mem, reduceGL_reduceGLLift] using h_eq
+  have hN : localCongruence n w 0 = reduceGL.ker.map (intGL n Valued.v.integer).subtype :=
+    Subgroup.ext fun _ ↦ by simp [mem_localCongruence_zero]
+  have h_ext : inflateConj χ =
+      Function.extend (intGL n Valued.v.integer).subtype ((conj ∘ χ) ∘ reduceGL) 0 := by
+    ext g; by_cases h : g ∈ intGL n Valued.v.integer
+    · exact (dite_eq_left h).trans
+        (Subtype.val_injective.extend_apply ((conj ∘ χ) ∘ reduceGL) 0 ⟨g, h⟩).symm
+    · simp [inflateConj, h]
+  rw [hN, h_ext, heckeFun, ← Representation.heckeOperator_def]
+  exact Representation.heckeOperator_extend_apply_eq_sum π reduceGL (conj ∘ χ)
+    (mem_weightSpace.2 fun k ↦ hv ⟨k.1, hN.symm ▸ k.2⟩) (r := surjInv reduceGL_surjective)
+    (fun q _ ↦ surjInv_eq reduceGL_surjective q) (fun _ _ ↦ Finset.mem_univ _)
 
 /-- Let `K` be the forms of weight `κ` in `stdSpace E n` that are fixed by the kernel of reduction
 at the split place `w`. On `K ⊓ W`, for each subrepresentation `W`, the finite group
