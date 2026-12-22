@@ -222,8 +222,8 @@ component. -/
 @[simp]
 lemma omega_finHeisenbergOp (g : G E s) (x : n → 𝔸f E) (f : 𝒮 V) :
     V.ω g (V.finHeisenbergOp x f) = V.finHeisenbergOp (g.snd *ᵥ x) (V.ω g f) := by
-  simp [semichar, mulVec_finVec, finHeisenbergOp, omega_rho]
-  rfl
+  have hg : g.adeleMatrix.map (fun a : 𝔸 E ↦ a.snd) = g.snd.val := rfl
+  simp [semichar, mulVec_finVec, finHeisenbergOp, omega_rho, hg]
 
 /-- Universal idempotent evaluation. The adelic idempotent associated with the universal set of
 places equals the identity element `1` in `𝔸f E`. -/
@@ -366,13 +366,13 @@ lemma dataInner_vacElem_smul_vacElem :
     (congrArg (· • V.vacElem) (modelInner_vacElem ..)).trans (integrated_eq_smul ..).symm
   rw [h_int, vacElem, ← (adelicSum E s).tmul_vacElem,
     integrated_tmul, map_projOn_eq_integral, map_integrated_eq_integral]
-  -- By definition, the finite vacuum is `semichar` on the lattice and `0` off it.
+  -- By definition, the finite vacuum is `semichar` on the lattice and `0` off it, and `projReal`
+  -- integrates the real vacuum against the real Heisenberg operators.
   have h_finVac (y) : finVac y = (stdLattice E n : Set (n → 𝔸f E)).indicator semichar y := rfl
+  have h_projReal :
+      V.projReal = (V.heisenbergRep.left (adelicSum E s)).integrated IsVacuum.vacElem := rfl
   simp [← integral_indicator, indicator_smul_left, ← heisenbergRep_right_rho, finHeisenbergOp,
-    isOpen_stdLattice, IsOpen.measurableSet, h_finVac, Set.conjClosure]
-  -- What remains is the definition of `projReal`: integrating the real vacuum against the real
-  -- Heisenberg operators; a rewrite lemma for it does not match the implicit arguments here.
-  rfl
+    isOpen_stdLattice, IsOpen.measurableSet, h_finVac, h_projReal, Set.conjClosure]
 
 /-- `integrated v` commutes with the finite Heisenberg operators. -/
 lemma integrated_finHeisenbergOp (y : n → 𝔸f E) (v : Model (realHeisenberg (realSigns E s)))
