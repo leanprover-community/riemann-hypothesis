@@ -279,7 +279,7 @@ above the level `M`, and let `G^M = D.offLevelGroup` be the elements of the fini
 group `G_f` that are `1` at the chosen places. One element `a ∈ ℂ[G^M]` acts as the Hecke operator
 `T_{w,i}` in every representation `ρ` of `G_f`, on any complex vector space `W`. -/
 lemma exists_asAlgebraHom_eq_heckeSplit {w : FinPlace D.E} (hw : D.IsSplitOffLevel w) (i : ℕ) :
-    ∃ a : ℂ[D.offLevelGroup], ∀ (W : Type) [AddCommGroup W] [Module ℂ W]
+    ∃ a : ℂ[D.offLevelGroup], ∀ (W : Type*) [AddCommGroup W] [Module ℂ W]
       (ρ : Representation ℂ (Gf D.E D.RowIndex) W),
       ρ.asAlgebraHom (mapDomain D.offLevelGroup.subtype a) = heckeSplit ρ hw.isSplit i := by
   -- Apply the operator of the regular representation of `G^M` to `1`.
@@ -395,7 +395,7 @@ lemma coe_principalRep_asAlgebraHom_apply (x : ℂ[D.chosenGL]) (y : D.principal
 /-- The integral lift `liftResidue g` of `g : D.chosenGL` normalises the principal level
 `D.chosenLevel`. So in every representation `ρ` of `G_f` it maps `levelSpace ρ D.chosenLevel`, the
 vectors fixed by that level, into itself. -/
-lemma liftResidue_apply_mem_levelSpace {M : Type} [AddCommGroup M] [Module ℂ M]
+lemma liftResidue_apply_mem_levelSpace {M : Type*} [AddCommGroup M] [Module ℂ M]
     {ρ : Representation ℂ (Gf D.E D.RowIndex) M} (g : D.chosenGL) {y : M}
     (hy : y ∈ levelSpace ρ D.chosenLevel) :
     ρ (liftResidue g).val y ∈ levelSpace ρ D.chosenLevel := by
@@ -492,8 +492,7 @@ signs `s` at the infinite places. An eigensystem `p` assigns a complex number `p
 finite place `w` of `E` and natural number `i`, and `D.eigenPart V p` consists of the forms of
 principal level on `V` on which each `D.heckeOperator (w, i)` acts by `p (w, i)`. If the forms of
 principal level on `V` are finite-dimensional, they are the sum of these parts over all `p`. -/
-lemma iSup_eigenPart_eq_top (D : Data P) {s : D.RowIndex → ℤˣ} (V : Space D.E D.RowIndex s)
-    [Module.Finite ℂ (D.principalForms V)] :
+lemma iSup_eigenPart_eq_top [Module.Finite ℂ (D.principalForms V)] :
     ⨆ p : FinPlace D.E × ℕ → ℂ, D.eigenPart V p = ⊤ := by
   -- By the spectral theorem for the commuting normal operators `T_{w,i}`, the forms of principal
   -- level lie in the span of their joint eigenvectors.
