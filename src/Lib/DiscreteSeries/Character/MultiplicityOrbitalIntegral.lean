@@ -1,16 +1,5 @@
 module
 
-import Mathlib.Algebra.AffineMonoid.UniqueSums
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import Mathlib.Topology.Metrizable.ContinuousMap
-import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Character.WeylCharacterFormula
@@ -725,7 +714,7 @@ lemma inner_toLp_mul {d : C(maxCompactU ε, ℂ)} {D : ℂ[n → ℤ]}
       simp_rw [inner_toLp]
       congr with k
       obtain ⟨y, x, rfl⟩ := exists_conj_diagTorusK k
-      rw [S_apply, ContinuousMap.mul_apply, hd, hXY.apply_conj]
+      rw [S_apply, _root_.mul_apply, hd, hXY.apply_conj]
       rw [map_mul (torusEval x) S, hS, map_mul (starRingEnd ℂ), Complex.star_def,
         Complex.conj_conj, mul_comm (torusEval x D), mul_assoc]
     _ = _ := by simp [S, sum_mul, sum_inner, Finsupp.sum, inner_smul_left]
@@ -870,7 +859,7 @@ lemma New.Orbital.integral_mul_dsCoeff_apply_conj {d : C(maxCompactU ε, ℂ)} {
     (∫ g : USign ε, d * ψ g) (y * diagTorusK x * y⁻¹) =
       torusEval x D * ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) := by
   -- Evaluate under the integral, then substitute `g ↦ y g`.
-  simp_rw [integral_apply h_int, ContinuousMap.mul_apply, hd, hψ]
+  simp_rw [integral_apply h_int, _root_.mul_apply, hd, hψ]
   rw [integral_const_mul, ← integral_mul_left_eq_self _ y.val]
   simp [mul_assoc]
 
