@@ -3,6 +3,7 @@ module
 public import Lib.General.LinearAlgebra.BlockEmbeddings
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.Weil.MixedModel.SchwartzBruhat
+import TauCeti.LinearAlgebra.Matrix.Valuation.BlockRatio
 
 /-!
 # Block matrices, hyperplane sums, block ratios and small cosets
@@ -25,7 +26,8 @@ noncomputable section
 
 namespace New
 
-open Matrix Finset IsLocalRing Valued Filter
+open Finset IsLocalRing Valued Filter
+open Matrix hiding HasIntegralBlockRatio IsAnnihilatingRow
 
 section Blocks
 
@@ -174,80 +176,6 @@ structure IsAnnihilatingRow (ι : r ↪ n) (chosen : Prop) (x : Matrix n r (LocF
   /-- At a place that is not chosen the part `λ'` of the row is zero modulo `w`. -/
   residue_eq_zero : ¬chosen → ∀ a : n, a ∉ Set.range ι → residue (LocInt w) (l a) = 0
 
-omit [Fintype r] [DecidableEq r] [DecidableEq n] in
-/-- Let a row `μ` annihilate `x` and have a nonzero entry of largest modulus at an index `ι b`,
-strictly larger than the entries outside `ι` unless `chosen` holds; the modulus is the valuation
-`v` at `w`. Dividing `μ` by this entry gives an annihilating row: an integral row `l` with
-`l x = 0`, nonzero modulo `w` on `ι`, and zero modulo `w` outside `ι` unless `chosen` holds. -/
-lemma exists_isAnnihilatingRow_of_max {μ : n → LocField w} (hμ : μ ᵥ* x = 0) {b : r}
-    (h_ne : μ (ι b) ≠ 0) (h_max : ∀ a : n, v (μ a) ≤ v (μ (ι b)))
-    (h_lt : ¬chosen → ∀ a : n, a ∉ Set.range ι → v (μ a) < v (μ (ι b))) :
-    ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
-  have h_pos : 0 < v (μ (ι b)) := (Valuation.pos_iff _).2 h_ne
-  let l (a : n) : LocInt w := ⟨μ a / μ (ι b), by simp [mem_LocInt, div_le_one₀ h_pos, h_max]⟩
-  refine ⟨l, ?_, fun h_zero ↦ ?_, fun h_not a ha ↦ ?_⟩
-  · have h_row : (fun a : n ↦ (l a).val) = (μ (ι b))⁻¹ • μ := funext fun a ↦ div_eq_inv_mul _ _
-    rw [h_row, smul_vecMul, hμ, smul_zero]
-  · have h_one : l (ι b) = 1 := Subtype.ext (div_self h_ne)
-    simpa [h_one] using congrFun h_zero b
-  · have h_small : v (l a).val < 1 := by simpa [l, div_lt_one₀ h_pos] using h_lt h_not a ha
-    rw [← residueOrZero_coe, residueOrZero_eq_zero.2 h_small.ne]
-
-omit [DecidableEq n] in
-/-- If the block `x'` of the rows `ι` of `x` is singular, then `x` has an annihilating row: an
-integral row `l` with `l x = 0`, nonzero modulo `w` on `ι`, and zero modulo `w` outside `ι` unless
-`chosen` holds. -/
-lemma exists_isAnnihilatingRow_of_det_eq_zero (h_det : (x.submatrix ι id).det = 0) :
-    ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
-  let : DecidableEq n := Classical.decEq n
-  -- Take the row `(λ, 0)` with `λ ≠ 0` and `λ x' = 0`, and an entry of `λ` of largest modulus.
-  obtain ⟨lam, h_ne, h_ann⟩ : ∃ lam : r → LocField w, lam ≠ 0 ∧ lam ᵥ* x.submatrix ι id = 0 :=
-    exists_vecMul_eq_zero_iff.2 h_det
-  obtain ⟨b₀, hb₀⟩ : ∃ b₀ : r, lam b₀ ≠ 0 := Function.ne_iff.1 h_ne
-  have : Nonempty r := ⟨b₀⟩
-  obtain ⟨b, h_max⟩ : ∃ b : r, ∀ c : r, v (lam c) ≤ v (lam b) := Finite.exists_max _
-  have h_pos : 0 < v (lam b) := ((Valuation.pos_iff _).2 hb₀).trans_le (h_max b₀)
-  let μ : n → LocField w := inclMatrix (LocField w) ι *ᵥ lam
-  have μ_apply (c : r) : μ (ι c) = lam c := inclMatrix_mulVec_apply_embedding ι lam c
-  have μ_lt (a : n) (ha : a ∉ Set.range ι) : v (μ a) < v (μ (ι b)) := by
-    simpa [μ_apply, μ, inclMatrix_mulVec_apply_of_notMem_range ι lam ha] using h_pos
-  refine exists_isAnnihilatingRow_of_max (by rw [inclMatrix_mulVec_vecMul, h_ann]) ?_
-    (fun a ↦ ?_) fun _ ↦ μ_lt
-  · simpa only [μ_apply] using (Valuation.pos_iff _).1 h_pos
-  · grind
-
-omit [DecidableEq n] in
-/-- Let the block `x'` of the rows `ι` of `x` be invertible, and let `x x'⁻¹` have, in a row `a`
-outside `ι`, an entry of valuation `v ≥ 1` at `w`, and `v > 1` unless `chosen` holds. Then `x` has
-an annihilating row: an integral row `l` with `l x = 0`, nonzero modulo `w` on `ι`, and zero modulo
-`w` outside `ι` unless `chosen` holds. -/
-lemma exists_isAnnihilatingRow_of_one_le (h_unit : IsUnit (x.submatrix ι id).det) {a : n}
-    (ha : a ∉ Set.range ι) {b₀ : r} (h_ge : 1 ≤ v ((x * (x.submatrix ι id)⁻¹) a b₀))
-    (h_gt : ¬chosen → 1 < v ((x * (x.submatrix ι id)⁻¹) a b₀)) :
-    ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
-  let : DecidableEq n := Classical.decEq n
-  -- The row `a` of the matrix `(x'' x'⁻¹, -1)` annihilates `x`, and it has an entry of largest
-  -- modulus in the first block.
-  let y : Matrix n r (LocField w) := x * (x.submatrix ι id)⁻¹
-  have : Nonempty r := ⟨b₀⟩
-  obtain ⟨b, h_max⟩ : ∃ b : r, ∀ c : r, v (y a c) ≤ v (y a b) := Finite.exists_max _
-  replace h_ge : 1 ≤ v (y a b) := h_ge.trans (h_max b₀)
-  replace h_gt (h_not : ¬chosen) : 1 < v (y a b) := (h_gt h_not).trans_le (h_max b₀)
-  let μ : n → LocField w := inclMatrix (LocField w) ι *ᵥ y a - Pi.single a 1
-  have hμ : μ ᵥ* x = 0 := by
-    have h_mul : y * x.submatrix ι id = x := nonsing_inv_mul_cancel_right _ x h_unit
-    rw [sub_vecMul, inclMatrix_mulVec_vecMul, single_one_vecMul, sub_eq_zero]
-    exact congrFun h_mul a
-  have μ_apply (c : r) : μ (ι c) = y a c := by
-    have h_ne : ι c ≠ a := fun h ↦ ha ⟨c, h⟩
-    simp [μ, inclMatrix_mulVec_apply_embedding, h_ne]
-  have μ_le (c : n) (hc : c ∉ Set.range ι) : v (μ c) ≤ 1 := by
-    obtain rfl | h := eq_or_ne c a <;> simp [μ, inclMatrix_mulVec_apply_of_notMem_range ι _ hc, *]
-  refine exists_isAnnihilatingRow_of_max (b := b) hμ ?_ (fun c ↦ ?_) fun h_not c hc ↦ ?_
-  · simpa only [μ_apply] using (Valuation.pos_iff _).1 (zero_lt_one.trans_le h_ge)
-  · grind
-  · simpa only [μ_apply] using (μ_le c hc).trans_lt (h_gt h_not)
-
 omit [DecidableEq n] in
 /-- **Points without an integral block ratio.** If `x` has no integral block ratio, there is an
 integral row `(λ, λ')` with `λ x' + λ' x'' = 0`, `λ ≢ 0` modulo `w`, and `λ' ≡ 0` modulo `w` unless
@@ -255,18 +183,29 @@ integral row `(λ, λ')` with `λ x' + λ' x'' = 0`, `λ ≢ 0` modulo `w`, and 
 lemma exists_isAnnihilatingRow_of_not_hasIntegralBlockRatio
     (hx : ¬HasIntegralBlockRatio ι chosen x) :
     ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
-  by_cases h_det : (x.submatrix ι id).det = 0
-  · exact exists_isAnnihilatingRow_of_det_eq_zero h_det
-  let y : Matrix n r (LocField w) := x * (x.submatrix ι id)⁻¹
-  by_cases! h_int : ∀ a : n, a ∉ Set.range ι → ∀ b : r, v (y a b) ≤ 1
-  · -- The matrix `x'' x'⁻¹` is integral, so `w` is chosen and some entry has modulus `≥ 1`.
-    obtain ⟨h_chosen, a, ha, b, h_ge⟩ :
-        chosen ∧ ∃ a : n, a ∉ Set.range ι ∧ ∃ b : r, 1 ≤ v (y a b) := by
-      by_contra! h_small
-      exact hx ⟨Ne.isUnit h_det, h_int, h_small⟩
-    exact exists_isAnnihilatingRow_of_one_le (Ne.isUnit h_det) ha h_ge (absurd h_chosen)
-  · obtain ⟨a, ha, b, h_gt⟩ := h_int
-    exact exists_isAnnihilatingRow_of_one_le (Ne.isUnit h_det) ha h_gt.le fun _ ↦ h_gt
+  suffices ∃ l : n → LocField w, Matrix.IsAnnihilatingRow (v : Valuation (LocField w) _) ι x l ∧
+      (¬chosen → ∀ a : n, a ∉ Set.range ι → v (l a) < 1) by
+    obtain ⟨l, hl, h_small⟩ := this
+    refine ⟨fun a ↦ ⟨l a, hl.valuation_le_one a⟩, hl.vecMul_eq_zero, fun h_zero ↦ ?_,
+      fun h_not a ha ↦ ?_⟩
+    · obtain ⟨b, hb⟩ := hl.exists_valuation_eq_one
+      have h_res := (residueOrZero_coe ⟨l (ι b), hl.valuation_le_one (ι b)⟩).trans
+        (congrFun h_zero b)
+      exact residueOrZero_eq_zero.1 h_res hb
+    · rw [← residueOrZero_coe, residueOrZero_eq_zero.2 (h_small h_not a ha).ne]
+  by_cases h_chosen : chosen
+  ·
+    have h_not : ¬Matrix.HasSmallBlockRatio (v : Valuation (LocField w) _) ι x := fun h ↦
+      let ⟨h_unit, h_lt⟩ := Matrix.hasSmallBlockRatio_iff.1 h
+      hx ⟨h_unit, fun a ha b ↦ (h_lt a ha b).le, fun _ ↦ h_lt⟩
+    obtain ⟨l, hl⟩ := Matrix.exists_isAnnihilatingRow_iff_not_hasSmallBlockRatio.2 h_not
+    exact ⟨l, hl, absurd h_chosen⟩
+  ·
+    have h_not : ¬Matrix.HasIntegralBlockRatio (v : Valuation (LocField w) _) ι x := fun h ↦
+      let ⟨h_unit, h_le⟩ := Matrix.hasIntegralBlockRatio_iff.1 h
+      hx ⟨h_unit, fun a _ b ↦ h_le a b, fun hc ↦ absurd hc h_chosen⟩
+    obtain ⟨l, hl, h_lt⟩ := Matrix.exists_isAnnihilatingRow_iff_not_hasIntegralBlockRatio.2 h_not
+    exact ⟨l, hl, fun _ ↦ h_lt⟩
 
 end Covered
 
