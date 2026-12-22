@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
 public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 public import New.Appendix.DiscreteSeries.SteepParameters
@@ -97,7 +98,7 @@ structure IsStationary {ε : n → ℤˣ} {η : m → ℤˣ} (l : HCParam ε) (k
 
 variable {ε : n → ℤˣ} {η : m → ℤˣ} {d : ℕ} {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
 
-private lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
+lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
     IsUnit (signMatrix s).det :=
   isUnit_det_of_left_inverse (signMatrix_mul_self s)
 
@@ -182,7 +183,7 @@ variable (hP : IsPosition ε η d v i₀)
 
 include hP
 
-private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
+lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
   ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
     hP.isometry, hP.orthogonal⟩
 

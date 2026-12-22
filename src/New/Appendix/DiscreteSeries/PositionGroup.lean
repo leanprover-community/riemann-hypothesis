@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import Lib.General.Measure.Group
 public import New.Appendix.DiscreteSeries.Positions
@@ -50,55 +51,7 @@ namespace New.DiscreteSeries
 variable {n m X : Type} [Fintype n] [Fintype m] [DecidableEq m] {ε : n → ℤˣ}
   {η : m → ℤˣ} {d : ℕ} {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
 
-/-- Multiplying on the left commutes with taking the first `d` columns. -/
-lemma mul_initCols {p : Type} (A : Matrix p n ℂ) (v : Matrix n (Fin (d + 1)) ℂ) :
-    A * initCols v = (A * v).submatrix id Fin.castSucc :=
-  rfl
-
 variable [DecidableEq n]
-
-/-- Let `initCols` take the first `d` of `d + 1` columns. If `g - 1` maps the columns of `v` into
-the span of the first `d` columns with the matrix `N`, then `g` maps this span into itself, with
-the matrix `1 + initCols N`. -/
-lemma mul_initCols_eq {g : Matrix n n ℂ} {N : Matrix (Fin d) (Fin (d + 1)) ℂ}
-    (hN : (g - 1) * v = initCols v * N) : g * initCols v = initCols v * (1 + initCols N) := by
-  have h_init : (g - 1) * initCols v = initCols v * initCols N := by simp only [mul_initCols, hN]
-  rw [Matrix.mul_add, ← h_init, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, add_sub_cancel]
-
-/-- Let `g` be invertible and let `g - 1` lower the flag of the columns `v₁, …, v_{d + 1}` of `v`:
-it sends each `v_j` to a combination of `v₁, …, v_{j - 1}`, and `σ` is the sum over `j ≤ d` of the
-coefficients of `v_j` in `(g - 1) v_{j + 1}`. Then `g⁻¹ - 1` lowers the same flag, with some sum of
-coefficients `σ'`. -/
-lemma LowersFlag.inv {g : (Matrix n n ℂ)ˣ} {σ : ℂ}
-    (h_lowers : LowersFlag d v ((g : Matrix n n ℂ) - 1) σ) :
-    ∃ σ' : ℂ, LowersFlag d v ((↑g⁻¹ : Matrix n n ℂ) - 1) σ' := by
-  obtain ⟨N, hN_tri, hN, -⟩ : ∃ N : Matrix (Fin d) (Fin (d + 1)) ℂ,
-      (∀ (a : Fin d) (b : Fin (d + 1)), b.val ≤ a.val → N a b = 0) ∧
-      ((g : Matrix n n ℂ) - 1) * v = initCols v * N ∧ ∑ a : Fin d, N a a.succ = σ := h_lowers
-  -- On the span of the first `d` columns of `v` the map `g` has a unipotent upper triangular matrix
-  -- `T`.
-  set T : Matrix (Fin d) (Fin d) ℂ := 1 + initCols N with hT
-  have hT_tri : T.BlockTriangular id :=
-    blockTriangular_one.add fun a b hba ↦ hN_tri a b.castSucc (le_of_lt hba)
-  have hT_diag (a : Fin d) : T a a = 1 := by simp [hT, initCols, hN_tri]
-  have hT_unit : IsUnit T.det := by simp [det_of_isUpperTriangular hT_tri, hT_diag]
-  let : Invertible T := T.invertibleOfIsUnitDet hT_unit
-  have hg_inv : (↑g⁻¹ : Matrix n n ℂ) * initCols v = initCols v * T⁻¹ :=
-    calc _ = (↑g⁻¹ : Matrix n n ℂ) * ((g : Matrix n n ℂ) * initCols v) * T⁻¹ := by
-          rw [mul_initCols_eq hN, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hT_unit]
-      _ = initCols v * T⁻¹ := by rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-  -- The matrix of `g⁻¹ - 1 = -g⁻¹ (g - 1)` is `-(T⁻¹ N)`.
-  have h_tri (a : Fin d) (b : Fin (d + 1)) (hba : b.val ≤ a.val) : (-(T⁻¹ * N)) a b = 0 := by
-    rw [Matrix.neg_apply, neg_eq_zero, Matrix.mul_apply]
-    refine sum_eq_zero fun t _ ↦ (lt_or_ge t a).elim (fun hta ↦ ?_) fun hat ↦ ?_
-    · exact mul_eq_zero_of_left (blockTriangular_inv_of_blockTriangular hT_tri hta) _
-    · exact mul_eq_zero_of_right _ (hN_tri t b (hba.trans hat))
-  have h_mul : ((↑g⁻¹ : Matrix n n ℂ) - 1) * v = initCols v * -(T⁻¹ * N) :=
-    calc _ = -((↑g⁻¹ : Matrix n n ℂ) * (((g : Matrix n n ℂ) - 1) * v)) := by
-          rw [← Matrix.mul_assoc, mul_sub, Units.inv_mul, mul_one, ← Matrix.neg_mul, neg_sub]
-      _ = initCols v * -(T⁻¹ * N) := by
-          rw [hN, ← Matrix.mul_assoc, hg_inv, Matrix.mul_assoc, Matrix.mul_neg]
-  exact ⟨_, -(T⁻¹ * N), h_tri, h_mul, rfl⟩
 
 /-- The group `R` of the `g` in `U(ε)` with `(g - 1) A_{≤ j} ⊆ A_{≤ j - 1}` for `j ≤ j₀ = d + 1`,
 where `A_{≤ j}` is the span of the first `j` columns of `v`. -/
@@ -106,7 +59,8 @@ def positionGroup (ε : n → ℤˣ) (v : Matrix n (Fin (d + 1)) ℂ) : Subgroup
   carrier := {g : USign ε | ∃ σ : ℂ, LowersFlag d v (g.val.val - 1) σ}
   one_mem' := ⟨0, 0, by simp, by simp, by simp⟩
   mul_mem' := fun ⟨σ₁, h₁⟩ ⟨σ₂, h₂⟩ ↦ ⟨σ₁ + σ₂, h₁.mul h₂⟩
-  inv_mem' := fun ⟨_, h⟩ ↦ h.inv
+  inv_mem' := fun ⟨σ, h⟩ ↦ ⟨-σ, by
+    exact TauCeti.lowersFlag_iff.mp (TauCeti.LowersFlag.inv_sub_one (TauCeti.lowersFlag_iff.mpr h))⟩
 
 /-- The sum of the coefficients of `v_j` in `g v_{j + 1}` over `j ≤ d`, where `v_j` are the columns
 of `v` and `g` lies in the group `R = positionGroup ε v`. The choice is unique if the `v_j` are
@@ -119,16 +73,26 @@ def positionSum (g : positionGroup ε v) : ℂ :=
 lemma lowersFlag_positionSum (g : positionGroup ε v) :
     LowersFlag d v ((g : Matrix n n ℂ) - 1) (positionSum g) := Exists.choose_spec g.prop
 
-/-- For `g` in `positionGroup ε v`, the matrix `g - 1` maps the columns of `v` into the span of
-the first `d` columns. -/
-lemma exists_sub_one_mul_eq_initCols_mul (g : positionGroup ε v) :
-    ∃ N : Matrix (Fin d) (Fin (d + 1)) ℂ, ((g : Matrix n n ℂ) - 1) * v = initCols v * N :=
-  let ⟨N, _, hN, _⟩ := lowersFlag_positionSum g; ⟨N, hN⟩
+/-- View `g ∈ positionGroup ε v` as an element of `TauCeti.positionGroup (signMatrix ε) v`. -/
+private def toTauGroup (g : positionGroup ε v) : TauCeti.positionGroup (signMatrix ε) v :=
+  ⟨g.val, TauCeti.mem_positionGroup_iff.mpr <|
+    let ⟨σ, h⟩ := g.prop; ⟨σ, TauCeti.lowersFlag_iff.mpr h⟩⟩
 
 namespace IsPosition
 
 variable (hP : IsPosition ε η d v i₀)
 include hP
+
+/-- The Tau Ceti induced homomorphism `g ↦ i₀† g i₀` on `TauCeti.positionGroup (signMatrix ε) v`. -/
+private abbrev tauInducedHom : TauCeti.positionGroup (signMatrix ε) v →* USign η :=
+  hP.toUnitaryPosition.inducedHom IsHermitianInvolution.isHermitian (signMatrix_det_isUnit ε)
+    IsHermitianInvolution.isHermitian (signMatrix_det_isUnit η)
+
+/-- Restriction to the last block is compression by the isometric embedding `i₀`. -/
+private lemma tauInducedHom_val (g : positionGroup ε v) :
+    (hP.tauInducedHom (toTauGroup g) : Matrix m m ℂ) =
+      formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀ := by
+  rw [tauInducedHom, TauCeti.IsUnitaryPosition.coe_inducedHom, formAdjoint_signMatrix]; rfl
 
 /-- For a position `(v, i₀)`, the sum of the coefficients of `v_j` in `g v_{j + 1}` is additive on
 the group `positionGroup ε v`. -/
@@ -156,31 +120,6 @@ lemma isClosed_positionGroup :
   exact (isClosed_iInter fun a ↦ isClosed_iInter fun b ↦ isClosed_iInter fun _ ↦
     isClosed_eq (by fun_prop) continuous_const).inter (isClosed_eq (by fun_prop) (by fun_prop))
 
-/-- For a position `(v, i₀)` and `g` in the group `positionGroup ε v`, the image of `(g - 1) i₀` is
-orthogonal to the columns of `v` for the form of signs `ε`. -/
-lemma vec_orthogonal_sub_one_mul (g : positionGroup ε v) :
-    vᴴ * signMatrix ε * (((g : Matrix n n ℂ) - 1) * i₀) = 0 := by
-  -- The adjoint `Y† = g⁻¹ - 1` maps the columns of `v` into the span of the first `d` columns.
-  set Y : Matrix n n ℂ := (g : Matrix n n ℂ) - 1 with hY
-  obtain ⟨N, hN⟩ : ∃ N : Matrix (Fin d) (Fin (d + 1)) ℂ,
-      formAdjoint ε ε Y * v = initCols v * N := by
-    simpa [hY, formAdjoint_sub_one] using exists_sub_one_mul_eq_initCols_mul g⁻¹
-  calc vᴴ * signMatrix ε * (Y * i₀) = (formAdjoint ε ε Y * v)ᴴ * signMatrix ε * i₀ := by
-        simp [formAdjoint, IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc,
-          signMatrix_mul_self]
-    _ = Nᴴ * ((initCols v)ᴴ * signMatrix ε * i₀) := by
-        simp only [hN, conjTranspose_mul, Matrix.mul_assoc]
-    _ = 0 := by rw [hP.initCols_orthogonal, Matrix.mul_zero]
-
-/-- The adjoint kills the flag, so it recovers the action induced by `g - 1`. -/
-private lemma sub_one_eq_of_inducesOn {g : Matrix n n ℂ} {T : Matrix m m ℂ}
-    (h : InducesOn d v i₀ (g - 1) T) : formAdjoint ε η i₀ * g * i₀ - 1 = T := by
-  obtain ⟨C, hC⟩ := h
-  have h_adj : formAdjoint ε η i₀ * ((g - 1) * i₀) = T := by
-    simp [hC, Matrix.mul_add, ← Matrix.mul_assoc, hP.formAdjoint_mul_self, mul_initCols,
-      hP.formAdjoint_mul_vec]
-  simpa [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc, hP.formAdjoint_mul_self] using h_adj
-
 /-- Let `(v, i₀)` be a position: the `d + 1` columns of `v` are independent, their products for the
 form of signs `ε` vanish except that the last has norm `±1`, `i₀` is an isometry of `(ℂ^m, η)` into
 their orthogonal complement, and `card n = card m + 2 d + 1`. Let `g` lie in `positionGroup ε v`, so
@@ -189,81 +128,43 @@ acts by `i₀† g i₀` on the image of `i₀` modulo the span of the first `d`
 lemma inducesOn (g : positionGroup ε v) :
     InducesOn d v i₀ ((g : Matrix n n ℂ) - 1)
       (formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀ - 1) := by
-  set Y : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
-  have h_orth : vᴴ * signMatrix ε * (Y * i₀) = 0 := hP.vec_orthogonal_sub_one_mul g
-  -- Write `Y i₀ = i₀ T₁ + v T₂`; the last row of `T₂` vanishes, as `v_{d + 1}` has norm `±1`.
-  obtain ⟨T, hT_cols : Y * i₀ = fromCols i₀ v * T⟩ :=
-    hP.exists_eq_of_orthogonal (congrArg (·.submatrix Fin.castSucc id) h_orth)
-  have hT : Y * i₀ = i₀ * toRows₁ T + v * toRows₂ T := by simp [hT_cols, ← fromCols_mul_fromRows]
-  have h_last (j : m) : T (Sum.inr (Fin.last d)) j = 0 := by
-    have h_gram : vᴴ * signMatrix ε * v * toRows₂ T = 0 := by
-      rwa [hT, Matrix.mul_add, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hP.vec_orthogonal,
-        Matrix.zero_mul, zero_add] at h_orth
-    have h_entry :
-        (vᴴ * signMatrix ε * v) (Fin.last d) (Fin.last d) * T (Sum.inr (Fin.last d)) j = 0 := by
-      simpa [Matrix.mul_apply (M := vᴴ * signMatrix ε * v), hP.gram_eq_zero, Fin.sum_univ_castSucc,
-        Fin.castSucc_ne_last] using congrFun₂ h_gram (Fin.last d) j
-    obtain h_norm | h_norm := hP.gram_last_eq_sign <;> simpa [h_norm] using h_entry
-  have h_ind : InducesOn d v i₀ Y (toRows₁ T) := by
-    refine ⟨(toRows₂ T).submatrix Fin.castSucc id, ?_⟩
-    rw [hT, add_right_inj]
-    ext i j
-    simp [Matrix.mul_apply, Fin.sum_univ_castSucc, h_last, initCols]
-  rwa [hP.sub_one_eq_of_inducesOn h_ind]
-
-/-- Let `(v, i₀)` be a position: the `d + 1` columns of `v` are independent, their products for the
-form of signs `ε` vanish except that the last has norm `±1`, `i₀` is an isometry of `(ℂ^m, η)` into
-their orthogonal complement, and `card n = card m + 2 d + 1`. Then `g ↦ i₀† g i₀` is multiplicative
-on the group `positionGroup ε v` of the `g` in `U(ε)` such that `g - 1` maps each column of `v` into
-the span of the earlier ones. -/
-lemma formAdjoint_conj_mul (g₁ g₂ : positionGroup ε v) :
-    formAdjoint ε η i₀ * (↑(g₁ * g₂) : Matrix n n ℂ) * i₀ =
-      formAdjoint ε η i₀ * (g₁ : Matrix n n ℂ) * i₀ *
-        (formAdjoint ε η i₀ * (g₂ : Matrix n n ℂ) * i₀) := by
-  obtain ⟨N, hN⟩ := exists_sub_one_mul_eq_initCols_mul g₁
-  obtain ⟨C, h_act⟩ : ∃ C : Matrix (Fin d) m ℂ, (g₂ : Matrix n n ℂ) * i₀ =
-      i₀ * (formAdjoint ε η i₀ * (g₂ : Matrix n n ℂ) * i₀) + initCols v * C := by
-    simpa [InducesOn, Matrix.sub_mul, Matrix.mul_sub, sub_add_eq_add_sub] using hP.inducesOn g₂
-  -- The element `g₁` preserves the span of `v₁, …, v_d`, on which `i₀†` vanishes.
-  have h_zero : formAdjoint ε η i₀ * (g₁ : Matrix n n ℂ) * initCols v = 0 := by
-    rw [Matrix.mul_assoc, mul_initCols_eq hN, ← Matrix.mul_assoc]
-    simp [mul_initCols, hP.formAdjoint_mul_vec]
-  calc formAdjoint ε η i₀ * (↑(g₁ * g₂) : Matrix n n ℂ) * i₀
-      = formAdjoint ε η i₀ * (g₁ : Matrix n n ℂ) * ((g₂ : Matrix n n ℂ) * i₀) := by
-        simp [Matrix.mul_assoc]
-    _ = formAdjoint ε η i₀ * (g₁ : Matrix n n ℂ) * i₀ *
-          (formAdjoint ε η i₀ * (g₂ : Matrix n n ℂ) * i₀) := by
-        rw [h_act, Matrix.mul_add, ← Matrix.mul_assoc _ _ C, h_zero, Matrix.zero_mul, add_zero,
-          ← Matrix.mul_assoc]
-
-/-- For a position `(v, i₀)` and `g` in `positionGroup ε v`, the matrix `i₀† g i₀` preserves the
-form of signs `η`, where `i₀† = formAdjoint ε η i₀`. -/
-lemma isometry_formAdjoint_conj (g : positionGroup ε v) :
-    (formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀)ᴴ * signMatrix η *
-      (formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀) = signMatrix η := by
-  refine isometry_of_formAdjoint_mul_self ?_
-  have h_adj : formAdjoint η η (formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀) =
-      formAdjoint ε η i₀ * (↑g⁻¹ : Matrix n n ℂ) * i₀ := by
-    simp [formAdjoint_mul (η := ε), formAdjoint_formAdjoint, formAdjoint_val, Matrix.mul_assoc]
-  simpa [h_adj, hP.formAdjoint_mul_self] using (hP.formAdjoint_conj_mul g⁻¹ g).symm
+  rw [← formAdjoint_signMatrix]
+  exact TauCeti.inducesModFlag_iff.mp <| hP.toUnitaryPosition.inducesModFlag
+    IsHermitianInvolution.isHermitian (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η)
+    (toTauGroup g)
 
 /-- The map `g ↦ g' = i₀† g i₀` from the group `positionGroup ε v` of a position `(v, i₀)` to
 `U(η)`, where `i₀† = formAdjoint ε η i₀`. -/
 def inducedHom : positionGroup ε v →* USign η :=
   MonoidHom.mk'
-    (fun g ↦ U.of IsHermitianInvolution.isUnit (formAdjoint ε η i₀ * g.val.val.val * i₀)
-      (hP.isometry_formAdjoint_conj g))
-    fun g₁ g₂ ↦ Subtype.ext (Units.ext (hP.formAdjoint_conj_mul g₁ g₂))
+    (fun g ↦ U.of IsHermitianInvolution.isUnit (formAdjoint ε η i₀ * g.val.val.val * i₀) <| by
+      rw [← star_eq_conjTranspose, ← hP.tauInducedHom_val g]
+      exact mem_unitaryGroupOf_iff.mp (hP.tauInducedHom (toTauGroup g)).prop)
+    fun g₁ g₂ ↦ Subtype.ext (Units.ext <| by
+      have h : (hP.tauInducedHom (toTauGroup (g₁ * g₂)) : Matrix m m ℂ) =
+          (hP.tauInducedHom (toTauGroup g₁) : Matrix m m ℂ) *
+            (hP.tauInducedHom (toTauGroup g₂) : Matrix m m ℂ) :=
+        congrArg (fun x : USign η ↦ (x : Matrix m m ℂ))
+          (hP.tauInducedHom.map_mul (toTauGroup g₁) (toTauGroup g₂))
+      rwa [hP.tauInducedHom_val, hP.tauInducedHom_val, hP.tauInducedHom_val] at h)
 
 lemma inducedHom_val (g : positionGroup ε v) :
     (hP.inducedHom g : Matrix m m ℂ) = formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀ := rfl
+
+/-- The two induced actions agree since they compress the same underlying matrix. -/
+private lemma tauInducedHom_eq_inducedHom (g : positionGroup ε v) :
+    hP.tauInducedHom (toTauGroup g) = hP.inducedHom g :=
+  Subtype.ext (Units.ext (hP.tauInducedHom_val g))
 
 /-- For a position `(v, i₀)`, if `g` in `positionGroup ε v` acts by `y` on the image of `i₀` modulo
 the span of the first `d` columns of `v`, then `y` is the image `i₀† g i₀` of `g` in `U(η)`. -/
 lemma inducedHom_eq {g : positionGroup ε v} {y : USign η}
     (h_induces : InducesOn d v i₀ ((g : Matrix n n ℂ) - 1) ((y : Matrix m m ℂ) - 1)) :
-    hP.inducedHom g = y :=
-  Subtype.ext (Units.ext (sub_left_inj.mp (hP.sub_one_eq_of_inducesOn h_induces)))
+    hP.inducedHom g = y := by
+  rw [← hP.tauInducedHom_eq_inducedHom g]
+  exact hP.toUnitaryPosition.inducedHom_eq_of_inducesModFlag IsHermitianInvolution.isHermitian
+    (signMatrix_det_isUnit ε) IsHermitianInvolution.isHermitian (signMatrix_det_isUnit η)
+    (TauCeti.inducesModFlag_iff.mpr h_induces)
 
 /-- The function `θ g = c_l g * conj (c_k g') * exp (conj (σ g) - σ g)` on the group of a position
 `(v, i₀)`. Here `l` and `k` are integer vectors, doubled Harish-Chandra parameters for `U(ε)` and
@@ -274,23 +175,6 @@ def periodIntegrand (l : HCParam ε) (k : HCParam η)
     (g : positionGroup ε v) : ℂ :=
   l.dsCoeff (g : Matrix n n ℂ) * conj (k.dsCoeff (hP.inducedHom g : Matrix m m ℂ)) *
     Complex.exp (conj (positionSum g) - positionSum g)
-
-/-- Let `(v, i₀)` be a position: the `d + 1` columns of `v` are independent, their products for the
-form of signs `ε` vanish except that the last has norm `±1`, `i₀` is an isometry of `(ℂ^m, η)` into
-their orthogonal complement, and `card n = card m + 2 d + 1`. Every `y` in the unitary group
-`U(η) = USign η` of the form of signs `η` is the image `i₀† g i₀` of an element `g` of
-`positionGroup ε v` that acts by `y` on the image of `i₀` and fixes its orthogonal complement. -/
-lemma exists_inducedHom_eq (y : USign η) :
-    ∃ g : positionGroup ε v, hP.inducedHom g = y ∧
-      (g : Matrix n n ℂ) - 1 = i₀ * ((y : Matrix m m ℂ) - 1) * formAdjoint ε η i₀ := by
-  obtain ⟨g, hg⟩ := exists_unitary_sub_one_eq_of_isometry hP.formAdjoint_mul_self
-    (u := (y : Matrix m m ℂ)) (by rw [formAdjoint_val]; simp)
-  have h_lowers : LowersFlag d v ((g : Matrix n n ℂ) - 1) 0 :=
-    ⟨0, by simp, by simp [hg, Matrix.mul_assoc, hP.formAdjoint_mul_vec], by simp⟩
-  -- `g` acts by `y` on the image of `i₀`.
-  have h_on : ((g : Matrix n n ℂ) - 1) * i₀ = i₀ * ((y : Matrix m m ℂ) - 1) := by
-    simp [hg, Matrix.mul_assoc, hP.formAdjoint_mul_self]
-  exact ⟨⟨g, 0, h_lowers⟩, hP.inducedHom_eq ⟨0, by simpa using h_on⟩, hg⟩
 
 end IsPosition
 
@@ -310,7 +194,14 @@ private lemma IsStationary.exists_diagonal [Fintype X] [DecidableEq X] {l : HCPa
   obtain ⟨y, hy⟩ : ∃ y : USign η, (y : Matrix m m ℂ) - 1 =
       inclMatrix ℂ (e' ∘ Sum.inl) * (u - 1) * (inclMatrix ℂ (e' ∘ Sum.inl))ᴴ :=
     exists_unitary_sub_one_eq_inclMatrix e' h_sign_r (mem_unitaryGroup_iff'.1 hu)
-  obtain ⟨g, rfl, hg⟩ := hP.exists_inducedHom_eq y
+  obtain ⟨g₀, hgy, hg⟩ := hP.toUnitaryPosition.exists_inducedHom_eq
+    IsHermitianInvolution.isHermitian (signMatrix_det_isUnit ε)
+    IsHermitianInvolution.isHermitian (signMatrix_det_isUnit η) y
+  let g : positionGroup ε v :=
+    ⟨g₀.val, let ⟨σ, hσ⟩ := TauCeti.mem_positionGroup_iff.mp g₀.prop
+      ⟨σ, TauCeti.lowersFlag_iff.mp hσ⟩⟩
+  obtain rfl : hP.inducedHom g = y := (hP.tauInducedHom_eq_inducedHom g).symm.trans hgy
+  rw [formAdjoint_signMatrix] at hg
   have h_inc : i₀ * inclMatrix ℂ (e' ∘ Sum.inl) = inclMatrix ℂ (e ∘ Sum.inl) := by
     rw [mul_inclMatrix]
     ext i x
@@ -602,7 +493,7 @@ lemma IsPosition.exists_conj_inl_eq {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ 
     obtain ⟨C, hC⟩ : InducesOn 0 v i₀ Y ((y : Matrix n n ℂ) - 1) := hP.inducesOn ⟨g, hg⟩
     rw [hC, Matrix.empty_mul_empty, add_zero]
   have h_vec : Y * replicateCol Unit (v.col 0) = 0 := by
-    obtain ⟨N, hN : Y * v = initCols v * N⟩ := exists_sub_one_mul_eq_initCols_mul ⟨g, hg⟩
+    obtain ⟨_, N, _, hN, _⟩ := hg
     rw [Matrix.empty_mul_empty] at hN
     ext i b
     exact congrFun₂ hN i 0
