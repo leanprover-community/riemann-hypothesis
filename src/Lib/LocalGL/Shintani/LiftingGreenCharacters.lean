@@ -1,8 +1,10 @@
 module
 
 import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Map
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Product
+import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.FieldTheory.Finite.Extension
+import Mathlib.RingTheory.PicardGroup
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.General.NumberTheory.FrobeniusOrbits
@@ -70,8 +72,6 @@ See also `Lib.LocalGL.Green.TauFunctions`.
 -/
 
 @[expose] public section
-
-open TauCeti UniqueFactorizationMonoid
 
 /-!
 ## Frobenius reciprocity for parabolically induced characters
@@ -145,14 +145,6 @@ lemma sum_evalGL_prod_eq_zero_iff [Finite k]
 lemma evalGL_detChar (χ : MulChar k ℂ) (g : GL n k) : (detChar χ).evalGL g = χ g.val.det := by
   simp [Hall.evalGL, detChar, det_eq_sign_charpoly_coeff]
 
-private lemma hallEquiv_labelChar {F E : Type*} [Field F] [Finite F] [Field E] [Algebra F E]
-    (T : MulChar E ℂ) [IsFaithfulMulChar E T] {m : ℕ} {c : Polynomial F} (hc : IsLabel m c) :
-    hallEquiv (labelChar T c) = HallAlgebra.labelChar T c :=
-  hc.induction_irreducible_mul E (by simp) fun P _ c x hPm hP hP0 hx ih ↦ by
-    rw [map_mul, hallEquiv_mul, ih, map_mul, labelChar_eq_greenTau T hP hPm,
-      HallAlgebra.labelChar_eq_greenTau T hP, greenTau_eq hP hP0 hx,
-      HallAlgebra.greenTau_eq T hP hx, hallEquiv_smul, Hall.hallEquiv_rankPart_greenCuspidal]; rfl
-
 end New
 
 /-! ## A Galois-twisted character descending to Green's functions -/
@@ -178,7 +170,84 @@ lemma natDegree_dvd_iff_of_common_root (hP : Irreducible P) {S : k'[X]} (hS : Ir
     {z : K} (hzS : Polynomial.aeval z S = 0) (hzP : Polynomial.aeval z P = 0) (n : ℕ) :
     S.natDegree ∣ n ↔ P.natDegree ∣ finrank k k' * n := by
   let : Finite k := Finite.of_injective (algebraMap k k') (algebraMap k k').injective
-  exact hP.natDegree_dvd_iff_of_aeval_eq_zero hS hzP hzS n
+  rw [← root_pow_card_pow_eq_self_iff hS hzS, ← root_pow_card_pow_eq_self_iff hP hzP, Nat.pow_mul,
+    ← natCard_eq_pow_finrank (K := k) (V := k')]
+
+/-- Let `z` and `u j` (`j < b`) be units of a finite-dimensional extension `E` of `F`. The
+direct sum of the chosen representatives of the classes of multiplication by `z` on `E` and by
+`u` on `E ^ b` has the class of multiplication by `Fin.cons z u` on `E ^ (b + 1)`. -/
+private lemma simClassOf_prodMap_mulLeft {F E : Type*} [Field F] [Field E] [Algebra F E]
+    [FiniteDimensional F E] {b : ℕ} (z : Eˣ) (u : Fin b → Eˣ) :
+    simClassOf ((simClassOf (LinearMap.mulLeft F z.val)).out.2.prodMap
+        (simClassOf (LinearMap.mulLeft F fun j : Fin b ↦ (u j).val)).out.2) =
+      simClassOf (LinearMap.mulLeft F fun j : Fin (b + 1) ↦
+        ((Fin.cons z u : Fin (b + 1) → Eˣ) j).val) := by
+  obtain ⟨f, hf⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft F z.val)
+  obtain ⟨g, hg⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft F fun j ↦ (u j).val)
+  refine simClassOf_eq_of_equiv (f.prodCongr g ≪≫ₗ consLinearEquiv F fun _ ↦ E) fun v ↦ ?_
+  simp [hf, hg, funext_iff, forall_fin_succ]
+
+/-- For finite types `α` and `β`, the mean over `α` of the means over `β` of `F` equals the mean
+over `β` of the means over `α`. -/
+private lemma finMean_finMean_comm {α β : Type*} [Finite α] [Finite β] (F : α → β → ℂ) :
+    (finMean fun u ↦ finMean (F u)) = finMean fun z ↦ finMean fun u ↦ F u z := by
+  rw [← finMean_prod (fun p : α × β ↦ F p.1 p.2), ← finMean_prod (fun p : β × α ↦ F p.2 p.1)]
+  exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
+
+omit [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
+/-- Weighted mean over `Fin b → k'⟮x⟯ˣ` of `B` at multiplication by `u` against `∏ j, conj` of
+`thetaChar T |k'(x)| (x ^ |k| ^ a j)` at `u j`. -/
+private noncomputable abbrev labelCharFinMean (x : K) [Finite k'⟮x⟯] {b : ℕ} (a : Fin b → ℕ)
+    (B : Hall k') : ℂ :=
+  finMean fun u : Fin b → k'⟮x⟯ˣ ↦
+    (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
+      B (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val))
+
+omit [Finite k] [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
+/-- Inductive step of `exists_rankInner_labelChar_eq_finMean`: peeling off a monic irreducible
+factor `S` of degree `[k'(x) : k']` with nonzero constant term and root `x ^ |k| ^ e` from
+`labelChar T (S * c)` extends the mean over `Fin b → k'⟮x⟯ˣ` to `Fin (b + 1) → k'⟮x⟯ˣ`. -/
+private lemma rankInner_labelChar_mul_eq_finMean [Finite k'⟮x⟯] [IsFaithfulMulChar K T]
+    {S c : k'[X]} {m b e : ℕ} {a : Fin b → ℕ} (hS_monic : S.Monic) (hS : Irreducible S)
+    (hS_zero : S.coeff 0 ≠ 0) (hzS : Polynomial.aeval (x ^ Nat.card k ^ e) S = 0)
+    (degree_eq : S.natDegree = finrank k' k'⟮x⟯)
+    (h_avg : ∀ B : Hall k',
+      (-1) ^ m * rankInner m (labelChar T c) (mulMoebius B) = labelCharFinMean (k := k) k' T x a B)
+    (B : Hall k') :
+    (-1) ^ (S.natDegree + m) * rankInner (S.natDegree + m) (labelChar T (S * c)) (mulMoebius B) =
+      labelCharFinMean (k := k) k' T x (cons e a) B := by
+  -- Removing the factor `greenTau T S` replaces `B` by `B'`: up to sign, `B' o` is the mean over
+  -- `z` in `k'(x)ˣ` of `conj (θ z)` times `B` at the direct sum of `o` and multiplication by `z`.
+  -- (`Nat.card` in the exponent and `LinearMap.mulLeft` are written in full here and below: `.card`
+  -- there and the overloaded `mulLeft` (also `Units.mulLeft`) are slow to elaborate.)
+  let θ : MulChar K ℂ := thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ e)
+  let B' : Hall k' := fun o ↦ (-1) ^ finrank k' k'⟮x⟯ * finMean fun z : k'⟮x⟯ˣ ↦
+    conj (θ (k'⟮x⟯.val z.val)) *
+      B (simClassOf ((simClassOf (LinearMap.mulLeft k' z.val)).out.2.prodMap o.out.2))
+  have h_skew : skew (finrank k' k'⟮x⟯) (greenTau T S) (mulMoebius B) = mulMoebius B' := by
+    -- `greenTau T S` is Green's function of `θ` up to sign, and
+    -- `rankInner_greenCuspidal_mulMoebius` computes its pairing.
+    funext o
+    simp only [mulMoebius, B']
+    rw [← rankInner_greenCuspidal_mulMoebius θ k'⟮x⟯.val fun o' ↦
+      B (simClassOf (o'.out.2.prodMap o.out.2))]
+    simp [θ, mul_comm (finMean _), greenTau_eq hS hS_zero hzS, degree_eq, skew, rankInner,
+      ← card_eq_pow_finrank, mulMoebius, ← finMean_const_mul]
+    ac_rfl
+  -- Split off the factor `greenTau T S` with its sign, and apply the case of `c` to `B'`.
+  trans (-1 : ℂ) ^ finrank k' k'⟮x⟯ * labelCharFinMean (k := k) k' T x a B'
+  · rw [pow_add, map_mul, labelChar_eq_greenTau T hS hS_monic,
+      rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
+      h_avg]
+  -- Compare the two double means over `z` and `u` term by term.
+  rw [labelCharFinMean, labelCharFinMean, finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
+  simp only [B', ← finMean_const_mul]
+  refine (finMean_finMean_comm _).trans ?_
+  congr! 4 with z u
+  simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
+  rw [simClassOf_prodMap_mulLeft z u]
+  -- The sign in `B'` cancels the one split off by `pow_add`.
+  simp [θ, field, ← pow_mul]
 
 omit [Finite k] in
 /-- Let `P` be irreducible over `k` with root `x`, and let the label `c` (monic, squarefree, nonzero
@@ -205,41 +274,36 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
             (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
               B (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val)) := by
   let : Finite k := Finite.of_injective (algebraMap k k') (algebraMap k k').injective
-  let : DecidableEq k' := Classical.decEq k'
-  -- Factor `c` into its monic irreducible factors and apply Tau Ceti's product torus formula.
-  let fs := (normalizedFactors c).toList
-  have hQ_mem j := Multiset.mem_toList.mp (fs.get_mem j)
-  have hQ_irr j := irreducible_of_normalized_factor _ (hQ_mem j)
-  have hQ_P {j} {z : K} (hz : aeval z (fs.get j) = 0) : aeval z P = 0 := by
-    rw [← aeval_map_algebraMap k', ← zero_dvd_iff, ← hz]
-    exact map_dvd (aeval z) ((dvd_of_mem_normalizedFactors (hQ_mem j)).trans h_dvd)
-  have hQ_prod : ∏ j, fs.get j = c := by
-    rw [← List.prod_ofFn, List.ofFn_get, Multiset.prod_toList,
-      prod_normalizedFactors_eq hc.1.ne_zero, normalize_eq_self_iff_monic hc.1.ne_zero |>.mpr hc.1]
-  choose z hz using fun j ↦ IsAlgClosed.exists_aeval_eq_zero K (fs.get j) (hQ_irr j).degree_pos.ne'
-  choose a ha_lt ha_eq using fun j ↦ exists_pow_card_pow_eq_of_root hP hx (hQ_P (hz j))
-  have ha_root j : aeval (x ^ Nat.card k ^ a j) (fs.get j) = 0 := ha_eq j ▸ hz j
-  have hQ_deg j : finrank k' k'⟮x⟯ = (fs.get j).natDegree := by
-    rw [adjoin.finrank hx_int, hP.natDegree_minpoly_baseChange hx,
-      hP.natDegree_eq_div_gcd_of_aeval_eq_zero (hQ_irr j) (hQ_P (ha_root j)) (ha_root j)]
-  have hsum : ∑ j, (fs.get j).natDegree = n := by
-    rw [← hc.2.2.1, ← hQ_prod, natDegree_prod _ _ fun j _ ↦ (hQ_irr j).ne_zero]
-  have hμ : hallEquiv (Hall.moebius : Hall k') = HallAlgebra.moebius :=
-    HallAlgebra.isUnit_constOne.mul_right_cancel <| by
-      rw [HallAlgebra.moebius_mul_constOne, ← hallEquiv_constOne, ← hallEquiv_mul,
-        Hall.moebius_mul_constOne, hallEquiv_one]
-  refine ⟨_, a, fun w hw ↦ ?_, by rw [← hsum, sum_congr rfl fun j _ ↦ (hQ_deg j).symm]; simp,
-    fun B ↦ ?_⟩
-  · obtain ⟨j, -, hwQ⟩ := prod_eq_zero_iff.mp (by rwa [← hQ_prod, map_prod] at hw)
-    obtain ⟨v, hv, hconj⟩ := exists_pow_card_pow_eq_of_root (hQ_irr j) hwQ (ha_root j)
-    exact ⟨j, v, hQ_deg j ▸ hv, ha_lt j, hconj⟩
-  · rw [Hall.rankInner_eq_tauCeti, hallEquiv_labelChar T hc, ← hQ_prod, ← hsum, finMean_eq]
-    have htau := HallAlgebra.rankInner_labelChar_prod_fun_mul_moebius T fs.get
-      (fun j ↦ x ^ Nat.card k ^ a j) (fun _ ↦ k'⟮x⟯) (fun _ ↦ k'⟮x⟯.val) (hallEquiv B)
-      hQ_irr ha_root hQ_deg
-    rw [← hμ, expect_eq_sum_div_card, Finset.card_univ] at htau
-    exact htau.trans (congrArg (· / _) (Finset.sum_congr rfl fun u _ ↦ by
-      simp only [thetaChar, hallEquiv_apply, simClassEquiv_symm_ofEnd]; rfl))
+  -- Induction on the number of irreducible factors of `c`.
+  revert h_dvd
+  refine hc.induction_irreducible_mul K (fun _ ↦ ?_)
+    fun S m c z hS_monic hS hS_zero hzS ih h_dvd ↦ ?_
+  · -- `b = 0`: both sides are `B` at the class of dimension `0` (naming `b` first keeps `simp`
+    -- from trying `eq_simClassOf_zero_of_dim_eq_zero` on classes of unknown dimension).
+    refine ⟨0, Fin.elim0, by simp, zero_mul _, fun B ↦ ?_⟩
+    simp [eq_simClassOf_zero_of_dim_eq_zero, finMean, univ_eq_empty, rankInner,
+      finsum_eq_sum_of_fintype, mulMoebius, finrank_pi_fintype]
+  -- The new factor `S` has a root `x ^ |k| ^ e`, and its degree is `[k'(x) : k']`.
+  have hzP : Polynomial.aeval z P = 0 := by simpa [hzS] using map_dvd (aeval z) h_dvd
+  have degree_eq : S.natDegree = finrank k' k'⟮x⟯ := by
+    rw [adjoin.finrank hx_int, natDegree_eq_div_gcd_of_common_root k' hP hS hzP hzS,
+      natDegree_eq_div_gcd_of_common_root k' hP (irreducible hx_int) hx (minpoly.aeval k' x)]
+  obtain ⟨e, he, rfl⟩ : ∃ e < P.natDegree, x ^ Nat.card k ^ e = z :=
+    exists_pow_card_pow_eq_of_root hP hx hzP
+  -- the statement for `c`, by induction
+  obtain ⟨b, a, roots, rfl, h_avg⟩ := ih (dvd_of_mul_left_dvd h_dvd)
+  refine ⟨b + 1, cons e a, ?_, by rw [degree_eq, Nat.add_one_mul, add_comm],
+    rankInner_labelChar_mul_eq_finMean k' T hS_monic hS hS_zero hzS degree_eq h_avg⟩
+  -- A root of `S * c` is a root of `S`, and then conjugate to `x ^ |k| ^ e`, or a root of `c`.
+  suffices h_roots : ∀ z : K, Polynomial.aeval z S = 0 ∨ Polynomial.aeval z c = 0 →
+      (∃ v < finrank k' k'⟮x⟯, e < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ e) ∨
+        ∃ i : Fin b, ∃ v < finrank k' k'⟮x⟯,
+          a i < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ a i by
+    simpa [exists_fin_succ] using h_roots
+  rintro z (hz | hz)
+  · obtain ⟨v, hv, h_conj⟩ := exists_pow_card_pow_eq_of_root hS hz hzS
+    exact .inl ⟨v, degree_eq ▸ hv, he, h_conj⟩
+  · exact .inr (roots z hz)
 
 /-- Let `χ m : k' ⊗ L → k'(x)` be `k'`-algebra maps such that `χ 0` after the power
 `F ^ (a j + deg P * i)` of the Frobenius `F` of `k'` over `k` is `χ (a j)` followed by the same
@@ -397,6 +461,67 @@ variable {k k' n K : Type*} {r : ℕ} [Field k] [Field k'] [Algebra k k'] [Finit
   [Fintype n] [DecidableEq n] [Field K] [Algebra k K] [Algebra k' K] (hp : (finrank k k').Prime)
   (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : k[X]}
 
+/-- Let `k'` be an algebra over itself (through some automorphism) whose Galois group is trivial
+(`h_gal`), and let the structure map raise the roots of every polynomial to the power `a`
+(`h_roots`). Then for every `η : K → ℂ` the Brauer lift of `y ↦ η (y ^ a)` lifts to the Brauer
+lift of `η`: over `ℂ` every class function is a combination of characters. -/
+private lemma lift_brauerLift_pow_of_forall_eq_one [Algebra k' k']
+    (h_gal : ∀ τ : @AlgEquiv k' k' k' _ _ _ _ Algebra.toSMul Algebra.toSMul, τ = 1) {a : ℕ}
+    (h_roots : ∀ P : k'[X], (P.map (algebraMap k' k')).aroots K =
+      (P.aroots K).map fun y : K ↦ y ^ a)
+    (η : K → ℂ) : Lift ℂ (brauerLift k' fun y : K ↦ η (y ^ a)) (brauerLift k' η) := by
+  intro m
+  have h_span : (brauerLift k' η).evalGL ∈ virtualChars ℂ (GL (Fin m) k') := by
+    -- `IsClassFunction.mem_virtualChars`: every inner product with a character is a complex number
+    exact (isClassFunction_evalGL (F := brauerLift k' η) (n := Fin m)).mem_virtualChars
+      fun χ _ ↦ ⟨_, rfl⟩
+  refine hasCommonLift_of_gal_trivial h_gal h_span fun g ↦ ?_
+  simp [Hall.evalGL, charpoly_map, h_roots]
+
+/-- In the situation of `lift_brauerLift_pow_of_forall_eq_one`, let the structure map of `k'` over
+itself also keep irreducible polynomials irreducible (`h_irr`). Then for every label `c` over `k'`
+the function `labelChar T` of the image of `c` lifts to `labelChar T c`, by induction on the
+irreducible factors of `c`. -/
+private lemma lift_labelChar_map_of_forall_eq_one [Algebra k' k']
+    (h_gal : ∀ τ : @AlgEquiv k' k' k' _ _ _ _ Algebra.toSMul Algebra.toSMul, τ = 1) {a : ℕ}
+    [NeZero a]
+    (h_roots : ∀ P : k'[X], (P.map (algebraMap k' k')).aroots K =
+      (P.aroots K).map fun y : K ↦ y ^ a)
+    (h_irr : ∀ P : k'[X], Irreducible P → Irreducible (P.map (algebraMap k' k')))
+    {c : k'[X]} (hc : IsLabel r c) :
+    Lift ℂ (labelChar T (c.map (algebraMap k' k'))) (labelChar T c) := by
+  refine hc.induction_irreducible_mul (p := fun _ c ↦
+      Lift ℂ (labelChar T (c.map (algebraMap k' k'))) (labelChar T c)) K (by simp)
+    fun P _ c x hP_monic hP hP_coeff hx h_lift_c ↦ ?_
+  -- An irreducible factor: as `x` is a root of `P`, `x ^ a` is a root of the image of `P`.
+  have hPσ : Irreducible (P.map (algebraMap k' k')) := h_irr P hP
+  have hx_pow : aeval (x ^ a) (P.map (algebraMap k' k')) = 0 := by
+    refine (mem_aroots.mp (?_ : x ^ a ∈ (P.map (algebraMap k' k')).aroots K)).right
+    rw [h_roots]
+    exact Multiset.mem_map_of_mem _ (mem_aroots.mpr ⟨hP.ne_zero, hx⟩)
+  -- Write both sides through `greenCuspidal`: passing from `θ_x` to `θ_(x ^ a)` composes with
+  -- the `a`-th power map (`rankPart_greenCuspidal_pow`), so the lift of Brauer lifts applies.
+  have h_lift_P : Lift ℂ (labelChar T (P.map (algebraMap k' k'))) (labelChar T P) := by
+    rw [labelChar_eq_greenTau T hP hP_monic, labelChar_eq_greenTau T hPσ (hP_monic.map _),
+      greenTau_eq hP hP_coeff hx, greenTau_eq hPσ (by simpa using hP_coeff) hx_pow, natDegree_map,
+      rankPart_greenCuspidal_pow hP hP_coeff hx]
+    exact (lift_brauerLift_pow_of_forall_eq_one h_gal h_roots _).rankPart_mulMoebius_mul_constOne
+  simpa using h_lift_P.mul h_lift_c
+
+omit [Finite k'] in
+/-- Let `k'` be an algebra over itself with surjective structure map `s` (`h_surj`), and let `F`
+lift to `F'` over it. Then `F'` at `s(g)` is `F` at `g`: a common lift `Φ` is `F'` on `GL n k'`
+and descends to `F` on the coset of `1`, whose fixed field is `k'`. -/
+private lemma evalGL_map_eq_of_lift [Algebra k' k'] {F F' : Hall k'} (h_lift : Lift ℂ F F')
+    (h_surj : Function.Surjective (algebraMap k' k')) (g : GL n k') :
+    F'.evalGL (g.map (algebraMap k' k')) = F.evalGL g := by
+  obtain ⟨Φ, -, hΦ_twist, hΦ⟩ := h_lift.hasCommonLift n
+  have h_fixed : HasFixedField k' (1 : @AlgEquiv k' k' k' _ _ _ _ Algebra.toSMul Algebra.toSMul) :=
+    Set.ext fun y ↦ iff_of_true (h_surj y) rfl
+  calc F'.evalGL (g.map (algebraMap k' k'))
+    _ = Φ (inl (g.map (algebraMap k' k'))) := by rw [← DescendsTo.iff_comp_inl_eq_evalGL.mp hΦ]
+    _ = F.evalGL g := hΦ_twist 1 h_fixed (inl (g.map (algebraMap k' k'))) g rfl (by simp)
+
 omit [Finite k] in
 /-- Galois equivariance of Green's functions. Let `T` be a faithful character (`K` algebraically
 closed, `T : K → ℂ` injective), and let `Ξ_c = labelChar T c`, the parabolic-induction product of
@@ -406,40 +531,16 @@ degree `r` over `k'` (monic, squarefree, of degree `r`, with nonzero constant te
 lemma evalGL_labelChar_map (σ : Gal(k'/k)) {c : k'[X]} (hc : IsLabel r c) (g : GL n k') :
     (labelChar T c).evalGL (g.map σ) = (labelChar T (c.map σ)).evalGL g := by
   let : Finite k := Finite.of_injective (algebraMap k k') (algebraMap k k').injective
-  -- Transport `labelChar T c` by `HallAlgebra.map σ.symm`, whose action on roots is Frobenius `σ`.
+  -- View `k'` as an extension of itself via `σ`; its Galois group is trivial, so
+  -- `labelChar T (c.map σ)` lifts to `labelChar T c`, and evaluating at `g.map σ` gives the claim.
+  let twist : Algebra k' k' := σ.toRingEquiv.toRingHom.toAlgebra
   obtain ⟨i, hσ_pow⟩ := exists_forall_apply_eq_pow k _ k' σ
-  let φ := HallAlgebra.map σ.toRingEquiv.symm
-  let s : k' →+* k' := σ
-  have h_cusp (η : K → ℂ) : φ (HallAlgebra.greenCuspidal K η) =
-      HallAlgebra.greenCuspidal K fun z : K ↦ η (z ^ Nat.card k ^ i) := by
-    simp only [φ, HallAlgebra.greenCuspidal_eq_neg_moebius_mul, map_neg, map_mul,
-      HallAlgebra.map_moebius]
-    congr 2; ext ⟨m, M⟩; obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective M
-    simp only [HallAlgebra.map_apply, RingEquiv.symm_symm, ← SimilarityClass.ofEnd_mulVecLin,
-      SimilarityClass.map_ofEnd_mulVecLin, HallAlgebra.eigenvalueSum_ofEnd, charpoly_mulVecLin]
-    rw [show M.map ⇑σ.toRingEquiv = M.map s from rfl, charpoly_map,
-      aroots_map_frobenius_pow s hσ_pow, Multiset.map_map]; rfl
-  have h_map : φ (HallAlgebra.labelChar T c) = HallAlgebra.labelChar T (c.map s) :=
-    hc.induction_irreducible_mul (p := fun _ c ↦
-        φ (HallAlgebra.labelChar T c) = HallAlgebra.labelChar T (c.map s)) K (by simp)
-      fun P _ c x _ hP hP0 hx ih ↦ by
-        have hPσ : Irreducible (P.map s) := hP.map (mapEquiv σ.toRingEquiv)
-        have hxσ : aeval (x ^ Nat.card k ^ i) (P.map s) = 0 :=
-          (mem_aroots.mp ((aroots_map_frobenius_pow (K := K) s hσ_pow P).symm ▸
-            Multiset.mem_map_of_mem _ (mem_aroots.mpr ⟨hP.ne_zero, hx⟩))).2
-        rw [Polynomial.map_mul, map_mul, map_mul, map_mul, ih,
-          HallAlgebra.labelChar_eq_greenTau T hP, HallAlgebra.labelChar_eq_greenTau T hPσ,
-          HallAlgebra.greenTau_eq T hP hx, HallAlgebra.greenTau_eq T hPσ hxσ, map_smul,
-          HallAlgebra.map_rankPart, h_cusp, natDegree_map,
-          ← HallAlgebra.rankPart_greenCuspidal_thetaChar_pow T hP.natDegree_pos.ne'
-            (root_pow_card_pow_pred_eq_one hP hP0 hx).1 (pow_ne_zero i Nat.card_pos.ne')]
-  have hcσ : IsLabel r (c.map s) := ⟨hc.1.map _,
-    (PerfectField.separable_iff_squarefree.mpr hc.2.1).map.squarefree, by simp [hc.2.2]⟩
-  have h_eval := HallAlgebra.toClassFunction_map σ.toRingEquiv (HallAlgebra.labelChar T (c.map s)) g
-  rw [← (HallAlgebra.map σ.toRingEquiv).symm_apply_eq.mp (by rwa [HallAlgebra.map_symm]),
-    ← hallEquiv_labelChar T hc, ← hallEquiv_labelChar T hcσ] at h_eval
-  simp_rw [HallAlgebra.toClassFunction_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd] at h_eval
-  exact h_eval
+  have h_lift := lift_labelChar_map_of_forall_eq_one T
+    (fun τ ↦ DFunLike.ext _ _ (σ.surjective.forall.2 τ.commutes))
+    (aroots_map_frobenius_pow _ hσ_pow)
+    (fun _ hP ↦ hP.map (mapEquiv σ.toRingEquiv)) hc
+  have h_alg : algebraMap k' k' = (σ : k' →+* k') := RingHom.ext fun _ ↦ rfl
+  simpa [h_alg] using evalGL_map_eq_of_lift h_lift σ.surjective g
 
 /-- Let `T` be an injective character of the algebraically closed field `K`, and let `χ`, `χ'` be
 multiplicative characters of `k` and `k'` whose names correspond, that is, the name of `χ'` is the
