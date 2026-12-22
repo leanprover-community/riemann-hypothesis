@@ -39,6 +39,8 @@ Notions from other files:
   are unramified outside `S` and satisfy the relations `L`.
 * `New.Selmer.tateTwist ℓ E O e`: the character `cyclotomicInv ℓ E O ^ e` as `1 × 1` matrices, where
   `cyclotomicInv` is `cyc⁻¹` with values in `O`.
+* `New.Selmer.tateSelmer ℓ E O e ν S`: the Selmer module of `(O/ℓ^ν)(-e)` unramified outside `S`,
+  with no further relations.
 * `New.Selmer.shaLocalSet ℓ E 1`: the elements of decomposition groups above `ℓ` with `cyc = 1`.
 * `New.Z1` and `New.charRep`: the continuous cocycles of a representation, and the representation
   given by scalars through a character.
@@ -59,8 +61,7 @@ by complex conjugation), and vanish on the elements with trivial cyclotomic char
 decomposition groups above `ℓ` (`shaLocalSet ℓ E 1`). -/
 def evenClasses (O : CoeffRing ℓ) (S : Set (FinPlace E)) (ν : ℕ) (e : ℕ) :
     Set (Gal(Ω/E) → Unit → QuotSpan ((ℓ : (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ))) ^ ν)) :=
-  {c ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ Set.conjClosure S) ∅
-    (QuotSpan (ℓ ^ ν : ↑O)) |
+  {c ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure S) |
     (∀ g : Gal(Ω/E), c (conjGal g) = c g) ∧ ∀ g ∈ shaLocalSet ℓ E 1, c g = 0}
 
 /-- The `τ j` are tame generators at the places `w j` of `E`, with auxiliary elements `φ j`: each
@@ -103,7 +104,7 @@ structure IsPrimeTriangle (ν : ℕ) (w : J → FinPlace E) (τ φ : J → Gal(�
     (∀ g ∈ s, cyclotomicChar Ω ℓ g = 1) ∧
     (Fintype.card J + (s.card + 1)) * h ≤ c ∧
     (∀ (O : CoeffRing ℓ) (e : ℕ),
-      ∀ z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)),
+      ∀ z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ),
       z a = 0 → (∀ g ∈ s, z g = 0) → z = 0) ∧
     ∀ e : {e : Fin t // 0 < (e : ℕ)}, ∀ g ∈ s, ∃ j : J, ty j = e ∧
       ∀ O : CoeffRing ℓ, ∀ z ∈ evenClasses O ∅ ν e, z (φ j) = 2 • z g
@@ -148,9 +149,9 @@ lemma four_dvd_cyclotomicChar_sub_one {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Fie
 
 /-- The Tate twist `cyc^(-e)` with values in a `ℤ_[ℓ]`-algebra `Λ` is trivial on the kernel of the
 `ℓ`-adic cyclotomic character `cyc`. -/
-lemma tateTwist_eq_one_of_cyclotomicChar_eq_one {ℓ : ℕ} [ThePrime ℓ] {E Λ : Type} [Field E]
-    [CMFieldWithRoot5040 E] [CommRing Λ] {e : ℕ} [Algebra ℤ_[ℓ] Λ] {g : Gal(Ω/E)}
-    (hg : cyclotomicChar Ω ℓ g = 1) : tateTwist ℓ E Λ e g = 1 := by
+lemma tateTwist_eq_one_of_cyclotomicChar_eq_one {ℓ : ℕ} [Fact ℓ.Prime] {E Λ : Type} [Field E]
+    [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing Λ] {e : ℕ} [Algebra ℤ_[ℓ] Λ]
+    {g : Gal(Ω/E)} (hg : cyclotomicChar Ω ℓ g = 1) : tateTwist ℓ E Λ e g = 1 := by
   simp [tateTwist, cyclotomicInv, hg]
 
 /-- Let the places `w j` of `E` be off `ℓ`, each `τ j` a generator of tame inertia at `w j`, and

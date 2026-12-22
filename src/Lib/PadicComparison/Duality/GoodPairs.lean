@@ -1,9 +1,10 @@
 module
 
-public import Mathlib.RingTheory.Etale.StandardEtale
-import TauCeti.Algebra.Category.CommAlgCat.Away.Points
 import TauCeti.RingTheory.Etale.StandardEtale.Root
-import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Ideal
+public import Mathlib.RingTheory.Etale.StandardEtale
+import Mathlib.Algebra.Polynomial.Identities
+import Mathlib.CategoryTheory.EffectiveEpi.Comp
+import Mathlib.CategoryTheory.ExtremalEpi
 public import Lib.Cohomology.ProjectiveLine.TiltedLineFormula
 public import Lib.PadicComparison.Duality.LineIntegration
 import Lib.Cohomology.Etale.DenseSubfunctors
@@ -79,11 +80,26 @@ def multihomogeneousIdeal (J : Ideal A) (φ : A →+* B)
         ∏ i : Fin d, (r i).2} ⊔
     Ideal.map φ J
 
-/-- `multihomogeneousIdeal` agrees with `MvPolynomial.multiHomogeneousIdeal`. -/
-private lemma multihomogeneousIdeal_eq (J : Ideal A) (φ : A →+* B) (r : Fin d → B × B) :
-    multihomogeneousIdeal Φ J φ r = Φ.multiHomogeneousIdeal J φ r := by
-  simp only [multihomogeneousIdeal, ← MvPolynomial.multiHomogeneousEval_eq_sum,
-    ← MvPolynomial.multiHomogeneousIdeal_def]
+/-- The ideals `multihomogeneousIdeal` are compatible with ring maps that carry the rows `r i` to
+unit multiples of the rows `r' i`. -/
+lemma map_multihomogeneousIdeal {J : Ideal A} {φ : A →+* B}
+    (f : B →+* R) {r : Fin d → B × B} {r' : Fin d → R × R} {l : Fin d → Rˣ}
+    (h_row : ∀ i : Fin d, (r i).map f f = (l i : R) • r' i) :
+    (multihomogeneousIdeal Φ J φ r).map f = multihomogeneousIdeal Φ J (f.comp φ) r' := by
+  -- The generator is homogeneous of degree `Φ.degreeOf i + 1` in the `i`-th row, so rescaling the
+  -- rows by the units `l i` multiplies it by a unit, which does not change the ideal.
+  rw [multihomogeneousIdeal, multihomogeneousIdeal, Ideal.map_sup, Ideal.map_map, map_span,
+    Set.image_singleton]
+  conv_rhs => rw [← span_singleton_mul_right_unit (∏ i, l i * l i ^ Φ.degreeOf i).isUnit]
+  congr 3
+  have h_fst (i : Fin d) : f (r i).1 = l i * (r' i).1 := congrArg Prod.fst (h_row i)
+  have h_snd (i : Fin d) : f (r i).2 = l i * (r' i).2 := congrArg Prod.snd (h_row i)
+  simp only [map_mul, map_sum, map_prod, map_pow, RingHom.comp_apply, h_fst, h_snd, sum_mul,
+    Units.coe_prod, Units.val_mul, Units.val_pow_eq_pow_val, mul_assoc, ← prod_mul_distrib]
+  -- Compare the generators monomial by monomial and row by row.
+  refine sum_congr rfl fun m hm ↦ congrArg _ (prod_congr rfl fun i _ ↦ ?_)
+  rw [← pow_mul_pow_sub (l i : R) (Φ.monomial_le_degreeOf i hm)]
+  ring
 
 end MultihomogeneousIdeal
 
@@ -109,15 +125,23 @@ lemma testUnitLocus_mul (a b : T) :
   ext c ψ
   simp [testUnitLocus, IsUnit.mul_iff]
 
+open IsLocalization Away Algebra in
 /-- Let `L` be a localization of `T` away from `a` (`Localization.Away a` unless `L` is given). Then
 the functor of points of `L` on tests over `A` is isomorphic to the unit locus `testUnitLocus a` of
 `a` in Spec `T`. -/
 lemma testUnitLocus.nonempty_iso_away (a : T) (L : Type := Localization.Away a) [CommRing L]
     [Algebra A L] [Algebra T L] [IsScalarTower A T L] [IsLocalization.Away a L] :
     Nonempty (testSpec A L ≅ (testUnitLocus a).toFunctor) :=
-  ⟨(show testUnitLocus (A := A) a = TauCeti.CommAlgCat.basicOpen.{1} (ObjectProperty.ι _) a by
-      ext c ψ; exact (TauCeti.CommAlgCat.mem_basicOpen_iff _ a ψ).symm) ▸
-    TauCeti.CommAlgCat.basicOpenIsoAway.{1} (ObjectProperty.ι _) a L⟩
+  -- The universal property of the localization: a map out of `L` is the same as a map out of `T`
+  -- that sends `a` to a unit.
+  ⟨NatIso.ofComponents fun c ↦ Equiv.toIso
+    { toFun φ := ⟨⟨ofHom (algHom A T L) ≫ φ.down⟩, (algebraMap_isUnit a).map φ.down.hom⟩
+      invFun ψ := ⟨ofHom (liftAlgHom a ψ.property)⟩
+      -- Two maps out of `L` that agree on `T` are equal.
+      left_inv φ := ULift.down_injective <| CommAlgCat.hom_ext <|
+        algHom_ext (.powers a) (AlgHom.ext (lift_eq (S := L) _))
+      right_inv ψ := Subtype.ext <| ULift.down_injective <| CommAlgCat.hom_ext <|
+        AlgHom.ext fun t ↦ IsLocalization.lift_eq .. }⟩
 
 /-- For e: A[X_1,…,X_d] ≅ T, the map from Spec T to (P¹)^d on tests over A sending ψ to the
 points (ψ(e X_i) : 1). -/
@@ -135,6 +159,48 @@ instance : Mono (affineToLines e) :=
     ext i
     exact affinePt_injective (congrFun h_app_eq i)
 
+/-- The ring homomorphism `A[X_1,…,X_d] → c` induced by a point `ψ` of `testSpec A T` and an
+algebra equivalence `e : A[X_1,…,X_d] ≃ₐ[A] T`. -/
+private abbrev affineToLinesHom {c : TestOver A} (ψ : testSpec A T c) :
+    MvPolynomial (Fin d) A →+* c.obj :=
+  ((testSpec.asAlgHom ψ).comp e.toAlgHom).toRingHom
+
+/-- Up to a unit of `c`, the `i`-th row of `affineToLines e` at `ψ` is the image of `(X i, 1)`
+under `affineToLinesHom e ψ`. -/
+private lemma exists_unit_smul_unimodularRow_affineToLines {c : TestOver A}
+    (ψ : testSpec A T c) (i : Fin d) :
+    ∃ ε : ((ringOf (𝟭 (TestOver A))).obj c)ˣ,
+      (MvPolynomial.X i, 1).map (affineToLinesHom e ψ) (affineToLinesHom e ψ) =
+        ε.val • unimodularRow ((affineToLines e).app c ψ i) := by
+  let χ : MvPolynomial (Fin d) A →+* c.obj := affineToLinesHom e ψ
+  refine (exists_unit_smul_unimodularRow (B := (ringOf (𝟭 (TestOver A))).obj c)
+    ((χ (.X i) - 1 : c.obj), 1)).imp fun ε hε ↦ ?_
+  change (MvPolynomial.X i, 1).map χ χ =
+    ε.val • unimodularRow (affinePt (B := (ringOf (𝟭 (TestOver A))).obj c) (χ (.X i)))
+  dsimp only [affinePt]
+  rw [Prod.map_apply, map_one]
+  refine Eq.trans ?_ hε
+  exact Prod.ext (by change (χ (.X i) : c.obj) = 1 + (χ (.X i) - 1) * 1; ring) rfl
+
+/-- At a point `ψ` of the affine space `testSpec A T` over the test `c`, the ideal
+`multihomogeneousIdeal (e.symm a) ⊥` of the rows of `affineToLines e` at `ψ` is the unit ideal
+exactly when `ψ` lies in `testUnitLocus a`: up to units the rows are `(ψ (e (X i)), 1)`, so the
+ideal is generated by `ψ a`. -/
+private lemma multihomogeneousIdeal_affineToLines_eq_top_iff {a : T} {c : TestOver A}
+    (ψ : testSpec A T c) :
+    multihomogeneousIdeal (e.symm a) ⊥ (algebraMap A c.obj)
+        (fun i ↦ unimodularRow ((affineToLines e).app c ψ i)) = ⊤ ↔
+      ψ ∈ (testUnitLocus a).obj c := by
+  -- By `map_multihomogeneousIdeal` the ideal is the image under `χ` of the one for the rows
+  -- `(X i, 1)`.
+  let χ : MvPolynomial (Fin d) A →+* c.obj := affineToLinesHom e ψ
+  choose ε hε using exists_unit_smul_unimodularRow_affineToLines e ψ
+  have h_alg : χ.comp (algebraMap A (MvPolynomial (Fin d) A)) = algebraMap A c.obj :=
+    ((testSpec.asAlgHom ψ).comp e.toAlgHom).comp_algebraMap
+  rw [← h_alg, ← map_multihomogeneousIdeal (J := ⊥) (e.symm a) χ hε]
+  -- Over `A[X]` the generator is `e.symm a` itself, and `χ (e.symm a) = ψ a`.
+  simp [χ, multihomogeneousIdeal, ← MvPolynomial.eval₂_eq', map_span, testUnitLocus]
+
 /-- For `a : T` and a point `q` of `(ℙ¹)^d` over the test `c`, consider the ideal of `c` generated
 by the multihomogeneous form of `e.symm a`, evaluated at the rows `unimodularRow (q i)` and
 multiplied by the product of their second entries (the `⊥` adds no other generators). This ideal is
@@ -145,36 +211,30 @@ lemma multihomogeneousIdeal_eq_top_iff {a : T} {c : TestOver A}
     multihomogeneousIdeal (e.symm a) ⊥ (algebraMap A c.obj) (fun i : Fin d ↦ unimodularRow (q i)) =
       ⊤ ↔
       q ∈ Subfunctor.range ((testUnitLocus a).ι ≫ affineToLines e) c := by
-  let r (i : Fin d) : c.obj × c.obj := unimodularRow (q i)
-  refine (congrArg (· = ⊤) (multihomogeneousIdeal_eq (e.symm a) ⊥ _ r)).to_iff.trans
-    ((MvPolynomial.multiHomogeneousIdeal_bot_eq_top_iff_exists_units (e.symm a) _ r).trans ⟨?_, ?_⟩)
-  · rintro ⟨u, hu, heval⟩
-    -- Each `(r i).2 = u i` is a unit, so `q i = affinePt (x i)` for `x i = (r i).1 * (u i)⁻¹`.
-    let x (i : Fin d) : c.obj := (r i).1 * ↑(u i)⁻¹
-    refine ⟨⟨⟨ofHom (.comp (MvPolynomial.aeval x) e.symm)⟩,
-      by change IsUnit (MvPolynomial.aeval x (e.symm a)); rwa [MvPolynomial.aeval_def]⟩,
-      funext fun i ↦ ?_⟩
-    change affinePt (B := .of c.obj) (MvPolynomial.aeval x (e.symm (e (.X i)))) = q i
-    rw [AlgEquiv.symm_apply_apply, MvPolynomial.aeval_X]
-    exact (affinePt_eq_map (𝟙 _) (q := q i) (x i)
-      (by change (r i).1 = (r i).2 * x i; rw [hu i, mul_left_comm, Units.mul_inv, mul_one])).trans
-        (ConcreteCategory.congr_hom (projLine.map_id _) (q i))
-  · rintro ⟨⟨ψ, hψ⟩, hq⟩
-    -- For `q i = affinePt (x i)`, `(x i, 1) = ε i • r i`, so `(r i).2 = (ε i)⁻¹`.
-    let x (i : Fin d) : c.obj := testSpec.asAlgHom ψ (e (.X i))
-    choose ε hε using fun i ↦ exists_unit_smul_unimodularRow (B := .of c.obj) (x i - 1, 1)
-    have h_row (i : Fin d) : (x i, (1 : c.obj)) = (ε i : c.obj) • r i :=
-      (congrArg (·, (1 : c.obj)) (by ring : x i = 1 + (x i - 1) * 1)).trans
-        ((hε i).trans (congrArg ((ε i : c.obj) • unimodularRow ·) (congrFun hq i)))
-    refine ⟨fun i ↦ (ε i)⁻¹,
-      fun i ↦ Units.eq_inv_of_mul_eq_one_right ((mul_comm ..).trans
-        (congrArg Prod.snd (h_row i)).symm), ?_⟩
-    have hx : (fun i ↦ (r i).1 * ↑((ε i)⁻¹)⁻¹) = x := funext fun i ↦ by
-      rw [inv_inv, mul_comm]; exact (congrArg Prod.fst (h_row i)).symm
-    rw [hx, ← MvPolynomial.aeval_def,
-      show MvPolynomial.aeval x = (testSpec.asAlgHom ψ).comp e.toAlgHom from
-        MvPolynomial.algHom_ext fun i ↦ MvPolynomial.aeval_X x i]
-    exact (congrArg (testSpec.asAlgHom ψ) (e.apply_symm_apply a)).symm ▸ hψ
+  constructor
+  · intro h_top
+    -- The ideal is spanned by one element, which is then a unit. The second entries of the rows
+    -- divide it, so they are units, and every `q i` is an affine point `affinePt (x i)`.
+    have h_snd (i : Fin d) : IsUnit (unimodularRow (q i)).2 := by
+      unfold multihomogeneousIdeal at h_top
+      rw [Ideal.map_bot, sup_bot_eq, Ideal.span_singleton_eq_top] at h_top
+      exact isUnit_of_dvd_unit (dvd_mul_of_dvd_right
+        (dvd_prod_of_mem (fun j ↦ (unimodularRow (q j)).2) (mem_univ i)) _) h_top
+    have h_affine (i : Fin d) :
+        ∃ x : c.obj, affinePt (B := (ringOf (𝟭 (TestOver A))).obj c) x = projLine.map (𝟙 _) (q i) :=
+      (h_snd i).dvd.imp (affinePt_eq_map (𝟙 _) (q := q i))
+    choose x hx using h_affine
+    have h_pt : (affineToLines e).app c ⟨ofHom (.comp (MvPolynomial.aeval x) e.symm)⟩ = q := by
+      funext i
+      change affinePt (B := (ringOf (𝟭 (TestOver A))).obj c)
+        (MvPolynomial.aeval x (e.symm (e (.X i)))) = q i
+      rw [AlgEquiv.symm_apply_apply, MvPolynomial.aeval_X]
+      simpa using hx i
+    subst h_pt
+    exact ⟨⟨_, (multihomogeneousIdeal_affineToLines_eq_top_iff e _).mp h_top⟩, rfl⟩
+  · rintro ⟨⟨ψ, hψ⟩, rfl⟩
+    -- A point of the unit locus: `multihomogeneousIdeal_affineToLines_eq_top_iff`.
+    exact (multihomogeneousIdeal_affineToLines_eq_top_iff e ψ).mpr hψ
 
 /-- At a point `(q, φ)` of `(ℙ¹)^d × Spec A`, the ideal `multihomogeneousIdeal Φ J` for the ring map
 `φ` and the unimodular rows of `q`. It is an `IdealFamily` on the elements `(B, q, φ)` over rings
@@ -185,8 +245,7 @@ def multihomFamily (Φ : MvPolynomial (Fin d) A) (J : Ideal A) :
   map_eq := by
     rintro @⟨B, q, ⟨φ⟩⟩ @⟨B', x⟩ ⟨f : B ⟶ B', hf⟩
     obtain rfl : (projLinePow (Fin d) ⊗ reprBy (CommRingCat.of A)).map f (q, ⟨φ⟩) = x := hf
-    rw [multihomogeneousIdeal_eq, multihomogeneousIdeal_eq]
-    exact Φ.map_multiHomogeneousIdeal f.hom fun i ↦ unimodularRow_map f (q i)
+    exact map_multihomogeneousIdeal Φ f.hom fun i ↦ unimodularRow_map f (q i)
 
 variable [InvertsPrime A ℓ] (D : ComparedTheory g)
 
@@ -387,8 +446,6 @@ lemma exists_notMem_of_rootPairs {P : StandardEtalePair R} {c : TestOver A} {t :
   have h_ψ (p : R[X]) : aeval (ψ X) p = ψ p := h_eval ψ.toRingHom rfl p
   have h_w (p : R[X]) : aeval (w (root P.f)) p = w (AdjoinRoot.mk P.f p) :=
     h_eval (w.toRingHom.comp (AdjoinRoot.mk P.f)) (RingHom.ext hC) p
-  -- Standard étale root factorization gives `a ∉ m` inverting `g` at both points and making
-  -- `f(x)` associated to `x - y`.
   obtain ⟨a, ha, h_assoc⟩ := P.exists_notMem_associated_aeval_f (m := m) (x := ψ X)
     (y := w (root P.f)) (by rw [h_w, AdjoinRoot.mk_self, map_zero])
     (by rw [hX, add_sub_cancel_left]; exact ht)
