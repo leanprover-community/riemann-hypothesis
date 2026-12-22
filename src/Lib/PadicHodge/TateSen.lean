@@ -1,12 +1,10 @@
 module
 
+import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 import TauCeti.NumberTheory.Padics.Complex.TateTwist
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.PadicHodge.PeriodRings.DeRhamPeriods
-import Lib.ClassField.Places.DecompositionCompletion
 
 /-!
 # Tate's vanishing theorem, Hodge–Tate elimination and the filtration of B_dR
@@ -217,7 +215,7 @@ lemma exists_mem_localFieldOf_of_forall_smul_eq {x : ℂ_[p]}
   obtain ⟨a, rfl⟩ := exists_algebraic_of_fixed_near_one (nhds_one_le_map_nearOne Γ h_near)
   exact ⟨a, by simpa using hx, rfl⟩
 
-open BdRPlus Algebra IsDiscreteValuationRing IsFractionRing Submodule algebraMap
+open BdRPlus Algebra IsFractionRing Submodule algebraMap
 
 /-- The period `tPeriod` is a prime element of B_dR⁺: it is associated to the prime `ξ = xi` of
 B_dR⁺, which divides exactly the `y` with `thetaBdR y = 0`.
@@ -289,51 +287,6 @@ lemma smul_tUnit_zpow (g : Gp p) (k : ℤ) :
   cases k <;>
     simp [smul_tPeriod, mul_pow, mul_comm, ← IsScalarTower.algebraMap_apply, tUnit, smul_def']
 
-/-- If `g` in `G_p` fixes `a ∈ B_dR`, moves `x` by an element of the B_dR⁺-submodule `S`, and
-`x - a = u tⁿ` does not lie in `S` (with `u ∈ B_dR⁺ˣ`), then `χ(g)ⁿ g • θ(u) = θ(u)`. -/
-private lemma twist_smul_thetaBdR_eq_of_notMem {S : Submodule BdRPlus BdR} {g : Gp p}
-    {x a : BdR} {n : ℤ} {u : BdRPlusˣ} (ha_fix : g • a = a) (hx : g • x - x ∈ S)
-    (ha : x - a ∉ S) (hu : x - a = u • (tPeriod : BdR) ^ n) :
-    (cyclotomicGp g ^ n).val • g • thetaBdR u = thetaBdR u := by
-  have h_smul_tPeriod_zpow :
-      ((g • tPeriod : BdRPlus) : BdR) ^ n = (cyclotomicGp g ^ n).val • ↑tPeriod ^ n := by
-    simpa [tUnit] using smul_tUnit_zpow g n
-  -- As `g x - x = (χ(g)ⁿ g u - u) tⁿ` is in `S` and `u tⁿ` is not, the bracket is no unit.
-  have h_nonunit : ¬ IsUnit ((cyclotomicGp g ^ n).val • g • u.val - u) := by
-    intro h_unit
-    apply ha
-    rw [hu]
-    refine S.smul_mem u ((S.smul_mem_iff_of_isUnit h_unit).mp ?_)
-    have h_diff : g • x - x =
-        ((cyclotomicGp g ^ n).val • g • u.val - u) • (tPeriod : BdR) ^ n := by
-      simp [h_smul_tPeriod_zpow, ha_fix, ← sub_smul, smul_distrib_smul,
-        smul_algebra_smul_comm, eq_add_of_sub_eq hu, ← smul_assoc, Units.smul_def]
-    simpa only [h_diff] using hx
-  simpa [sub_eq_zero, smul_def'] using h_nonunit
-
-/-- Let `x ∈ B_dR` have `j(g) • x - x` in the B_dR⁺-submodule `S` of B_dR for every `g` in `Γ`,
-and let `a` in the fixed field `K = localFieldOf Γ` have `x - a ∉ S`. Then `x - a` is a unit of
-B_dR⁺ whose residue lies in `K`. -/
-private lemma exists_unit_eq_sub_of_notMem {S : Submodule BdRPlus BdR}
-    (hx : ∀ g : Γ, toGp g • x - x ∈ S) {a : localFieldOf Γ} (ha : x - a.val ∉ S) :
-    ∃ u : BdRPlusˣ, x - a.val = u.val ∧ ∃ b ∈ localFieldOf Γ, thetaBdR u = .coe' b := by
-  have ha_fix : ∀ g : Γ, toGp g • (a.val : BdR) = a.val := by
-    simpa using (mem_localFieldOf (Γ := Γ)).mp a.property
-  -- `BdRPlus` is a discrete valuation ring with uniformiser `t = tPeriod`: `x - a = u tⁿ`.
-  obtain ⟨n, u, hu⟩ : ∃ (n : ℤ) (u : BdRPlusˣ), x - a.val = u • (tPeriod : BdR) ^ n :=
-    exists_units_eq_smul_zpow_of_irreducible prime_tPeriod.irreducible
-      (S.zero_mem.ne_of_notMem ha).symm
-  have h_res (g : Γ) :
-      (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u :=
-    twist_smul_thetaBdR_eq_of_notMem (ha_fix g) (hx g) ha hu
-  -- Tate: the residue of `u` is not zero, so `n = 0`. Ax: it then lies in the fixed field.
-  obtain rfl : n = 0 := by
-    by_contra hn
-    exact isUnit_iff.mp u.isUnit (eq_zero_of_twist_fixed_nearOne Γ hn (.of_forall h_res))
-  have h_res_fixed : ∀ g : Γ, toGp g • thetaBdR u = thetaBdR u := by simpa using h_res
-  refine ⟨u, ?_, exists_mem_localFieldOf_of_forall_smul_eq Γ h_res_fixed⟩
-  simpa [Units.smul_def, smul_def'] using hu
-
 /-- Let `j = toGp : Γ → Gal(ℚ̄_p/ℚ_p)` have open image (`OverGp Γ p`, `p` prime) and let
 `K = localFieldOf Γ` be the subfield of `ℚ̄_p` fixed by `j(Γ)`. If `x ∈ B_dR` and `j(g) • x - x`
 lies in the B_dR⁺-submodule `S` of B_dR for every `g`, then `x - a ∈ S` for some `a ∈ K`. This is a
@@ -342,15 +295,19 @@ B_dR form of the Ax–Sen–Tate theorem; the case `S = 0` says that every eleme
 lemma BdR.exists_sub_mem_of_smul_sub_mem (S : Submodule BdRPlus BdR) {x : BdR}
     (hx : ∀ g : Γ, toGp g • x - x ∈ S) :
     ∃ a : localFieldOf Γ, x - a.val ∈ S := by
-  -- Suppose no `x - a`, `a` in the fixed field, lies in `S`. Then each `x - a` is a unit of
-  -- `BdRPlus` with residue in the fixed field (`exists_unit_eq_sub_of_notMem`). Take `a = 0`,
-  -- then `a` the residue of `x`: the unit `x - a` has residue `0`.
-  by_contra! hS
-  obtain ⟨u, hu, a, ha, h_res⟩ := exists_unit_eq_sub_of_notMem Γ hx (hS 0)
-  obtain ⟨v, hv, -⟩ := exists_unit_eq_sub_of_notMem Γ hx (hS ⟨a, ha⟩)
-  have h_unit : IsUnit (u.val - algebraMap (PadicAlgCl p) BdRPlus a) :=
-    ⟨v, IsFractionRing.injective _ BdR (by simp [← hu, ← hv, ← IsScalarTower.algebraMap_apply])⟩
-  simpa [h_res] using isUnit_iff.mp h_unit
+  obtain ⟨a, ha, hmem⟩ := TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem
+    𝒥.toGp.range.subtype (Subtype.range_coe.symm ▸ 𝒥.isOpen_range.out.mem_nhds (one_mem _))
+    (fun g r ↦ smul_algebraMap_eq_algebraMap_smul g.1 r) thetaBdR.toRingHom
+    (fun g r ↦ thetaBdR_smul g.1 r) (algebraMap _ BdRPlus) thetaBdR_algebraMap_padicAlgCl
+    (fun g a ↦ IsFractionRing.injective BdRPlus BdR <| by
+      simp only [Subgroup.smul_def, Subgroup.coe_subtype, ← smul_algebraMap_eq_algebraMap_smul,
+        ← IsScalarTower.algebraMap_apply, BdR.smul_algebraMap_padicAlgCl])
+    prime_tPeriod.irreducible (fun g ↦ by
+      simp only [Subgroup.smul_def, Subgroup.coe_subtype, smul_tPeriod, Algebra.smul_def,
+        ← PadicInt.algebraMap_apply, ← IsScalarTower.algebraMap_apply]; rfl)
+    S fun ⟨_, g, hg⟩ ↦ hg ▸ hx g
+  rw [← IsScalarTower.algebraMap_apply (PadicAlgCl p) BdRPlus BdR] at hmem
+  exact ⟨⟨a, mem_localFieldOf.mpr fun g ↦ ha ⟨toGp g, 𝒥.toGp.rangeRestrict g, rfl⟩⟩, hmem⟩
 
 /-- The `toGp : Γ →* G_p` invariants in `B_dR` are images from `localFieldOf Γ`, the fixed field
 of `toGp Γ` in `ℚ̄_p`.
