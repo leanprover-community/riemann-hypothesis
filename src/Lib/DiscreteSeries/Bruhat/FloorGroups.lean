@@ -1,11 +1,8 @@
 module
 
 import Mathlib.Order.CompletePartialOrder
-public import Lib.Adelic.Witt.WittTheorem
 import TauCeti.Data.Matrix.Commute
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
-import TauCeti.LinearAlgebra.Matrix.LDU
+public import Lib.Adelic.Witt.WittTheorem
 
 /-!
 # Floor groups, Weyl elements and the Bessel subgroup of a split unitary group
@@ -280,20 +277,6 @@ private lemma dotProduct_eq_on_support {ι : Type*} [Fintype ι] {R : Type*} [Se
   intro k _
   by_cases hk : w k = 0 <;> simp [hk, h]
 
-private def toTauCetiG : T.G ≃* unitaryGroupOf (TauCeti.splitGram 𝔰.ϱ T) :=
-  MulEquiv.subgroupCongr (congrArg unitaryGroupOf (TauCeti.splitGram_eq_fromBlocks 𝔰.ϱ T).symm)
-
-private lemma floorOf_eq_besselFloor : (floorOf : 𝔰.BesselIndex → ℕ) = TauCeti.besselFloor :=
-  funext fun i ↦ by rcases i with a | (k | ⟨⟩) | a <;> simp [floorOf]
-private lemma level_eq_splitLevel : (level : 𝔰.BesselIndex → ℕ) = TauCeti.splitLevel :=
-  funext fun i ↦ by rcases i with a | m | a <;> simp [level]
-private lemma besselFrame_eq_tauCeti : 𝔰.besselFrame = TauCeti.besselFrame :=
-  funext fun b ↦ by induction b using Fin.lastCases <;> simp
-
-private lemma mem_floorGroup_tauCeti :
-    g ∈ T.floorGroup l ↔ toTauCetiG g ∈ TauCeti.floorFixingSubgroup 𝔰.ϱ T l := by
-  simp only [mem_floorGroup, TauCeti.mem_floorFixingSubgroup, floorOf_eq_besselFloor]; rfl
-
 omit [StarRing A] in
 /-- At an index of a hyperbolic pair, the coordinate of `J e`, where `J = T.splitGram`, is the
 coordinate of `e` at the other index of the pair. -/
@@ -302,14 +285,30 @@ lemma splitGram_mulVec_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
   classical
   simp [mulVec, dotProduct, hi, ite_mul]
 
+/-- Read row `i` of `J g = (g⁻¹)ᴴ J`. On a hyperbolic pair the left side picks out the opposite
+row of `g`. On the right, only the nonzero entries of the Gram column contribute. -/
+private lemma row_eq_one_of_inv_col (i k : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ)
+    (h : ∀ x, T.splitGram x k ≠ 0 → g⁻¹.val x i = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) x i) :
+    g.val (oppositeIndex i) k = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (oppositeIndex i) k := by
+  have row (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :
+      (T.splitGram * M) i k = M (oppositeIndex i) k :=
+    splitGram_mulVec_apply (e := M.col k) i hi
+  have h_form : T.splitGram * g.val.val = g⁻¹.val.valᴴ * T.splitGram := by
+    simpa only [InvMemClass.coe_inv, coe_units_inv, inv_inv] using U.form_mul_inv_eq g⁻¹
+  rw [← row g.val.val, h_form]
+  trans ((1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)ᴴ * T.splitGram) i k
+  · exact dotProduct_eq_on_support fun x hx ↦ congrArg star (h x hx)
+  · simpa using row 1
+
 /-- An element of `H_l = floorGroup l` agrees with `1` in the rows of floor below `l` that belong to
 a hyperbolic pair. -/
 lemma floorGroup_apply_row (hg : g ∈ floorGroup l) (i j : 𝔰.BesselIndex) (hi : floorOf i < l)
     (hi_pair : floorOf i < 𝔰.ϱ) :
     g.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j := by
-  exact TauCeti.apply_row_of_mem_floorFixingSubgroup (min_le_right l 𝔰.ϱ)
-    (TauCeti.floorFixingSubgroup_antitone (min_le_left l 𝔰.ϱ) (mem_floorGroup_tauCeti.1 hg))
-    (floorOf_eq_besselFloor ▸ lt_min hi hi_pair) j
+  -- The column `oppositeIndex i` of `g⁻¹` is that of `1`, so the identity gives row `i` of `g`.
+  rw [← oppositeIndex_oppositeIndex i]
+  apply row_eq_one_of_inv_col _ _ (by rwa [floorOf_oppositeIndex])
+  exact fun x _ ↦ mem_floorGroup.1 (inv_mem hg) x _ (by rwa [floorOf_oppositeIndex])
 
 /-- An element of `floorGroup l` fixes both coordinates in each hyperbolic pair
 below floor `l`. -/
@@ -345,13 +344,6 @@ lemma mem_partialUnitriangularGroup :
         g.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j :=
   forall₂_congr fun _ _ ↦ and_imp
 
-private lemma mem_besselU_tauCeti : g ∈ T.besselU ↔ toTauCetiG g ∈ TauCeti.besselU 𝔰.ϱ T := by
-  simp only [mem_besselU, TauCeti.mem_besselU_iff_forall_le, level_eq_splitLevel]; rfl
-private lemma mem_partialUnitriangularGroup_tauCeti : g ∈ T.partialUnitriangularGroup l ↔
-    toTauCetiG g ∈ TauCeti.partialUnitriangularSubgroup 𝔰.ϱ T l := by
-  simp only [mem_partialUnitriangularGroup, TauCeti.mem_partialUnitriangularSubgroup,
-    floorOf_eq_besselFloor, level_eq_splitLevel]; rfl
-
 /-- The floor of the frame vector number `b` is `b`. -/
 lemma floorOf_besselFrame : floorOf (𝔰.besselFrame b) = b := by
   induction b using Fin.lastCases <;> simp [floorOf]
@@ -369,6 +361,22 @@ lemma orbitPoint_eq_iff : orbitPoint b g = e ↔ g *ᵥ e = Pi.single (𝔰.bess
 lemma orbitPoint_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
   orbitPoint_eq_iff.2 (one_mulVec _)
 
+/-- The frame vector `b` is the only basis vector of floor `b` and level at most `b`. -/
+lemma eq_besselFrame_of_floorOf_eq {i : 𝔰.BesselIndex} (h_floor : floorOf i = b)
+    (h_level : level i ≤ b) : i = 𝔰.besselFrame b := by
+  revert i
+  -- In each case for `b`, compare floor and level of each kind of index with those of `f_b`.
+  induction b using Fin.lastCases
+  · simp only [Fin.val_last, level, besselFrame_top, Sum.forall, floorOf, elim_inl,
+      Fin.is_le', reduceCtorEq, imp_false, not_true_eq_false, elim_inr, inr.injEq,
+      Std.le_refl, inl.injEq, forall_const, Nat.add_eq_left, one_ne_zero,
+      tsub_le_iff_right, not_le]
+    grind
+  · simp only [Fin.val_castSucc, level, besselFrame_castSucc, Sum.forall, floorOf, elim_inl,
+      Fin.val_fin_le, inl.injEq, elim_inr, reduceCtorEq, imp_false, not_le, Fin.is_lt,
+      implies_true, true_and]
+    grind
+
 /-- An element `s` of `H_b = floorGroup b` lies in `Q_{b+1} = partialUnitriangularGroup (b + 1)`
 exactly when it fixes the frame vector `f_b = 𝔰.besselFrame b`, that is, when
 `orbitPoint b s = s⁻¹ f_b` equals `f_b`. -/
@@ -381,7 +389,7 @@ lemma mem_partialUnitriangularGroup_succ_iff (hs : s ∈ floorGroup b) :
     simp only [mulVec_single, MulOpposite.op_one, one_smul, funext_iff, col_apply,
       Pi.single_apply, ← Matrix.one_apply, Sum.forall]
   rw [h_column, mem_partialUnitriangularGroup]
-  refine ⟨fun h_unitri i ↦ ?_, fun h_frame i j _ hj ↦ ?_⟩
+  refine ⟨fun h_unitri i ↦ ?_, fun h_frame i j _ _ ↦ ?_⟩
   · by_cases hi : level (𝔰.besselFrame b) ≤ level i
     · exact h_unitri i _ hi (.inl (by simp only [floorOf_besselFrame,
         lt_add_iff_pos_right, Order.lt_one_iff, level_besselFrame, and_self]))
@@ -393,11 +401,9 @@ lemma mem_partialUnitriangularGroup_succ_iff (hs : s ∈ floorGroup b) :
   · by_cases h_floor : floorOf j < b
     · exact mem_floorGroup.1 hs i j h_floor
     · -- The only other column with a condition is that of the frame vector.
-      obtain ⟨h_fj, h_lj⟩ := hj.resolve_right (not_lt.2 b.is_lt)
-      obtain ⟨c, hc, rfl⟩ := TauCeti.exists_besselFrame_eq_of_besselFloor_lt
-        (floorOf_eq_besselFloor ▸ h_fj) (level_eq_splitLevel ▸ h_lj) b.is_lt
-      rw [floorOf_eq_besselFloor, TauCeti.besselFloor_besselFrame] at h_floor
-      rw [show c = b from Fin.ext (by lia), ← besselFrame_eq_tauCeti]; exact h_frame i
+      obtain ⟨h_floor_eq, h_level⟩ : floorOf j = b ∧ level j ≤ b := by lia
+      rw [eq_besselFrame_of_floorOf_eq h_floor_eq h_level]
+      exact h_frame i
 
 /-- Two elements `σ`, `τ` of `H_b = floorGroup b` that send the frame vector `f_b` to the same
 vector (`orbitPoint b σ⁻¹` is `σ f_b`) differ on the right by an element of `Q_{b+1} ∩ H_b`. -/
@@ -483,11 +489,19 @@ pairs and of `z`. -/
 lemma partialUnitriangularGroup_inf_floorGroup_last :
     partialUnitriangularGroup (𝔰.top + 1) ⊓ floorGroup 𝔰.top = T.floorGroup 𝔰.n := by
   ext g
-  rw [mem_inf, mem_partialUnitriangularGroup_tauCeti, mem_floorGroup_tauCeti,
-    mem_floorGroup_tauCeti]
-  exact ⟨fun ⟨hQ, hH⟩ ↦ TauCeti.mem_floorFixingSubgroup_succ hQ hH fun a ha ↦ absurd ha a.isLt.ne,
-    fun h ↦ ⟨TauCeti.floorFixingSubgroup_le_partialUnitriangularSubgroup _ h,
-      TauCeti.floorFixingSubgroup_antitone (Nat.le_succ _) h⟩⟩
+  rw [mem_inf, mem_partialUnitriangularGroup, mem_floorGroup, mem_floorGroup]
+  refine ⟨?_, fun hf ↦ ⟨fun i j _ hj ↦ hf i j ?_, fun i j hj ↦ hf i j (hj.trans
+    (Nat.lt_succ_self _))⟩⟩
+  · rintro ⟨hp, hf⟩ i j hj
+    obtain hlt | _ := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
+    · exact hf i j hlt
+    · have h_top : 𝔰.top = 𝔰.ϱ := rfl
+      have hjj := floorOf_level_cases j
+      by_cases hi : floorOf i < 𝔰.top
+      · exact floorGroup_apply_row hf i j hi (by lia)
+      · have hii := floorOf_level_cases i
+        exact hp i j (by lia) (.inl ⟨hj, by lia⟩)
+  · exact hj.elim And.left fun hn ↦ absurd hn (Nat.lt_irrefl _)
 
 /-- The fixer `H_l = floorGroup l` lies in `Q_l = partialUnitriangularGroup l`. -/
 @[simp] lemma _root_.New.mem_partialUnitriangularGroup_of_mem_floorGroup (hg : g ∈ floorGroup l) :
@@ -629,7 +643,7 @@ then applying `s`. -/
 lemma inclMatrix_mulVec_floor_block (hl : l ≤ 𝔰.ϱ) (hs : s ∈ floorGroup l)
     (u : {i : 𝔰.BesselIndex // l ≤ floorOf i} → A) :
     inclMatrix A Subtype.val *ᵥ
-        s.val.val.toSquareBlockProp (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) *ᵥ u =
+        s.val.val.toBlock (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) (l ≤ floorOf ·) *ᵥ u =
       s.val.val *ᵥ inclMatrix A Subtype.val *ᵥ u := by
   rw [mulVec_mulVec, mulVec_mulVec, mul_inclMatrix]
   congr 1
@@ -650,9 +664,22 @@ lemma floorGroup_apply_besselFrame (hσ : σ ∈ floorGroup b)
     (hs : s ∈ partialUnitriangularGroup (b + 1)) (i : 𝔰.BesselIndex) :
     σ.val i (𝔰.besselFrame b) =
       if floorOf i < b then 0 else (σ * s).val i (𝔰.besselFrame b) := by
-  rw [floorOf_eq_besselFloor, besselFrame_eq_tauCeti]
-  exact TauCeti.apply_besselFrame_of_mem_floorFixingSubgroup
-    (mem_floorGroup_tauCeti.1 hσ) (mem_partialUnitriangularGroup_tauCeti.1 hs) i
+  split_ifs with hi
+  · rw [apply_eq_one_apply_of_mem_floorGroup hσ i _ (.inl ⟨hi, hi.trans_le b.is_le⟩),
+      one_apply_ne (by rintro rfl; rw [floorOf_besselFrame] at hi; exact hi.false)]
+  -- Compare `σ * 1` with `σ * s` term by term: row `i` of `σ` vanishes in the columns of floor
+  -- below `b`. At the indices where the row is nonzero, the column of `s` is that of `1`.
+  conv_lhs => rw [← Matrix.mul_one σ.val.val]
+  change _ ⬝ᵥ _ = _ ⬝ᵥ _
+  rw [dotProduct_comm (σ.val.val i), dotProduct_comm (σ.val.val i)]
+  apply dotProduct_eq_on_support
+  intro k hk
+  have h_floor : b ≤ floorOf k := by
+    by_contra! h
+    exact hk (by rw [mem_floorGroup.1 hσ i k h, one_apply_ne (by rintro rfl; exact hi h)])
+  symm
+  exact mem_partialUnitriangularGroup.1 hs k _ (by grind)
+    (.inl (by simp [floorOf_besselFrame, level_besselFrame]))
 
 /-- A column of `weylOn P p` on a floor that is exchanged has its only entry in the opposite row. -/
 lemma weylOn_apply_of_swapped {p : ℕ → A} (i : 𝔰.BesselIndex) {k : 𝔰.BesselIndex}
@@ -695,7 +722,6 @@ lemma commute_weylOn {p : ℕ → A} (hP : ∀ a : ℕ, P a → a < l) (hs : s �
     Commute (weylOn P p) s := by
   classical
   let active (k : 𝔰.BesselIndex) := P (floorOf k) ∧ floorOf k < 𝔰.ϱ ∧ IsUnit (p (floorOf k))
-  -- At each index, either `s` (on active floors `< l`) or `weylOn P p` agrees with `1`.
   refine Subtype.ext <| Units.ext <| Matrix.mul_comm_of_forall_apply_eq_one_apply fun k ↦ ?_
   by_cases hk : active k
   · exact .inr ⟨fun i ↦ mem_floorGroup.1 hs i k (hP _ hk.1),
@@ -792,14 +818,40 @@ lemma det_frameColumns_mul_of_mem_partialUnitriangularGroup {l : ℕ} {s : T.G}
     (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (R : Fin j → 𝔰.BesselIndex) :
     ((M * s.val.val).submatrix R fun b ↦ 𝔰.besselFrame (b.castLE j.is_le)).det =
       (M.submatrix R fun b ↦ 𝔰.besselFrame (b.castLE j.is_le)).det := by
-  rw [besselFrame_eq_tauCeti]
-  have hf : Function.Injective fun b : Fin j ↦ TauCeti.besselFrame (κ := 𝔰.κ) (b.castLE j.is_le) :=
-    TauCeti.besselFrame_injective.comp (Fin.castLE_injective _)
-  have h_col := TauCeti.apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup j.is_le hj
-    (mem_partialUnitriangularGroup_tauCeti.1 hs)
-  rw [Matrix.submatrix_mul_of_apply_eq_one_apply M s.val.val R hf h_col, det_mul,
-    (Matrix.blockUnitriangular_submatrix_of_apply_eq_one_apply s.val.val hf h_col).det_eq_one,
-    mul_one]
+  let f (a : Fin j) : 𝔰.BesselIndex := 𝔰.besselFrame (a.castLE j.is_le)
+  have f_injective : Function.Injective f := besselFrame_injective.comp (Fin.castLE_injective _)
+  have f_level (a : Fin j) : level (f a) = a := level_besselFrame _
+  have f_floor (a : Fin j) : floorOf (f a) = a := floorOf_besselFrame
+  have h_column (i : 𝔰.BesselIndex) (b : Fin j) (hi : b ≤ level i) :
+      s.val.val i (f b) = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i (f b) :=
+    have hb : b.val < l := b.is_lt.trans_le hj
+    mem_partialUnitriangularGroup.1 hs i (f b) ((f_level b).trans_le hi)
+      (.inl ⟨(f_floor b).trans_lt hb, (f_level b).trans_lt hb⟩)
+  -- An index of level below `b` is that of an earlier frame vector.
+  have h_level (i : 𝔰.BesselIndex) (hi : i ∉ Set.range f) (b : Fin j) : b ≤ level i := by
+    by_contra! h_lt
+    have h_floor : floorOf i = level i := by
+      have := floorOf_level_cases i; have := b.is_lt; lia
+    exact hi ⟨⟨level i, h_lt.trans b.is_lt⟩, (eq_besselFrame_of_floorOf_eq h_floor le_rfl).symm⟩
+  have h_block : (M * s.val.val).submatrix R f = M.submatrix R f * s.val.val.submatrix f f := by
+    refine submatrix_mul_of_eq_zero_outside _ _ R f f f_injective fun _ b i hi ↦ ?_
+    rw [h_column i b (h_level i hi b), one_apply_ne fun h_eq ↦ hi ⟨b, h_eq.symm⟩, mul_zero]
+  have h_det : (s.val.val.submatrix f f).det = 1 := by
+    refine det_eq_one_of_unitriangular (lev := Fin.val) fun a b hba ↦ ?_
+    rw [← submatrix_one f f_injective]
+    exact h_column (f a) b (hba.trans_eq (f_level a).symm)
+  exact det_eq_of_eq_mul_det_one _ h_det h_block
+
+/-- An element `s` of `Q_l` changes each frame vector of index below `l` by a combination of the
+earlier ones. So a right factor `s` keeps the leading minors of order `j ≤ l` of the block of a
+matrix `M` on the frame. -/
+lemma leadingMinor_submatrix_mul_of_mem_partialUnitriangularGroup {l : ℕ} {s : T.G}
+    (hs : s ∈ partialUnitriangularGroup l) {j : Fin (𝔰.n + 1)} (hj : j.val ≤ l)
+    (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :
+    leadingMinor ((M * s.val.val).submatrix 𝔰.besselFrame 𝔰.besselFrame) j =
+      leadingMinor (M.submatrix 𝔰.besselFrame 𝔰.besselFrame) j := by
+  exact det_frameColumns_mul_of_mem_partialUnitriangularGroup hs hj M
+    (fun b ↦ 𝔰.besselFrame (b.castLE j.is_le))
 
 /-- The leading minors of order `j ≤ l` of the matrix `T.frameGram γ` of the products
 `h(f_a, γ f_b)` of the frame vectors, h being the form `splitGram T`, do not change when `γ` is
@@ -811,13 +863,18 @@ lemma leadingMinor_frameGram_partialUnitriangularGroup_mul {l : ℕ} {s s' : T.G
     {j : Fin (𝔰.n + 1)} (hj : j.val ≤ l) :
     leadingMinor (T.frameGram (s⁻¹ * γ * s').val.val) j =
       leadingMinor (T.frameGram γ.val.val) j := by
-  have h_minor (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :
-      leadingMinor (T.frameGram M) j = Matrix.frameMinor T M j := by
-    rw [Matrix.frameMinor_eq_det_submatrix, leadingMinor, frameGram, submatrix_submatrix,
-      TauCeti.splitGram_eq_fromBlocks, besselFrame_eq_tauCeti]; rfl
-  rw [h_minor, h_minor]
-  exact TauCeti.frameMinor_inv_mul_mul (mem_partialUnitriangularGroup_tauCeti.1 hs)
-    (mem_partialUnitriangularGroup_tauCeti.1 hs') γ.val.val j hj
+  -- With `J = T.splitGram` we have `J s⁻¹ = sᴴ J`, so the conjugate transpose turns the factor on
+  -- the left into a factor on the right.
+  have h_form : T.splitGram * (s⁻¹ * γ * s').val.val =
+      ((T.splitGram * γ.val.val)ᴴ * s.val.val)ᴴ * s'.val.val := by
+    simp only [coe_mul, InvMemClass.coe_inv, Units.val_mul, coe_units_inv, ← Matrix.mul_assoc,
+      conjTranspose_mul, conjTranspose_conjTranspose, ← U.form_mul_inv_eq]
+  have h_conj (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :
+      leadingMinor (Mᴴ.submatrix 𝔰.besselFrame 𝔰.besselFrame) j =
+        star (leadingMinor (M.submatrix 𝔰.besselFrame 𝔰.besselFrame) j) :=
+    det_conjTranspose ((M.submatrix _ _).submatrix _ _)
+  rw [frameGram, h_form, leadingMinor_submatrix_mul_of_mem_partialUnitriangularGroup hs' hj, h_conj,
+    leadingMinor_submatrix_mul_of_mem_partialUnitriangularGroup hs hj, h_conj, star_star, frameGram]
 
 /-- The leading minors of the matrix `T.frameGram γ` of the products `h(f_a, γ f_b)` of the frame
 vectors do not change when `γ` is multiplied on either side by elements of the unipotent group
@@ -855,6 +912,11 @@ lemma leadingMinor_frameGram_weylElem {l : ℕ} (hl : l ≤ 𝔰.ϱ) (p : ℕ �
 
 /-! ### Action on coordinates of vectors -/
 
+/-- An index has level at most `ϱ` or is some `e*_b`, of floor `b`. -/
+lemma level_le_or_exists_eq_eStar (k : 𝔰.BesselIndex) :
+    level k ≤ 𝔰.ϱ ∨ ∃ b : Fin 𝔰.ϱ, k = eStar b ∧ floorOf k = b := by
+  obtain a | m | a := k <;> simp [level, floorOf]
+
 /-- If the coordinates `e*_b` of `v : 𝔰.BesselIndex → A` with `b < j` vanish (`j : ℕ`), an element
 of the unitriangular group `𝒩_{<j}` of the floors below `j` keeps the coordinates of `v` of floor at
 least `j` and those of level above `ϱ`. -/
@@ -867,9 +929,7 @@ lemma unipotentBelow_mulVec_apply (hg : g ∈ unipotentBelow j)
   apply dotProduct_eq_on_support
   intro k _
   apply mem_unipotentBelow.1 hg
-  obtain _ | ⟨b, rfl⟩ := (le_or_gt (level k) 𝔰.ϱ).imp_right fun hk ↦
-    TauCeti.exists_eq_eStar_of_lt_splitLevel (level_eq_splitLevel ▸ hk) <;>
-    split_ifs <;> grind [floorOf]
+  obtain _ | ⟨b, rfl, _⟩ := level_le_or_exists_eq_eStar k <;> split_ifs <;> grind
 
 /-- Let `s` lie in `Q_j`, the group of isometries that are unitriangular in the columns of floor
 and level below `j`. For `a < j`, the row `e*_a` of `s` is that of `1` outside the columns `e*_b`
@@ -877,8 +937,18 @@ with `b < a`. -/
 lemma partialUnitriangularGroup_apply_eStar (hs : s ∈ partialUnitriangularGroup j) (ha : a < j)
     (k : 𝔰.BesselIndex) (hk : ∀ b : Fin 𝔰.ϱ, b < a → k ≠ eStar b) :
     s.val (eStar a) k = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (eStar a) k := by
-  exact TauCeti.apply_eStar_of_mem_partialUnitriangularSubgroup
-    (mem_partialUnitriangularGroup_tauCeti.1 hs) ha hk
+  -- The column `inl a` of `s⁻¹` agrees with `1` at levels at least `a`.
+  -- Every row where the Gram column `k` is nonzero has such a level.
+  apply row_eq_one_of_inv_col (inl a) k a.is_lt
+  intro x hx
+  apply mem_partialUnitriangularGroup.1 (inv_mem hs) x (inl a) _ (.inl ⟨ha, ha⟩)
+  obtain b | m | b := x
+  · by_contra! hb
+    exact hx (by rw [splitGram_eq_ite_oppositeIndex (inl b) k (.inl b.is_lt),
+      ite_eq_right (show oppositeIndex (inl b) ≠ k from (hk b hb).symm)])
+  · exact a.is_lt.le
+  · change (a : ℕ) ≤ 2 * 𝔰.ϱ - b
+    omega
 
 /-- For `a < j`, an element `s` of `Q_j` (`partialUnitriangularGroup j`, `j : ℕ`) keeps, under `*ᵥ`,
 the coordinate `e*_a` of a `v : 𝔰.BesselIndex → A` that is a vector whose coordinates `e*_b` with
@@ -955,11 +1025,20 @@ lemma mem_besselFixer_of_mem_besselH (hh : h ∈ besselH) : h ∈ besselFixer :=
   rintro i _ ⟨b, rfl⟩
   exact mem_floorGroup.1 hh i _ (floorOf_besselFrame.trans_lt b.is_lt)
 
+/-- An index whose floor and level are both below `n` is a frame index: it is `𝔰.besselFrame a` for
+some `a`. -/
+private lemma exists_besselFrame_of_floor_and_level {j : 𝔰.BesselIndex}
+    (h_floor : floorOf j < 𝔰.n) (h_level : BesselIndex.level j < 𝔰.n) :
+    ∃ a : Fin (𝔰.ϱ + 1), 𝔰.besselFrame a = j :=
+  ⟨⟨floorOf j, h_floor⟩, (eq_besselFrame_of_floorOf_eq rfl
+    (by have := floorOf_level_cases j; lia)).symm⟩
+
 /-- An isometry that fixes every frame vector lies in the Bessel subgroup `S`. -/
 lemma mem_besselS_of_mem_besselFixer (hs : s ∈ besselFixer) : s ∈ besselS := by
-  exact mem_partialUnitriangularGroup_tauCeti.2 <|
-    (TauCeti.mem_partialUnitriangularSubgroup_iff_frame le_rfl).2 fun b _ i _ ↦
-      besselFrame_eq_tauCeti (𝔰 := 𝔰) ▸ hs i _ ⟨b, rfl⟩
+  refine mem_partialUnitriangularGroup.2 fun i j _ hj ↦ ?_
+  -- The columns on which `S` puts a condition are those of the frame vectors.
+  obtain ⟨h_floor, h_level⟩ := hj.resolve_right (lt_irrefl _)
+  exact hs i j (exists_besselFrame_of_floor_and_level h_floor h_level)
 
 /-- An isometry `s` lies in the Bessel subgroup `besselS` if and only if, for every vector `f_a` of
 the frame `(e_0, …, e_{ϱ-1}, z)`, the difference `s f_a - f_a` lies in the span of the earlier frame
@@ -976,9 +1055,7 @@ lemma Filling.mem_besselS_iff_frameImage :
   · intro h i j hji hj
     -- the condition on `j` says that it indexes a frame vector
     obtain ⟨h_floor, h_level⟩ := hj.resolve_right (lt_irrefl _)
-    obtain ⟨a, -, rfl⟩ := TauCeti.exists_besselFrame_eq_of_besselFloor_lt
-      (floorOf_eq_besselFloor ▸ h_floor) (level_eq_splitLevel ▸ h_level) le_rfl
-    rw [← besselFrame_eq_tauCeti] at hji ⊢
+    obtain ⟨a, rfl⟩ := exists_besselFrame_of_floor_and_level h_floor h_level
     exact h i a (by rwa [level_besselFrame] at hji)
 
 /-! ### `S` normalises `𝖴` -/
@@ -986,10 +1063,22 @@ lemma Filling.mem_besselS_iff_frameImage :
 /-- The Bessel subgroup `S`, whose elements are unitriangular in the columns of the frame vectors,
 normalises the group `𝖴` of block unitriangular isometries. -/
 lemma besselS_le_normalizer_besselU : T.besselS ≤ normalizer T.besselU := by
-  refine le_normalizer_iff.2 fun _ hs _ hu ↦ mem_besselU_tauCeti.2 ?_
-  rw [map_mul, map_mul, map_inv]
-  exact TauCeti.conj_mem_besselU_of_mem_besselS
-    (mem_partialUnitriangularGroup_tauCeti.1 hs) (mem_besselU_tauCeti.1 hu)
+  refine le_normalizer_iff.2 fun s hs u hu ↦ ?_
+  -- `s` is block upper triangular for the levels: `partialUnitriangularGroup_apply_eStar` gives the
+  -- rows of the `eStar a`, the definition of `partialUnitriangularGroup` the columns of the frame.
+  have h_tri : s.val.val.BlockTriangular BesselIndex.level := by
+    intro i j hij
+    rw [← one_apply_ne (α := R) (ne_of_apply_ne BesselIndex.level hij.ne')]
+    by_cases hj : floorOf j < 𝔰.n ∧ BesselIndex.level j < 𝔰.n
+    · exact mem_partialUnitriangularGroup.1 hs i j hij.le (.inl hj)
+    · -- Here `j` has level at least `ϱ`, so `i` is some `e*_a`.
+      have h_cases := floorOf_level_cases j
+      obtain ⟨a, rfl, -⟩ := (level_le_or_exists_eq_eStar i).resolve_left (fun _ ↦ by lia)
+      refine partialUnitriangularGroup_apply_eStar hs (by lia) j fun b _ h_eq ↦ ?_
+      simp only [h_eq, BesselIndex.level, Sum.elim_inr] at hij
+      lia
+  -- So is `s⁻¹`, and conjugation by such a matrix keeps the unitriangular group.
+  exact conj_mem_unitriangular (d := s.val⁻¹) ((parabolic _).inv_mem h_tri) (mem_subgroupOf.1 hu)
 
 /-! ### The additive character on `S` -/
 
@@ -1002,10 +1091,28 @@ def simpleRootSum (s : T.G) : R :=
 subgroup S. -/
 lemma simpleRootSum_mul (hh : h ∈ besselS) (hu : u ∈ besselS) :
     simpleRootSum (h * u) = simpleRootSum h + simpleRootSum u := by
-  have h_add := TauCeti.besselSimpleRootSum_mul
-    (mem_partialUnitriangularGroup_tauCeti.1 hh) (mem_partialUnitriangularGroup_tauCeti.1 hu)
-  simp only [TauCeti.besselSimpleRootSum_def, ← besselFrame_eq_tauCeti] at h_add
-  exact h_add
+  rw [simpleRootSum, simpleRootSum, simpleRootSum, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  set x : 𝔰.BesselIndex := 𝔰.besselFrame i.castSucc
+  set y : 𝔰.BesselIndex := 𝔰.besselFrame i.succ
+  -- In the entry `(x, y)` of the product only the terms with summed index `y` or `x` survive: the
+  -- column of `u` vanishes at the other indices of level `> i`, and the row of `h` at those of
+  -- level `< i`.
+  have h_entry : (h * u).val x y = h.val x y * u.val y y + h.val x x * u.val x y := by
+    refine Fintype.sum_eq_add y x (besselFrame_injective.ne i.castSucc_lt_succ.ne.symm)
+      fun z ⟨hzy, hzx⟩ ↦ ?_
+    dsimp only
+    by_cases hz : BesselIndex.level z ≤ i.val
+    · have h_cases := floorOf_level_cases z
+      rw [mem_partialUnitriangularGroup.1 hh x z ((level_besselFrame i.castSucc).symm ▸ hz)
+        (.inl ⟨by lia, by lia⟩), one_apply_ne hzx.symm, zero_mul]
+    · have h_col : u.val z y = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) z y :=
+        Filling.mem_besselS_iff_frameImage.mp hu z i.succ (Nat.lt_of_not_ge hz)
+      rw [h_col, one_apply_ne hzy, mul_zero]
+  have diag {s : T.G} (hs : s ∈ besselS) (b : Fin 𝔰.n) :
+      s.val (𝔰.besselFrame b) (𝔰.besselFrame b) = 1 :=
+    (Filling.mem_besselS_iff_frameImage.mp hs _ b (level_besselFrame b).ge).trans (one_apply_eq _)
+  rw [h_entry, diag hh i.castSucc, diag hu i.succ, mul_one, one_mul]
 
 /-! ### Principal congruence subgroups and the factor `H` -/
 
@@ -1034,13 +1141,21 @@ lemma simpleRootSum_eq_zero_of_mem_besselH (hh : h ∈ besselH) : simpleRootSum 
 of `1`. -/
 lemma besselH_apply_eq_or (hu : u ∈ besselU) (hh : h ∈ besselH) (i j : 𝔰.BesselIndex) :
     h.val i j = (u * h).val i j ∨ h.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) i j := by
-  exact TauCeti.apply_eq_or_of_mem_besselH
-    (mem_besselU_tauCeti.1 hu) (mem_floorGroup_tauCeti.1 hh) i j
-
-private lemma mem_unitaryLevel_tauCeti : s ∈ unitaryLevel Q g T.splitGram ↔
-    toTauCetiG s ∈ TauCeti.besselCongruenceSubgroup 𝔰.ϱ T Q g := by
-  simp only [mem_unitaryLevel_def, mem_intGL, IsIntMatrix, TauCeti.mem_besselCongruenceSubgroup,
-    TauCeti.mem_subringCongruenceSubgroup, Subring.mem_matrix, Units.smul_def, and_assoc]; rfl
+  have h_lt : 𝔰.ϱ < 𝔰.n := Nat.lt_succ_self _
+  by_cases h_col : floorOf j < 𝔰.n
+  · exact .inr (apply_eq_one_apply_of_mem_floorGroup hh i j (.inr h_col))
+  by_cases h_row : floorOf i < 𝔰.ϱ
+  · exact .inr (apply_eq_one_apply_of_mem_floorGroup hh i j (.inl ⟨h_row.trans h_lt, h_row⟩))
+  -- Now `i` lies in the middle block, of level `ϱ`, and only the term `x = i` of the product stays.
+  have h_level_i : BesselIndex.level i = 𝔰.ϱ := by have := floorOf_level_cases i; lia
+  refine .inl (Eq.symm ?_)
+  rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply, Fintype.sum_eq_single i fun x hx ↦ ?_,
+    mem_besselU.1 hu i i le_rfl, one_apply_eq, one_mul]
+  by_cases hx_floor : floorOf x < 𝔰.ϱ
+  · rw [apply_eq_one_apply_of_mem_floorGroup hh x j (.inl ⟨hx_floor.trans h_lt, hx_floor⟩),
+      one_apply_ne (by rintro rfl; lia), mul_zero]
+  · rw [mem_besselU.1 hu i x (by have := floorOf_level_cases x; lia), one_apply_ne (Ne.symm hx),
+      zero_mul]
 
 /-- Let `u` be block unitriangular (`besselU`) and let `h` fix the basis vectors outside `κ`
 (`besselH`). If `u * h` is integral over `Q` and congruent to `1` modulo `g` (`New.unitaryLevel`),
@@ -1048,9 +1163,29 @@ then so is `h`. -/
 lemma mem_unitaryLevel_of_besselU_mul (hu : u ∈ besselU) (hh : h ∈ besselH)
     (h_level : u * h ∈ unitaryLevel Q g T.splitGram) :
     h ∈ unitaryLevel Q g T.splitGram := by
-  rw [mem_unitaryLevel_tauCeti, map_mul] at h_level
-  exact mem_unitaryLevel_tauCeti.2 <| TauCeti.mem_besselCongruenceSubgroup_of_besselU_mul
-    (mem_besselU_tauCeti.1 hu) (mem_floorGroup_tauCeti.1 hh) h_level
+  -- Apply `besselH_apply_eq_or` to `h`, and to `h⁻¹`: the inverse `(u * h)⁻¹` is `h⁻¹` multiplied
+  -- on the left by the unipotent `h⁻¹ * u⁻¹ * h`.
+  have h_normalizer : h⁻¹ ∈ normalizer T.besselU :=
+    besselS_le_normalizer_besselU (mem_partialUnitriangularGroup_of_mem_floorGroup (inv_mem hh))
+  have h_conj : h⁻¹ * u⁻¹ * h ∈ besselU := by
+    simpa only [inv_inv] using (mem_normalizer_iff.1 h_normalizer u⁻¹).1 (inv_mem hu)
+  have h_inv : (u * h)⁻¹ = h⁻¹ * u⁻¹ * h * h⁻¹ := by group
+  have h_inv_entry (i j : 𝔰.BesselIndex) : h⁻¹.val i j = (u * h)⁻¹.val i j ∨
+      h⁻¹.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) i j := by
+    rw [h_inv]
+    exact besselH_apply_eq_or h_conj (inv_mem hh) i j
+  obtain ⟨h_intGL, h_congr⟩ := mem_unitaryLevel_def.1 h_level
+  -- So integrality and the congruence modulo `g` pass from `u * h` to `h`, entry by entry.
+  refine mem_unitaryLevel_def.2 ⟨mem_intGL.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun i j ↦ ?_⟩
+  · obtain h_eq | h_eq := besselH_apply_eq_or hu hh i j <;> rw [h_eq]
+    exacts [h_intGL.isIntMatrix i j, IsIntMatrix.one i j]
+  · rw [← Subgroup.coe_inv]
+    obtain h_eq | h_eq := h_inv_entry i j <;> rw [h_eq]
+    exacts [h_intGL.isIntMatrix_inv i j, IsIntMatrix.one i j]
+  · rw [Matrix.smul_apply, Matrix.sub_apply]
+    obtain h_eq | h_eq := besselH_apply_eq_or hu hh i j <;> rw [h_eq]
+    · exact h_congr i j
+    · simp only [sub_self, smul_zero, zero_mem]
 
 /-- Let `h` and `h'` lie in `H`. If `u * (h * y)` and `u' * (h' * y)` lie in the congruence subgroup
 `K(g)` (`New.unitaryLevel`) for some `u` and `u'` in `𝖴`, then so does `h' / h`. So the `h` in `H`
@@ -1060,11 +1195,16 @@ lemma div_mem_unitaryLevel_of_besselU_mul {h h' u u' y : T.G} (hh : h ∈ T.bess
     (h_level : u * (h * y) ∈ unitaryLevel Q g T.splitGram)
     (h_level' : u' * (h' * y) ∈ unitaryLevel Q g T.splitGram) :
     h' / h ∈ unitaryLevel Q g T.splitGram := by
-  rw [div_eq_mul_inv, mem_unitaryLevel_tauCeti, map_mul, map_inv]
-  rw [← mul_assoc, mem_unitaryLevel_tauCeti, map_mul, map_mul] at h_level h_level'
-  exact TauCeti.mul_inv_mem_besselCongruenceSubgroup (mem_floorGroup_tauCeti.1 hh)
-    (mem_floorGroup_tauCeti.1 hh') (mem_besselU_tauCeti.1 hu) (mem_besselU_tauCeti.1 hu')
-    h_level h_level'
+  -- `H` normalises `𝖴`, so the quotient of the two elements of `K(g)` lies in `𝖴 (h' / h)`.
+  have h_div : h' / h ∈ T.besselH := div_mem hh' hh
+  have h_conj : h' / h * u⁻¹ * (h' / h)⁻¹ ∈ T.besselU :=
+    (besselS_le_normalizer_besselU (mem_partialUnitriangularGroup_of_mem_floorGroup h_div) u⁻¹).1
+      (inv_mem hu)
+  have h_eq : u' * (h' / h * u⁻¹ * (h' / h)⁻¹) * (h' / h) = u' * (h' * y) / (u * (h * y)) := by
+    simp only [div_eq_mul_inv, mul_assoc, _root_.mul_inv_rev, inv_inv, inv_mul_cancel_left,
+      mul_inv_cancel, mul_one, mul_inv_cancel_left]
+  exact mem_unitaryLevel_of_besselU_mul (mul_mem hu' h_conj) h_div
+    (by simpa only [h_eq] using div_mem h_level' h_level)
 
 end New
 
