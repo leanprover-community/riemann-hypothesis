@@ -131,8 +131,8 @@ variable {T : Matrix n n' R} [Fintype n]
 /-- Multiplying by the transpose of `inclMatrix R u` selects the rows indexed by `u`. -/
 lemma inclMatrix_transpose_mul (u : r → n) :
     (inclMatrix R u)ᵀ * T = T.submatrix u id := by
-  ext i j
-  simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+  simpa only [inclMatrix, transpose_submatrix, transpose_one, Equiv.refl_symm, Equiv.coe_refl,
+    Function.id_comp] using one_submatrix_mul u (Equiv.refl n) T
 
 /-- For an embedding `u : r ↪ n`, the product `(inclMatrix R u)ᵀ * inclMatrix R u` is the
 identity matrix. -/
