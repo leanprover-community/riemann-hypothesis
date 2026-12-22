@@ -2,7 +2,9 @@ module
 
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Data.Fin.ComplementaryProd
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.GLn.SchurModule.WeylKernel
@@ -369,9 +371,10 @@ lemma GL.exists_int_duality_matrix (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n �
   refine ⟨P, Q * (P * fillingMatrix n κ'), hP, map_injective (Int.cast_injective (α := ℂ)) ?_,
     fun R _ g hg ↦ ?_⟩
   · -- Compare both sides over `ℂ` on the vectors `S(g) ev_e`, which span the Weyl module.
-    refine toLin'.injective (ext_schur_weylEval e fun g ↦ ?_)
+    refine mulVecLin_injective (ext_schur_weylEval e fun g ↦ ?_)
     have hg (τ : Φ) : IsUnit (g τ).val.det := (isUnit_iff_isUnit_det _).1 (g τ).isUnit
-    simp only [toLin'_apply, map_mul_intCast, ← mulVec_mulVec, h_tensor ℂ _ hg, mulVec_smul, h_left]
+    simp only [mulVecLin_apply, map_mul_intCast, ← mulVec_mulVec, h_tensor ℂ _ hg, mulVec_smul,
+      h_left]
   · simp only [map_mul_intCast, ← mulVec_mulVec, h_tensor R g hg, mulVec_smul, h_left]
 
 /-- For an enumeration `e` of the rows, the integer matrix `J`, from coordinates of weight `κ'` to
@@ -397,6 +400,26 @@ structure GL.IsDualIsometry (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     schur κ (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) * J.map (Int.cast : ℤ → R) =
       J.map (Int.cast : ℤ → R) * weylRep κ' (fun τ : Φ ↦ -(∑ h ∈ Ico 1 (rankAt n τ), κ τ h : ℕ)) g
 
+/-- If integer matrices `J` and `K` satisfy opposite duality intertwining rules on complex
+evaluation vectors with matching determinant exponents `d`, then `J * K = 1`. -/
+private lemma mul_eq_one_of_int_duality_matrix {κ₁ κ₂ : Φ → ℕ → ℕ}
+    {e₁ e₂ : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)} {d : Φ → ℕ}
+    {J : Matrix (WeylIndexFamily n κ₁) (WeylIndexFamily n κ₂) ℤ}
+    {K : Matrix (WeylIndexFamily n κ₂) (WeylIndexFamily n κ₁) ℤ}
+    (hJ : ∀ (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ), (∀ τ : Φ, IsUnit (g τ).det) →
+      J.map (Int.cast : ℤ → ℂ) *ᵥ schur κ₂ g *ᵥ weylEval n κ₂ (permArray e₁) =
+        (∏ τ : Φ, (g τ).det ^ d τ) •
+          schur κ₁ (fun τ : Φ ↦ (g τ)⁻¹ᵀ) *ᵥ weylEval n κ₁ (permArray e₂))
+    (hK : ∀ (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ), (∀ τ : Φ, IsUnit (g τ).det) →
+      K.map (Int.cast : ℤ → ℂ) *ᵥ schur κ₁ g *ᵥ weylEval n κ₁ (permArray e₂) =
+        (∏ τ : Φ, (g τ).det ^ d τ) •
+          schur κ₂ (fun τ : Φ ↦ (g τ)⁻¹ᵀ) *ᵥ weylEval n κ₂ (permArray e₁)) :
+    J * K = 1 := by
+  -- Identities of integer matrices are checked over `ℂ`.
+  refine map_injective (Int.cast_injective (α := ℂ)) (toLin'.injective (ext_schur_weylEval e₂ ?_))
+  simp +contextual [map_mul_intCast, hJ, hK,
+    GeneralLinearGroup.det_ne_zero, transpose_nonsing_inv, prod_eq_zero_iff]
+
 /-- Suppose `κ' τ h = κ τ (|n_τ| - h)` for `1 ≤ h < |n_τ|` at every place `τ`. Then for every
 enumeration `e` of the rows there is an integer matrix `J`, from coordinates of weight `κ'` to those
 of weight `κ`, with the properties `New.GL.IsDualIsometry`. That is, `J` is unimodular and isometric
@@ -420,15 +443,10 @@ lemma exists_isDualIsometry (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     simp [diagramWeight_apply, ← Ico_add_one_left_eq_Ioo]
   have h_exp' (τ : Φ) : diagramWeight (rankAt n) κ' (τ, 0) = ∑ h ∈ Ico 1 (rankAt n τ), κ τ h := by
     simp +contextual [diagramWeight_apply, ← Ico_add_one_left_eq_Ioo, hκ, sum_Ico_reflect]
-  -- Identities of integer matrices are checked over `ℂ`.
-  have hJK : J * K = 1 := by
-    refine map_injective (Int.cast_injective (α := ℂ)) (toLin'.injective (ext_schur_weylEval e' ?_))
-    simp +contextual [map_mul_intCast, hJ, hK, h_exp, h_exp',
-      GeneralLinearGroup.det_ne_zero, transpose_nonsing_inv, prod_eq_zero_iff]
-  have hKJ : K * J = 1 := by
-    refine map_injective (Int.cast_injective (α := ℂ)) (toLin'.injective (ext_schur_weylEval e ?_))
-    simp +contextual [map_mul_intCast, hJ, hK, h_exp, h_exp',
-      GeneralLinearGroup.det_ne_zero, transpose_nonsing_inv, prod_eq_zero_iff]
+  have hJK : J * K = 1 :=
+    mul_eq_one_of_int_duality_matrix (by simpa [h_exp] using hJ ℂ) (by simpa [h_exp'] using hK ℂ)
+  have hKJ : K * J = 1 :=
+    mul_eq_one_of_int_duality_matrix (by simpa [h_exp'] using hK ℂ) (by simpa [h_exp] using hJ ℂ)
   have h_ev (R : Type) [Field R] :
       J.map (Int.cast : ℤ → R) *ᵥ weylEval n κ' (permArray e) = weylEval n κ (permArray e') := by
     simpa using hJ R 1
@@ -484,15 +502,8 @@ lemma GL.exists_weylGram_mul_eq_hookNumber_dual_smul
   -- The duality `J` is unimodular and carries the Gram matrix of `κ` to that of `κ'`, which the
   -- matrix `F` of Fock pairings inverts up to the hook number of `κ'`.
   obtain ⟨J, K, hJK, -, h_gram, -⟩ := exists_dual_isometry (rowEquivFin n) _ rfl hκ
-  let F := fockPairingMatrix n κ'
-  have h_fock : weylGram n κ' * F = hookNumber κ' (rankAt n) • 1 := weylGram_mul_fockPairing
-  have h_inv : Kᵀ * Jᵀ = 1 := by rw [← transpose_mul, hJK, transpose_one]
-  refine ⟨J * F * Jᵀ, ?_⟩
-  calc weylGram n κ * (J * F * Jᵀ) = Kᵀ * Jᵀ * weylGram n κ * (J * F * Jᵀ) := by
-        rw [h_inv, Matrix.one_mul]
-    _ = Kᵀ * (Jᵀ * weylGram n κ * J * F) * Jᵀ := by simp only [Matrix.mul_assoc]
-    _ = hookNumber κ' (rankAt n) • 1 := by
-        rw [h_gram, h_fock, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, h_inv]
+  exact ⟨J * fockPairingMatrix n κ' * Jᵀ,
+    Matrix.mul_mul_mul_transpose_eq_smul_one hJK h_gram weylGram_mul_fockPairing⟩
 
 end Duality
 
@@ -701,23 +712,6 @@ lemma mixedCartanLeftInv_mulVec_mixedCartan_mulVec [DecidableEq n]
   rw [← map_intCast_mul_mulVec, mixedCartanLeftInv_mul]
   simp
 
-/-- The Kronecker product `P ⊗ₖ Q` sends the tensor of `a` and `b`, written `(vecMulVec a b)ᵀ.vec`,
-to the tensor of `P *ᵥ a` and `Q *ᵥ b`. -/
-lemma _root_.Matrix.kronecker_mulVec_vec_transpose_vecMulVec {ι ι' κ κ' S : Type} [CommSemiring S]
-    [Fintype ι] [Fintype κ] (P : Matrix ι' ι S) (Q : Matrix κ' κ S) (a : ι → S) (b : κ → S) :
-    (P ⊗ₖ Q) *ᵥ (vecMulVec a b)ᵀ.vec = (vecMulVec (P *ᵥ a) (Q *ᵥ b))ᵀ.vec := by
-  rw [kronecker_mulVec_vec, transpose_vecMulVec, transpose_vecMulVec, mul_vecMulVec, vecMulVec_mul,
-    vecMul_transpose]
-
-/-- The Hermitian product of the tensors of `a` and `b` and of `c` and `d`, each written
-`(vecMulVec _ _)ᵀ.vec`, is the product of the Hermitian products of `a` with `c` and of `b`
-with `d`. -/
-lemma _root_.Matrix.star_vec_transpose_vecMulVec_dotProduct {ι κ S : Type} [CommSemiring S]
-    [StarRing S] [Fintype ι] [Fintype κ] (a c : ι → S) (b d : κ → S) :
-    star (vecMulVec a b)ᵀ.vec ⬝ᵥ (vecMulVec c d)ᵀ.vec = (star a ⬝ᵥ c) * (star b ⬝ᵥ d) := by
-  simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum, Pi.star_apply, vec,
-    transpose_apply, vecMulVec_apply, star_mul', mul_mul_mul_comm]
-
 /-- Let `n × N` matrices act on the weight `kp` (`New.FitsRanks`: `card N ≤ card n` and `kp` has no
 column of height strictly between the two). Over an ultrametric normed field, the Schur matrix
 of such matrices with entries of norm at most `1` does not increase the sup norm. -/
@@ -912,7 +906,8 @@ private lemma mixedCartan_mulVec_weylRep_mulVec_cartanProduct
           (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
           (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
             schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
-        rw [mixedCartan_mulVec_cartanProduct hkp hkm, kronecker_mulVec_vec_transpose_vecMulVec]
+        rw [mixedCartan_mulVec_cartanProduct hkp hkm]
+        exact Matrix.kronecker_mulVec_mul _ _ _ _
     _ = _ := by
         classical
         -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
@@ -972,8 +967,12 @@ lemma weylNormSq_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsB
     _ = (star (vecMulVec a b)ᵀ.vec ⬝ᵥ G *ᵥ (vecMulVec a b)ᵀ.vec).re := by
         rw [mixedCartan_mulVec_cartanProduct hkp hkm]
     _ = weylNormSq a * weylNormSq b := by
-        rw [kronecker_mulVec_vec_transpose_vecMulVec, star_vec_transpose_vecMulVec_dotProduct,
-          ← coe_weylNormSq, ← coe_weylNormSq, ← Complex.ofReal_mul, Complex.ofReal_re]
+        have hstar : star (vecMulVec a b)ᵀ.vec = fun p ↦ star a p.1 * star b p.2 :=
+          funext fun _ ↦ star_mul' _ _
+        rw [hstar]
+        change (_ ⬝ᵥ G *ᵥ (fun p ↦ a p.1 * b p.2)).re = _
+        rw [Matrix.mul_dotProduct_kronecker_mulVec_mul, ← coe_weylNormSq, ← coe_weylNormSq,
+          ← Complex.ofReal_mul, Complex.ofReal_re]
     _ = weylNormSq y * weylNormSq η := by
         rw [h_norm hkp (ε.injective.comp inl_injective),
           h_norm hkm (ε.injective.comp inr_injective)]
@@ -1150,8 +1149,8 @@ lemma exists_isDualPairing_of_isHCParam [Nonempty n] (hl : IsHCParam κ e l)
     -- The matrix `F` of Fock pairings inverts `G` up to the hook number, and `J'` inverts `J`.
     let F := fockPairingMatrix (fun _ ↦ n) κ'
     have h_left : J' * Fᵀ * A = hookNumber κ' (rankAt fun _ ↦ n) • 1 := by
-      rw [Matrix.mul_assoc, ← Fᵀ.mul_assoc, fockPairingMatrix_transpose_mul_weylGram,
-        smul_mul, Matrix.one_mul, J'.mul_smul, h_left_inv]
+      exact Matrix.mul_transpose_mul_mul_eq_smul_one weylGram_isSymm.eq h_left_inv
+        weylGram_mul_fockPairing
     refine ⟨J' * Fᵀ, fun v ↦ ?_⟩
     rw [← map_intCast_mul_mulVec, h_left]
     simp [← diagonal_intCast]

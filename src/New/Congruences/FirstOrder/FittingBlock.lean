@@ -1,8 +1,8 @@
 module
 
-import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.Algebra.Algebra.Hom.Interpolation
 import TauCeti.RingTheory.FittingIdeal.Determinant
-import TauCeti.RingTheory.FittingIdeal.TriangleCost
+public import TauCeti.RingTheory.FittingIdeal.TriangleCost
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -20,7 +20,7 @@ is the value at `τ j` of the sum of a cocycle `c` and its conjugate, an even cl
 
 ## Main definitions and results
 
-* `New.Selmer.HasTriangleCost`, `New.Selmer.exists_mul_prod_X_mem_fittingIdeal`: if the module of
+* `Submodule.HasTriangleCost`, `New.Selmer.exists_mul_prod_X_mem_fittingIdeal`: if the module of
   functions `New.Selmer.formsMod` attached to `N ⊆ R^s`, `R = O[X j]`, satisfies a triangular
   condition along a finite set `I` of indices and a bound on lengths, then the Fitting ideal of
   `R^s / N` contains `∏ j ∈ I, X j` times a polynomial whose constant coefficient has bounded
@@ -45,24 +45,6 @@ open Submodule Finset IsDiscreteValuationRing fittingIdeal MvPolynomial
 
 variable {O G J n : Type} [CommRing O] [DVR O] [LinearOrder J]
   {s : Finset G} {Φ : (n → O) →ₗ[O] s → MvPolynomial J O}
-
-/-- There is a set `L ⊆ G` with two properties, where `Z₀` denotes the functions of `Z` that vanish
-on `L`. (a) Let `j ∈ I` and `c ∈ Z₀`. If `c (τ i) = c (τ' i)` for all `i < j`, and
-`c (φ i) = c (φ' i)` for those `i < j` in `I`, then `C • c (τ j) = C • c (τ' j)`. (b) Let `S ≤ Z₀`
-be a submodule whose members vanish at all `τ j` and `τ' j` and have `c (φ j) = c (φ' j)` for
-`j ∈ I`. Then the length of `Z / Z₀` plus the length of `S` modulo its `C`-torsion is at most
-`b`. Here `relLength S T` is the length of `S / (S ⊓ T)`. -/
-def HasTriangleCost {B : Type*} [AddCommGroup B] [Module O B] (Z : Submodule O (G → B))
-    (τ τ' φ φ' : J → G) (I : Finset J) (C : O) (b : ℕ∞) : Prop :=
-  ∃ L : Set G,
-    -- (a) the triangle along `I`
-    (∀ j ∈ I, ∀ c ∈ Z ⊓ Submodule.pi L ⊥,
-      (∀ i < j, c (τ i) = c (τ' i) ∧ (i ∈ I → c (φ i) = c (φ' i))) →
-      C • c (τ j) = C • c (τ' j)) ∧
-    -- (b) the cost
-    ∀ S ≤ Z ⊓ Submodule.pi L ⊥,
-      (∀ c ∈ S, (∀ j : J, c (τ j) = 0 ∧ c (τ' j) = 0) ∧ ∀ j ∈ I, c (φ j) = c (φ' j)) →
-      relLength Z (Submodule.pi L ⊥) + relLength S (torsionBy O (G → B) C) ≤ b
 
 /-- For a submodule of a finite free coordinate module, its maximal minors generate the
 ideal of square row determinants. -/
@@ -97,7 +79,7 @@ private lemma map_functionModule_eq_formsMod {O R G n ι : Type} [CommRing O] [C
     exact forall_congr' fun g ↦ e.symm_apply_eq.symm
 
 /-- An injective linear map reflects the elements killed by a scalar. -/
-private lemma comap_torsionBy {R M P : Type*} [CommRing R] [AddCommGroup M]
+lemma comap_torsionBy {R M P : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] [AddCommGroup P] [Module R P] (f : M →ₗ[R] P) (hf : Function.Injective f) (r : R) :
     (torsionBy R P r).comap f = torsionBy R M r := by
   ext x
@@ -109,10 +91,10 @@ quotient lengths. -/
 private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing O] [LinearOrder J]
     [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B'] (e : B ≃ₗ[O] B')
     {Z : Submodule O (G → B)} {τ τ' φ φ' : J → G} {I : Finset J} {C : O} {b : ℕ∞}
-    (h : New.Selmer.HasTriangleCost (Z.map (e.toLinearMap.compLeft G)) τ τ' φ φ' I C b) :
+    (h : Submodule.HasTriangleCost (Z.map (e.toLinearMap.compLeft G)) τ τ' φ φ' I C b) :
     Submodule.HasTriangleCost Z τ τ' φ φ' I C b := by
   let f := e.toLinearMap.compLeft G
-  obtain ⟨A, htri, hlen⟩ := h
+  obtain ⟨A, htri, hlen⟩ := Submodule.hasTriangleCost_iff.mp h
   have hvan : (pi A (⊥ : G → Submodule O B')).comap f = pi A (fun _ ↦ ⊥) := by
     ext c
     simp [Submodule.mem_pi, f, LinearMap.compLeft]
@@ -122,16 +104,21 @@ private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing 
     rw [map_smul, map_smul]
     have hv : c ∈ (pi A (⊥ : G → Submodule O B')).comap f := hvan.ge hc.2
     exact htri j hj (f c) ⟨mem_map_of_mem (f := f) hc.1, hv⟩
-      fun i hi ↦ ⟨congrArg e (hτ i hi), fun hI ↦ congrArg e (hφ i hI hi)⟩
+      (fun i hi ↦ congrArg e (hτ i hi)) (fun i hI hi ↦ congrArg e (hφ i hI hi))
   · intro S hS hτ hφ
     have hSf : S.map f ≤ Z.map f ⊓ pi A ⊥ :=
       le_inf (map_mono (hS.trans inf_le_left))
         (map_le_iff_le_comap.mpr (hvan ▸ hS.trans inf_le_right))
-    have bound := hlen (S.map f) hSf fun c hc ↦ by
-      obtain ⟨d, hd, rfl⟩ := hc
-      exact ⟨fun j ↦ ⟨e.map_eq_zero_iff.mpr (hτ d hd j).1,
-        e.map_eq_zero_iff.mpr (hτ d hd j).2⟩,
-        fun j hj ↦ congrArg e (hφ d hd j hj)⟩
+    have bound := hlen (S.map f) hSf
+      (fun c hc j ↦ by
+        obtain ⟨d, hd, rfl⟩ := hc
+        exact ⟨e.map_eq_zero_iff.mpr (hτ d hd j).1, e.map_eq_zero_iff.mpr (hτ d hd j).2⟩)
+      (fun c hc j hj ↦ by
+        obtain ⟨d, hd, rfl⟩ := hc
+        exact congrArg e (hφ d hd j hj))
+    rw [← comap_torsionBy _ (subtype_injective (S.map f)) C] at bound
+    change relLength (Z.map f) (pi A ⊥) +
+      relLength (S.map f) (torsionBy O (G → B') C) ≤ b at bound
     rw [← relLength_comap Z f, ← relLength_comap S f, hvan,
       comap_torsionBy f e.injective.comp_left C] at bound
     rwa [← comap_torsionBy S.subtype S.subtype_injective C]
@@ -152,7 +139,7 @@ its `C`-torsion is at most `b`, for every submodule `Z₁ ≤ Z₀` whose member
 lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] {z : G → n → O}
     {N : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
     {C : O} {I : Finset J} {b : ℕ∞} (hp : p ≠ 0)
-    (h_cost : HasTriangleCost (formsMod Φ z N p) τ τ' φ φ' I C b)
+    (h_cost : Submodule.HasTriangleCost (formsMod Φ z N p) τ τ' φ φ' I C b)
     (hN_smul_p : ∀ v : n → O, Φ (p • v) ∈ N)
     (h_basis : ∀ g : s, Φ (z g) - Pi.single g (1 : MvPolynomial J O) ∈ N)
     (hτ : ∀ j : J, Φ (z (τ j)) - X (R := O) j • Φ (z (φ j)) ∈ N)
@@ -336,15 +323,8 @@ and `0` on the other characters. -/
 lemma exists_apply_eq_ite_of_prod_dvd {Λ A E : Type} [CommRing Λ] [Ring A] [Algebra Λ A]
     [Fintype E] [DecidableEq E] (η : E → A →ₐ[Λ] Λ) (a : A) {e : E} {c : Λ}
     (hc : ∏ k ∈ ({e}ᶜ : Finset E), (η e a - η k a) ∣ c) :
-    ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 := by
-  obtain ⟨w, rfl⟩ : ∃ w : Λ, c = (∏ k ∈ {e}ᶜ, (η e a - η k a)) * w := hc
-  let v (k : E) := η k a
-  refine ⟨w • aeval a (Lagrange.nodal {e}ᶜ v), fun e' ↦ ?_⟩
-  rw [map_smul, ← aeval_algHom_apply, Polynomial.coe_aeval_eq_eval, smul_eq_mul]
-  split_ifs with h
-  · rw [h, Lagrange.eval_nodal, mul_comm]
-  · have he' : e' ∈ ({e}ᶜ : Finset E) := by simpa using h
-    rw [Lagrange.eval_nodal_at_node (v := v) he', mul_zero]
+    ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 :=
+  TauCeti.exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd η a hc
 
 /-- An element of the Fitting ideal of the image `f N` is a linear combination of determinants of
 matrices `B i` whose rows are the images of elements `B' i j` of `N`. -/
@@ -513,6 +493,20 @@ lemma exists_mem_span_add_mul_eq_add_mul {S : Subalgebra O (Y → MvPolynomial J
   refine ⟨b + (m - m') * ρ₀, add_mem hb h_kill, m', hm', ?_⟩
   rw [sub_mul, add_assoc, sub_add_cancel]
 
+/-- If a linear map `Ψ : (ι → O) →ₗ[O] r → M` satisfies the `ρ`-cocycle rule on `z : G → ι → O`
+and annihilates `linearCombination O z θ` for every linear relation `θ` among the families
+`(u x g - 1)_x`, then `Ψ ∘ z` lies in `ribetCocyclesIn u ρ M`. -/
+private lemma comp_mem_ribetCocyclesIn (u : Y → G →* Matrix σ σ O) {r ι M : Type}
+    [Fintype r] [DecidableEq r] [AddCommGroup M] [Module O M] {ρ : G →* Matrix r r O}
+    {z : G → ι → O} {Ψ : (ι → O) →ₗ[O] r → M}
+    (h_coc : ∀ g h : G, Ψ (z (g * h)) = Ψ (z g) + ρ g • Ψ (z h))
+    (h_rel : ∀ θ : G →₀ O, linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0 →
+      Ψ (linearCombination O z θ) = 0) :
+    Ψ ∘ z ∈ ribetCocyclesIn u ρ M := by
+  refine ⟨mem_obeying_cocycleRelations.2 h_coc, fun θ hθ ↦ ?_⟩
+  rw [← Finsupp.apply_linearCombination]
+  exact h_rel θ hθ
+
 /-- Given a tuple `w : ι → r → M` annihilated by `ψ₀ N`, where `N` contains the cocycle relations,
 generator relations, linear relations among `(u x g - 1)_x`, and (through `ψ₀`) the vanishing of
 `z` at `τ k` and `γ`, the map `Fintype.linearCombination O w ∘ z` lies in
@@ -543,12 +537,8 @@ private lemma linearCombination_comp_mem_ribetCocyclesVanishingOn (u : Y → G �
     simpa [hΨ, hψ₀, mul_smul, ← smul_sum, sub_smul, sub_eq_iff_eq_add'] using hw _ (h_cocycle g h)
   have h_gen_eq (i : ι) : Ψ (z (gen i)) = w i := by
     simpa [hΨ, sub_smul, Pi.single_apply, sub_eq_iff_eq_add'] using hw _ (h_gen i)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination, ← hΨ]
-    exact hw _ (h_rel θ hθ)
   have h_obey : Ψ ∘ z ∈ ribetCocyclesIn u ρ M :=
-    ⟨mem_obeying_cocycleRelations.2 h_coc, h_rel_eq⟩
+    comp_mem_ribetCocyclesIn u h_coc fun θ hθ ↦ by rw [← hΨ]; exact hw _ (h_rel θ hθ)
   exact ⟨(mem_ribetCocyclesVanishingOn u).2
     ⟨h_obey, Set.forall_mem_range.2 fun k ↦ h_zero _ (h_τ k), h_zero _ h_γ⟩, h_gen_eq⟩
 
@@ -614,12 +604,8 @@ lemma isCharacterCocycle_of_mem_formsMod {n ι R : Type} [CommRing R] [Algebra O
     have h_smul : rankOneRep ξ g • Ψ (z h) = ξ g • Ψ (z h) := by simp
     rw [h_smul, ← sub_eq_iff_eq_add', ← sub_eq_zero, ← map_sub, ← map_smul, ← map_sub]
     exact hΨ (h_cocycle g h)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination]
-    exact hΨ (h_rel θ hθ)
   have h_obey : Ψ ∘ z ∈ ribetCocycles u (rankOneRep ξ) p :=
-    mem_ribetCocycles.2 ⟨h_coc, h_rel_eq⟩
+    comp_mem_ribetCocyclesIn u h_coc fun θ hθ ↦ hΨ (h_rel θ hθ)
   have h_kill (hγ : Ψ (z γ) = 0) (g : G) : (ξ g - 1) • Ψ (z a) = 0 := by
     have h_fix_eq : Ψ ((ξ g - 1) • (c₁ • z γ + z a)) = 0 := hΨ (h_fix g)
     rwa [map_smul, map_add, map_smul, hγ, smul_zero, zero_add] at h_fix_eq

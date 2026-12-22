@@ -1,23 +1,40 @@
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
-import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Topology.Algebra.ProperConstSMul
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
+import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Unitary.GramMatrix
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Base
+import Lib.General.Measure.HaarModulus
+import Lib.General.NumberTheory.SUnitsAndClassNumber
 
 /-!
-# First minima and short bases of lattices of hermitian spaces
+# Transference, first minima and short bases of lattices of hermitian spaces
 
-For a hermitian space `V` with a point, the lattice of `V` defines a first minimum, cut off at `1`,
-and a height on the adelic unitary group, against which growth and decay are measured.
+Minkowski's bound and weak transference in a Euclidean space `E` of dimension `m` give short vectors
+and a covering radius for a subgroup `Λ` whose dual has no nonzero vectors shorter than `ρ > 0`. For
+a hermitian space `V` with a point, the lattice of `V` defines a first minimum, cut off at `1`, and
+a height on the adelic unitary group, against which growth and decay are measured.
 
 ## Main definitions and results
 
+* `New.weak_transference`: if `m ≥ 1`, `Λ` has a nonzero vector shorter than `2 m / ρ`.
+* `New.weak_transference_covering_radius`: every vector is within `m ^ 2 / ρ` of `Λ`.
 * `New.Space.archCoords`, `New.Space.firstMinimum`, `New.Space.height`: the archimedean coordinates
   of a rational vector, the first minimum of the lattice cut off at `1`, and the inverse of the
   first minimum of the moved space `V.move g`, the height at `g`.
@@ -42,12 +59,184 @@ Notions from other files:
 * `New.Space.sum`: for spaces V, W with signs s, t, the space with concatenated signs whose matrix
   and point are the block diagonal sums of those of V and W.
 
+## Relation to the literature
+
+Known result: Transference theorem for the covering radius of a lattice against its dual's first
+minimum. The constant here is m squared in dimension m, where the sharp forms have a constant linear
+in m. The result holds for any subgroup of a Euclidean space whose dual has no short nonzero vector,
+and is proved by projecting along a short vector. Source: Lagarias-Lenstra-Schnorr, Korkin-Zolotarev
+bases and successive minima of a lattice and its reciprocal lattice, Combinatorica 10 (1990); sharp
+forms in Banaszczyk, Math. Ann. 296 (1993), and Miller-Stephens-Davidowitz, Kissing numbers and
+transference theorems from generalized tail bounds, SIAM J. Discrete Math. 33 (2019).
+
 See also `Lib.Adelic.AutomorphicForms.Cuspidality` and `Lib.Adelic.Reduction.FiniteVolume`.
+
+## References
+
+* [Banaszczyk, *New bounds in some transference theorems in the geometry of numbers*
+  (§2, (2.2) Theorem, p. 632)][banaszczyk1993]
+* [Miller and Stephens-Davidowitz, *Kissing numbers and transference theorems from generalized tail
+  bounds* (Theorem 3.2 (ℓ2 transference bound))][miller-stephens-davidowitz2019]
 -/
 
 @[expose] public section
 
 noncomputable section
+
+/-!
+## Weak transference: Minkowski's bound and the covering radius
+
+Geometry of numbers in a Euclidean space `E` of dimension `m`, for a subgroup `Λ` whose dual has no
+nonzero vectors shorter than `ρ > 0`. This hypothesis forces `Λ` to span `E`, but `Λ` need not be
+discrete.
+-/
+
+section Transference
+
+open Module Submodule MeasureTheory LinearMap.BilinForm Matrix
+
+namespace New
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Minkowski's bound. If the nonzero vectors of a lattice in a Euclidean space of
+dimension `m ≥ 1` have length at least `ρ > 0`, its covolume is at least `(ρ / √m) ^ m`. -/
+lemma minkowski_pow_le_covolume [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (Λ : Submodule ℤ E) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+    {ρ : ℝ} (hρ : 0 < ρ) (hm : 0 < finrank ℝ E)
+    (h_long : ∀ y ∈ Λ, y ≠ 0 → ρ ≤ ‖y‖) :
+    (ρ / √(finrank ℝ E)) ^ finrank ℝ E ≤ ZLattice.covolume Λ := by
+  let m := finrank ℝ E
+  let o := stdOrthonormalBasis ℝ E
+  let K := ConvexBody.closedUnitBall E
+  -- The Euclidean unit ball contains the coordinate cube of half-side 1 / √m.
+  let B := Metric.closedBall (0 : Fin m → ℝ) (1 / √m)
+  have hcube : (WithLp.ofLp ∘ o.repr) ⁻¹' B ⊆ K := by
+    rw [ConvexBody.coe_closedUnitBall]
+    intro x hx
+    have h := PiLp.preimage_ofLp_closedBall_subset_closedBall (0 : EuclideanSpace ℝ (Fin m))
+      (1 / √m) (show o.repr x ∈ WithLp.ofLp ⁻¹' B from hx)
+    simpa [Metric.mem_closedBall, m, o.repr.norm_map, field] using h
+  have hvol : (2 / √m) ^ m ≤ volume.real (K : Set E) := by
+    refine le_trans ?_ (measureReal_mono hcube (K.isCompact.measure_lt_top.ne))
+    have hpres := (PiLp.volume_preserving_ofLp (Fin m)).comp o.measurePreserving_repr
+    rw [measureReal_def, hpres.measure_preimage
+      Metric.isClosed_closedBall.measurableSet.nullMeasurableSet]
+    simp [Real.volume_pi_closedBall, div_eq_mul_inv]
+  -- Apply Minkowski to the Euclidean ball, whose first minimum is at least ρ.
+  have hmin := ZLattice.le_firstMinimum_of_forall_le_norm Λ hm h_long
+  have hKs : ∀ x ∈ (K : Set E), -x ∈ (K : Set E) := by
+    rw [ConvexBody.coe_closedUnitBall]
+    simp [Metric.mem_closedBall]
+  refine le_of_mul_le_mul_left (a := (2 : ℝ) ^ m) ?_ (by positivity)
+  calc 2 ^ m * (ρ / √m) ^ m = ρ ^ m * (2 / √m) ^ m := by ring
+    _ ≤ ZLattice.successiveMin Λ K ⟨0, hm⟩ ^ m * volume.real (K : Set E) :=
+      mul_le_mul (pow_le_pow_left₀ hρ.le hmin m) hvol (by positivity)
+        (pow_nonneg (hρ.le.trans hmin) _)
+    _ ≤ _ := ZLattice.successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume Λ volume hKs hm
+
+/-- A subgroup `Λ` of a Euclidean space spans the space if the nonzero vectors of its dual (the `y`
+with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have length at least `ρ > 0`. -/
+lemma span_eq_top_of_le_norm_dual (Λ : Submodule ℤ E) [Module.Finite ℝ E] {ρ : ℝ} (hρ : 0 < ρ)
+    (h_dual : ∀ y ∈ dualSubmodule (innerₗ E) Λ, y ≠ 0 → ρ ≤ ‖y‖) :
+    span ℝ (Λ : Set E) = ⊤ :=
+  ZLattice.span_eq_top_of_forall_mem_dual_le_norm hρ
+    (by simpa only [ZLattice.dual_def] using h_dual)
+
+/-- Weak transference. Let `Λ` be a subgroup of a Euclidean space of dimension `m ≥ 1`. If the
+nonzero vectors of its dual (the `y` with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have length at least
+`ρ > 0`, then `Λ` has a nonzero vector of length less than `2 m / ρ`.
+
+A consequence of Minkowski's convex body theorem. -/
+lemma weak_transference (Λ : Submodule ℤ E) [Module.Finite ℝ E] {ρ : ℝ} (hρ : 0 < ρ)
+    (h_dual : ∀ y ∈ dualSubmodule (innerₗ E) Λ, y ≠ 0 → ρ ≤ ‖y‖) (hm : 0 < finrank ℝ E) :
+    ∃ b ∈ Λ, b ≠ 0 ∧ ‖b‖ < 2 * finrank ℝ E / ρ := by
+  -- Otherwise `Λ` is a lattice, and Minkowski's bounds for `Λ` and its dual contradict each other.
+  by_contra! h_long
+  have h_pos : 0 < 2 * finrank ℝ E / ρ := by positivity
+  have : DiscreteTopology Λ := .of_forall_le_norm h_pos fun u hu ↦ h_long u u.2 (by simpa using hu)
+  have : IsZLattice ℝ Λ := ⟨span_eq_top_of_le_norm_dual Λ hρ h_dual⟩
+  borelize E
+  -- The covolumes of the lattice and its dual are reciprocal.
+  have h_dual' : ∀ y ∈ ZLattice.dual Λ, y ≠ 0 → ρ ≤ ‖y‖ := by
+    simpa only [ZLattice.dual_def] using h_dual
+  have h_mul : ZLattice.covolume (ZLattice.dual Λ) * ZLattice.covolume Λ = 1 := by
+    rw [ZLattice.covolume_dual, inv_mul_cancel₀ (ZLattice.covolume_ne_zero Λ volume)]
+  have two_pow_le : (ρ / √(finrank ℝ E) * (2 * finrank ℝ E / ρ / √(finrank ℝ E))) ^ finrank ℝ E
+      ≤ 1 := by
+    rw [mul_pow, ← h_mul]
+    exact mul_le_mul (minkowski_pow_le_covolume (ZLattice.dual Λ) hρ hm h_dual')
+      (minkowski_pow_le_covolume Λ h_pos hm h_long)
+      (by positivity) (ZLattice.covolume_nonneg (ZLattice.dual Λ) volume)
+  have h_two : ρ / √(finrank ℝ E) * (2 * finrank ℝ E / ρ / √(finrank ℝ E)) = 2 := by simp [field]
+  rw [h_two] at two_pow_le
+  exact two_pow_le.not_gt (one_lt_pow₀ one_lt_two hm.ne')
+
+/-- Covering radius. Let `Λ` be a subgroup of a Euclidean space of dimension `m`. If the nonzero
+vectors of its dual (the `y` with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have length at least `ρ > 0`, then
+every vector `u` lies within distance `m ^ 2 / ρ` of some vector of `Λ`.
+
+Known result: the Lagarias–Lenstra–Schnorr transference theorem for the covering radius of a
+lattice against its dual's first minimum, here with a weaker constant.
+
+This is a special case of [Lagarias, Lenstra and Schnorr, *Korkin-Zolotarev bases and successive
+minima of a lattice and its reciprocal lattice*
+(Theorem 2.5, p. 337)][lagarias-lenstra-schnorr1990]. -/
+lemma weak_transference_covering_radius (Λ : Submodule ℤ E) [Module.Finite ℝ E] {ρ : ℝ}
+    (hρ : 0 < ρ) (h_dual : ∀ y ∈ dualSubmodule (innerₗ E) Λ, y ≠ 0 → ρ ≤ ‖y‖) (u : E) :
+    ∃ x ∈ Λ, ‖u - x‖ ≤ finrank ℝ E ^ 2 / ρ := by
+  -- Induction on the dimension: each step along a short vector `b ∈ Λ` costs at most `‖b‖ / 2`.
+  induction hn : finrank ℝ E generalizing E with
+  | zero => exact ⟨0, zero_mem Λ, by simp [finrank_zero_iff_forall_zero.1 hn u]⟩
+  | succ n ih =>
+    obtain ⟨b, hb, hb_ne, norm_b⟩ := weak_transference Λ hρ h_dual (by lia)
+    -- Project `Λ` and `u` to the hyperplane orthogonal to `b`. The dual of the image `Λ'` lies in
+    -- the dual of `Λ`, so the induction hypothesis applies to it.
+    let Λ' : Submodule ℤ (ℝ ∙ b)ᗮ :=
+      Λ.map ((ℝ ∙ b)ᗮ.orthogonalProjectionOnto.toLinearMap.restrictScalars ℤ)
+    have h_dual' (y : (ℝ ∙ b)ᗮ) (hy : y ∈ dualSubmodule (innerₗ _) Λ') (hy_ne : y ≠ 0) : ρ ≤ ‖y‖ :=
+      h_dual y (fun z hz ↦ by simpa using hy _ ⟨z, hz, rfl⟩) (by simpa using hy_ne)
+    have : Fact (finrank ℝ E = n + 1) := ⟨hn⟩
+    obtain ⟨_, ⟨x, hx, rfl⟩, norm_x⟩ :=
+      ih Λ' h_dual' ((ℝ ∙ b)ᗮ.orthogonalProjectionOnto u) (finrank_orthogonal_span_singleton hb_ne)
+    -- The projection of `u - x` is `u - x - t • b` for a real `t`; round `t` to an integer.
+    obtain ⟨t, ht⟩ : ∃ t : ℝ, ‖u - x - t • b‖ ≤ n ^ 2 / ρ :=
+      ⟨inner ℝ b u / ‖b‖ ^ 2 - inner ℝ b x / ‖b‖ ^ 2, by
+        simpa [starProjection_singleton, sub_sub_sub_comm u, ← sub_smul] using norm_x⟩
+    refine ⟨x + round t • b, add_mem hx (smul_mem _ _ hb), ?_⟩
+    calc ‖u - (x + round t • b)‖
+      _ ≤ ‖u - x - t • b‖ + |t - round t| * ‖b‖ := by
+        grw [← sub_sub, norm_sub_le_norm_sub_add_norm_sub _ (t • b), ← Int.cast_smul_eq_zsmul ℝ,
+          ← sub_smul, norm_smul, Real.norm_eq_abs]
+      _ ≤ n ^ 2 / ρ + 1 / 2 * (2 * (n + 1 : ℕ) / ρ) := by grw [ht, abs_sub_round, norm_b, hn]
+      _ ≤ (n + 1 : ℕ) ^ 2 / ρ := by
+        field_simp
+        push_cast
+        linarith [n.cast_nonneg (α := ℝ)]
+
+/-- Short vectors span. If every vector of a finite-dimensional Euclidean space lies within distance
+`r > 0` of a set `S`, then the vectors of `S` of length at most `3 r` span the space. -/
+lemma span_norm_le_eq_top_of_covering [Module.Finite ℝ E] {S : Set E} {r : ℝ} (hr : 0 < r)
+    (h_cover : ∀ u : E, ∃ x ∈ S, ‖u - x‖ ≤ r) :
+    span ℝ {x ∈ S | ‖x‖ ≤ 3 * r} = ⊤ := by
+  -- A vector `x` of `S` within `r` of a vector `u` of length `2 r` has length at most `3 r` and is
+  -- not orthogonal to `u`. So no nonzero vector is orthogonal to all short vectors.
+  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
+  intro y hy
+  by_contra hy_ne
+  let u : E := (2 * r / ‖y‖) • y
+  have hu_norm : ‖u‖ = 2 * r := by simp [u, norm_smul, abs_of_pos hr, hy_ne]
+  obtain ⟨x, hx_mem, _⟩ := h_cover u
+  have hx_norm : ‖x‖ ≤ 3 * r := by linarith [norm_sub_norm_le x u, norm_sub_rev x u]
+  have hx_span : x ∈ span ℝ {x ∈ S | ‖x‖ ≤ 3 * r} := subset_span ⟨hx_mem, hx_norm⟩
+  have h_orth : inner ℝ u x = 0 := inner_left_of_mem_orthogonal hx_span (smul_mem _ _ hy)
+  have h_sq : ‖u - x‖ ^ 2 ≤ r ^ 2 := by gcongr
+  rw [norm_sub_sq_real, h_orth, hu_norm] at h_sq
+  nlinarith [sq_nonneg ‖x‖]
+
+end New
+
+end Transference
 
 /-!
 ## Dilations, first minimum, height, moderate and rapid functions
@@ -147,7 +336,7 @@ coordinates `x⁻¹ y` (`New.Space.vecAtPoint`) respectively.
 
 * `New.Space.form_eq_zero_of_norm_mul_lt_one`: lattice vectors with product of lengths below `1` are
   orthogonal, as the value of the form is an algebraic integer (`New.Space.isIntegral_form`) that
-  is small at every infinite place (`New.Space.norm_form_le_norm_archCoords_mul`).
+  is small at every infinite place.
 -/
 
 section FirstMinimum
@@ -580,14 +769,14 @@ end FirstMinimum
 ## Short bases of lattices by transference
 
 The lattice `L` of a hermitian space `V` contains a basis of `E ^ n` whose lengths are bounded by a
-constant over the first minimum, and scaled lattice vectors cover the archimedean coordinate space.
-Both are transported from `TauCeti.FramedHermitianSpace`.
+constant over the first minimum. For a nonzero `d` in the different, the dual of `2 d⁻¹ L` has no
+nonzero vector shorter than the first minimum, as `L` is unimodular. So transference applies to
+`2 d⁻¹ L`.
 -/
 
 section ShortBasis
 
-open NumberField Matrix Fintype Prod
-open scoped nonZeroDivisors
+open NumberField Matrix Submodule Fintype Finset RealInnerProductSpace Prod
 
 namespace New.Space
 
@@ -604,10 +793,9 @@ lemma exists_norm_sub_archCoords_le {d : 𝓞 E} (hd : d ≠ 0) (h_diff : d ∈ 
     (u : EuclideanSpace ℂ (InfinitePlace E × n)) :
     ∃ a ∈ V.baseLattice, ‖u - V.archCoords ((2 / d.val) • a)‖ ≤
       (2 * (Core.numInfPlaces E * Fintype.card n)) ^ 2 / V.firstMinimum := by
-  -- Transport `u / 2` to `V.toFramed` and apply Tau Ceti's covering bound for `d⁻¹ L`.
   obtain ⟨a, ha, h_near⟩ := V.toFramed.exists_mem_lattice_norm_sub_archCoords_inv_smul_le
     (d := (d : E)) (by exact_mod_cast hd)
-    (FractionalIdeal.mem_coeIdeal_of_mem (P := E) (𝓞 E)⁰ h_diff)
+    (FractionalIdeal.mem_coeIdeal_of_mem (P := E) (nonZeroDivisors (𝓞 E)) h_diff)
     ((2 : ℝ)⁻¹ • archCoordsEquiv E n u)
   refine ⟨a, V.mem_baseLattice_iff_mem_toFramed_lattice.2 ha, ?_⟩
   have h_eq : archCoordsEquiv E n (u - V.archCoords ((2 / d.val) • a)) =
@@ -618,6 +806,28 @@ lemma exists_norm_sub_archCoords_le {d : 𝓞 E} (hd : d ≠ 0) (h_diff : d ∈ 
   rw [← (archCoordsEquiv E n).norm_map, h_eq, norm_smul, Real.norm_of_nonneg zero_le_two]
   refine (mul_le_mul_of_nonneg_left h_near zero_le_two).trans_eq ?_
   rw [finrank_eq_two_mul_card_infinitePlace, ← V.firstMinimum_eq_toFramed]; push_cast; ring
+
+/-- A set `S` of rational vectors spans `E ^ n` over `E` if the archimedean coordinates
+`V.archCoords ξ` (the components of `x⁻¹ ξ` at the infinite places, `x` the point of `V`) of its
+members span their space over `ℝ`. -/
+lemma span_eq_top_of_span_archCoords {S : Set (n → E)}
+    (h_span : span ℝ (V.archCoords '' S) = ⊤) : span E S = ⊤ := by
+  -- A linear form `φ` on `E ^ n` extends at a place `w` to a real linear map `ψ` on the
+  -- coordinate space. If `φ` vanishes on `S`, then `ψ = 0`, so `φ = 0`.
+  by_contra h_ne
+  obtain ⟨φ, hφ_ne, hφ⟩ := (span E S).exists_le_ker_of_lt_top (lt_top_iff_ne_top.2 h_ne)
+  let w : InfinitePlace E := Classical.arbitrary _
+  let ψ : EuclideanSpace ℂ (InfinitePlace E × n) →ₗ[ℝ] ℂ :=
+    { toFun u := ∑ i : n, (∑ j : n, (V.x.val i j).1 w * u (w, j)) * Φ w (φ (Pi.single i 1))
+      map_add' u v := by simp [mul_add, add_mul, sum_add_distrib]
+      map_smul' t u := by simp [mul_sum, sum_mul, mul_assoc, mul_left_comm] }
+  have h_extend (ξ : n → E) : ψ (V.archCoords ξ) = Φ w (φ ξ) := by
+    have h_sum : φ ξ = ∑ i : n, ξ i * φ (Pi.single i 1) := by
+      simpa using congrArg φ (pi_eq_sum_univ' ξ)
+    simp [ψ, sum_mul_archCoords (V := V), h_sum]
+  have hψ : ψ = 0 := LinearMap.ext_on h_span <| Set.forall_mem_image.2 fun ξ hξ ↦ by
+    simp [h_extend, LinearMap.mem_ker.1 (hφ (subset_span hξ))]
+  exact hφ_ne (LinearMap.ext fun ξ ↦ by simpa [hψ] using (h_extend ξ).symm)
 
 section
 
@@ -644,21 +854,32 @@ of `V`, cut off at `1`. The constant `shortBasisConst E n N` is `N / 2` times th
 lemma exists_short_basis (h_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) :
     ∃ Y : GL n E, ∀ j : n,
       Y.val.col j ∈ V.latticeBall (shortBasisConst E n N / V.firstMinimum) := by
-  -- Transport Tau Ceti's short `E`-basis of `V.toFramed.lattice` to an invertible matrix `Y`.
-  obtain ⟨b, hb⟩ := V.toFramed.exists_basis_mem_lattice_vectorLength_le NeZero.out h_diff
-  let Y : GL n E := ⟨(Pi.basisFun E n).toMatrix b, b.toMatrix (Pi.basisFun E n),
-    Module.Basis.toMatrix_mul_toMatrix_flip .., Module.Basis.toMatrix_mul_toMatrix_flip ..⟩
-  have hcol (j : n) : Y.val.col j = b j :=
-    funext fun i ↦ by simp [Y, Matrix.col_apply, Module.Basis.toMatrix_apply]
-  refine ⟨Y, fun j ↦ ⟨hcol j ▸ V.mem_baseLattice_iff_mem_toFramed_lattice.2 (hb j).1, ?_⟩⟩
-  rw [hcol j, V.norm_archCoords_eq_vectorLength]
-  refine (hb j).2.trans ?_
-  rw [finrank_eq_two_mul_card_infinitePlace, ← V.firstMinimum_eq_toFramed,
-    show (↑(2 * Core.numInfPlaces E) : ℝ) * card n * N / (2 * V.firstMinimum) =
-      (Core.numInfPlaces E * card n * N : ℕ) / V.firstMinimum by push_cast; ring]
-  have hle : Core.numInfPlaces E * card n * N ≤ shortBasisConst E n N := by
-    nlinarith [Nat.le_self_pow two_ne_zero (Core.numInfPlaces E * card n)]
-  exact div_le_div_of_nonneg_right (by exact_mod_cast hle) V.firstMinimum_pos.le
+  -- The vectors `(2 / N) a`, for `a` in the lattice, come within `r` of every point. So those of
+  -- length at most `3 r` span, and then `a` has length at most `3 r N / 2`.
+  suffices h_top : span E (V.latticeBall (shortBasisConst E n N / V.firstMinimum)) = ⊤ from
+    TauCeti.exists_gl_forall_col_mem_of_span h_top.ge
+  cases isEmpty_or_nonempty n
+  · exact Subsingleton.elim _ _
+  let r : ℝ := (2 * (Core.numInfPlaces E * card n)) ^ 2 / V.firstMinimum
+  have hr : 0 < r := div_pos (by positivity) V.firstMinimum_pos
+  have h_scale (a : n → E) :
+      V.archCoords ((2 / (N : 𝓞 E).val) • a) = (2 / N : ℝ) • V.archCoords a := by
+    simp [div_eq_inv_mul, mul_smul, map_inv_natCast_smul _ E ℝ, two_smul]
+  have hN : (0 : ℝ) < N := mod_cast NeZero.pos N
+  have h_span : span ℝ {x ∈ (fun a : n → E ↦ (2 / N : ℝ) • V.archCoords a) '' V.baseLattice |
+      ‖x‖ ≤ 3 * r} = ⊤ :=
+    span_norm_le_eq_top_of_covering hr fun u ↦
+      let ⟨a, ha, h_near⟩ := V.exists_norm_sub_archCoords_le NeZero.out h_diff u
+      ⟨_, ⟨a, ha, (h_scale a).symm⟩, h_near⟩
+  refine V.span_eq_top_of_span_archCoords (top_unique (h_span.ge.trans (span_le.2 ?_)))
+  rintro _ ⟨⟨a, ha, rfl⟩, h_short⟩
+  rw [norm_smul, Real.norm_of_nonneg (by positivity)] at h_short
+  refine smul_mem _ _ (subset_span ⟨a, ⟨ha, ?_⟩, rfl⟩)
+  calc ‖V.archCoords a‖
+    _ ≤ (2 / N : ℝ)⁻¹ * (3 * r) := (le_inv_mul_iff₀ (by positivity)).2 h_short
+    _ = shortBasisConst E n N / V.firstMinimum := by
+      simp [r, shortBasisConst]
+      field
 
 /-- Short bases in the standard space `New.stdSpace`, which has all signs `1` and so is definite.
 Let `N ≠ 0` be a natural number in the different of `E` and `g` a finite adelic unitary matrix. Some
@@ -711,8 +932,6 @@ lemma New.Rows.firstMinimum_sum {E n n' : Type*} [Field E] [CMType E] [Fintype n
     {h : G E s'} {V : Space E n s} {W : Space E n' s'} :
     ((V.sum W).move (G.sum (g, h))).firstMinimum =
       (V.move g).firstMinimum ⊓ (W.move h).firstMinimum := by
-  -- Moving the orthogonal sum by `diag(g, h)` corresponds to the orthogonal sum of the moved
-  -- framed spaces.
   have h_framed :
       ((V.sum W).move (G.sum (g, h))).toFramed = (V.move g).toFramed.sum (W.move h).toFramed := by
     have hx : ((V.sum W).move (G.sum (g, h))).x.val =
