@@ -80,7 +80,6 @@ namespace New.Fock
 
 open Matrix MvPolynomial Heisenberg.IsVacuum
 
-/-- Our linear substitution `linSubst A` agrees with Tau Ceti's `polynomialAction A`. -/
 private lemma linSubst_eq_polynomialAction {ι : Type _} [Fintype ι] (A : Matrix ι ι ℂ)
     (Q : MvPolynomial ι ℂ) :
     linSubst A Q = TauCeti.polynomialAction A Q :=
@@ -93,6 +92,8 @@ on the positive and negative coordinates and ū the entrywise conjugate of u (wr
 noncomputable def complexLinearPart : Matrix ι ι ℂ :=
   posProj ε * u * posProj ε + posProj (-ε) * (u : Matrix ι ι ℂ)ᴴᵀ * posProj (-ε)
 
+/-- Because `posProj (-ε)` is the diagonal projection onto indices where `ε i = -1`,
+`complexLinearPart u` coincides with `TauCeti.Fock.complexLinearPart ε u`. -/
 private lemma complexLinearPart_eq_library :
     complexLinearPart u = TauCeti.Fock.complexLinearPart ε (u : Matrix ι ι ℂ) := by
   have neg : posProj (-ε) = diagonal (fun i ↦ if ε i = -1 then (1 : ℂ) else 0) := by
@@ -107,12 +108,10 @@ lemma isUnit_complexLinearPart : IsUnit (complexLinearPart u) := by
 
 noncomputable instance : Invertible (complexLinearPart u) := (isUnit_complexLinearPart u).invertible
 
-/-- Tau Ceti's negative block determinant matches `principalMinor` on the negative indices. -/
 private lemma det_negBlock_eq (x : Matrix ι ι ℂ) :
     (TauCeti.Fock.negBlock ε x).det = principalMinor x (ε · = -1) :=
   congrArg det (Matrix.ext fun i j ↦ TauCeti.Fock.negBlock_apply x i j)
 
-/-- On polynomial vectors, `fockInner` agrees with Tau Ceti's `innerSL`. -/
 private lemma fockInner_polyVector_eq_tauCeti (P Q : MvPolynomial ι ℂ) :
     fockInner (polyVector ε P) (polyVector ε Q) =
       TauCeti.ReproducingModel.innerSL (TauCeti.Fock.polyVector ε P)
@@ -124,30 +123,38 @@ private lemma fockInner_polyVector_eq_tauCeti (P Q : MvPolynomial ι ℂ) :
     simp only [polyVector_apply, TauCeti.Fock.polyVector_apply, tauCeti_holomorphicCoord,
       gaussian_eq_realVac]
 
-/-- Matrix coefficients `fockMatrixCoeff u Q P` between polynomial vectors match Tau Ceti's
-`innerSL (polyVector ε Q) (weilRep ε (toTauCetiUnitary u) (polyVector ε P))`. -/
-private lemma fockMatrixCoeff_eq_tauCeti (Q P : MvPolynomial ι ℂ) :
-    fockMatrixCoeff u Q P =
-      TauCeti.ReproducingModel.innerSL (TauCeti.Fock.polyVector ε Q)
-        (TauCeti.Fock.weilRep ε (toTauCetiUnitary u) (TauCeti.Fock.polyVector ε P)) := by
+/-- Comparing the two Weil actions only needs pointwise agreement of the input functions.
+This lets matrix coefficients and dual pairs use the same comparison without identifying
+the two Hilbert space structures. -/
+lemma realWeil_apply_eq_tauCeti (f : fockSpace ε) (g : TauCeti.Fock.FockSpace ε)
+    (hfg : ∀ y, f y = g y) (x : ι → ℂ) :
+    realWeil u f x = TauCeti.Fock.weilRep ε (toTauCetiUnitary u) g x := by
   have h_beta (x y : ι → ℂ) :
       (realHeisenberg ε).β x y = TauCeti.Fock.heisenbergDatum ε x y := by
     simp only [TauCeti.Fock.heisenbergDatum_apply, TauCeti.Fock.signMatrix_eq_diagonal,
       realHeisenberg, signMatrix]
+  rw [weilRep_apply_eq_integral, TauCeti.ReproducingModel.weilRep_apply]
+  simp only [realAction, realMultiplier, TauCeti.Fock.multiplier_apply, ← det_negBlock_eq,
+    toTauCetiUnitary]
+  congr 2
+  · exact (measure_eq_normalizedVolume ι).symm
+  · funext y
+    simp only [hfg, h_beta, gaussian_eq_realVac, TauCeti.Fock.smul_def, unitary_smul_eq_mulVec]
+
+private lemma fockMatrixCoeff_eq_tauCeti (Q P : MvPolynomial ι ℂ) :
+    fockMatrixCoeff u Q P =
+      TauCeti.ReproducingModel.innerSL (TauCeti.Fock.polyVector ε Q)
+        (TauCeti.Fock.weilRep ε (toTauCetiUnitary u) (TauCeti.Fock.polyVector ε P)) := by
   rw [fockMatrixCoeff, modelInner_apply, TauCeti.ReproducingModel.innerSL_apply]
   congr 1
   · exact (measure_eq_normalizedVolume ι).symm
   · funext x
-    rw [polyVector_apply, TauCeti.Fock.polyVector_apply, weilRep_apply_eq_integral,
-      TauCeti.ReproducingModel.weilRep_apply]
-    simp only [realAction, realMultiplier, TauCeti.Fock.multiplier_apply, ← det_negBlock_eq,
-      tauCeti_holomorphicCoord, gaussian_eq_realVac, toTauCetiUnitary]
-    congr 2
-    congr 1
-    · exact (measure_eq_normalizedVolume ι).symm
-    · funext y
+    have hP (y : ι → ℂ) : polyVector ε P y = TauCeti.Fock.polyVector ε P y := by
       simp only [polyVector_apply, TauCeti.Fock.polyVector_apply, tauCeti_holomorphicCoord,
-        gaussian_eq_realVac, h_beta, TauCeti.Fock.smul_def, unitary_smul_eq_mulVec]
+        gaussian_eq_realVac]
+    rw [realWeil_apply_eq_tauCeti u _ _ hP]
+    simp only [polyVector_apply, TauCeti.Fock.polyVector_apply, tauCeti_holomorphicCoord,
+      gaussian_eq_realVac]
 
 variable {κ : Sort*} {d : ι → κ} (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
 include hd
@@ -168,7 +175,6 @@ lemma fockMatrixCoeff_eq_fockInner (Q : MvPolynomial ι ℂ)
     fockMatrixCoeff u Q P =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ *
         fockInner (polyVector ε (linSubst (complexLinearPart u)⁻¹ Q)) (polyVector ε P) := by
-  -- Lift the labelling `d : ι → κ` from `Sort*` to `Type*` and apply Tau Ceti's formula.
   rw [fockMatrixCoeff_eq_tauCeti, fockInner_polyVector_eq_tauCeti, ← det_negBlock_eq,
     complexLinearPart_eq_library, linSubst_eq_polynomialAction]
   exact TauCeti.Fock.innerSL_polyVector_weilRep_polyVector (d := PLift.up ∘ d)
@@ -304,7 +310,6 @@ lemma fockInner_detTwist_pos {κ : Sort*} (d : C → κ) {P : MvPolynomial C ℂ
     simpa using Complex.eq_coe_norm_of_nonneg hz_pos.det_pos.le
   suffices h_pos : 0 < fockInner (polyVector ε' P) (realWeil (f z) (polyVector ε' P)) by
     simpa [h_det] using h_pos
-  -- Apply Tau Ceti's positivity of harmonic matrix coefficients at the positive definite `f z`.
   change 0 < fockMatrixCoeff (f z) P P
   rw [fockMatrixCoeff_eq_tauCeti]
   exact TauCeti.Fock.innerSL_polyVector_weilRep_polyVector_pos (d := PLift.up ∘ d)
