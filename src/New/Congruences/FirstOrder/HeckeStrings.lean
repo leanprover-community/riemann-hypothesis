@@ -4,6 +4,8 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.Analysis.Polynomial.Monic.Ultrametric
+import TauCeti.Analysis.Polynomial.Ultra
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.RingTheory.Valuation.IntegralCombination
 public import Lib.LocalGL.SphericalChainLemma
@@ -67,7 +69,7 @@ finitely many hyperplanes do not cover a space over the infinite residue field o
 
 section DeterminantBound
 
-open Module Matrix Finset Real NormedField Submodule
+open Module Matrix NormedField
 
 /-- Let `Good` be a set of operators on `Z` that contains every combination of `m` of its members
 with `ℓ`-adically integral coefficients. If for each `k` the operator that is diagonal in the basis
@@ -133,24 +135,9 @@ Congruences are coefficientwise modulo the maximal ideal of the integers of ℚ�
 
 section HeckeString
 
-open Matrix Polynomial Fintype GaloisRep ComplexOrder IsUltrametricDist NormedField Patching
+open Matrix Polynomial Fintype GaloisRep ComplexOrder IsUltrametricDist Patching
 
 variable {ℓ : ℕ} [ThePrime ℓ]
-
-/-- If `R` is monic and all coefficients of `Q * R` have norm less than one, then so do all
-coefficients of `Q`. -/
-lemma norm_coeff_lt_one_of_mul_monic {Q R : (PadicAlgCl ℓ)[X]} (hR : R.Monic)
-    (h_lt : ∀ i : ℕ, ‖(Q * R).coeff i‖ < 1) (i : ℕ) :
-    ‖Q.coeff i‖ < 1 := by
-  obtain ⟨j, hj⟩ := exists_eq_supNorm (Q * R)
-  calc ‖Q.coeff i‖ ≤ (Q * R).supNorm := norm_coeff_le_of_mul_monic hR (le_supNorm _) i
-    _ = ‖(Q * R).coeff j‖ := hj
-    _ < 1 := h_lt j
-
-lemma norm_eval_one_lt_one {K : Type*} [SeminormedRing K] [IsUltrametricDist K] {Q : K[X]}
-    (h_lt : ∀ i : ℕ, ‖Q.coeff i‖ < 1) : ‖Q.eval 1‖ < 1 := by
-  obtain ⟨j, -, hj⟩ := exists_norm_finsetSum_le (Finset.range (Q.natDegree + 1)) Q.coeff
-  simpa only [eval_eq_sum_range, one_pow, mul_one] using hj.trans_lt (h_lt j)
 
 /-- Let B be monic, C integral, AB ≡ C ≡ A'B coefficientwise modulo the maximal ideal of the
 integers `intQpBar ℓ` of ℚ̄_ℓ, and ‖A'(1)‖ ≥ 1. Then A divides an integral polynomial e with
@@ -159,66 +146,24 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
     (hC : ∀ i : ℕ, ‖C.coeff i‖ ≤ 1) (hAB : ∀ i : ℕ, ‖(A * B - C).coeff i‖ < 1)
     (hA'B : ∀ i : ℕ, ‖C.coeff i - (A' * B).coeff i‖ < 1) (hA'_one : 1 ≤ ‖eval 1 A'‖) :
     ∃ e : (intQpBar ℓ)[X], A ∣ e.map (intQpBar ℓ).subtype ∧ e.eval 1 = 1 := by
-  -- Monic factors cancel in bounds on coefficients: `A` is integral and `A ≡ A'`, so `A(1)` has
-  -- norm at least one, and `e = A / A(1)` is integral.
-  have hAB_int (i : ℕ) : ‖(A * B).coeff i‖ ≤ 1 :=
-    calc ‖(A * B).coeff i‖ = ‖(A * B - C).coeff i + C.coeff i‖ := by rw [coeff_sub, sub_add_cancel]
-      _ ≤ max ‖(A * B - C).coeff i‖ ‖C.coeff i‖ := norm_add_le_max _ _
-      _ ≤ 1 := max_le (hAB i).le (hC i)
-  have hA_int (i : ℕ) : ‖A.coeff i‖ ≤ 1 := norm_coeff_le_of_mul_monic hB hAB_int i
-  have h_prod (i : ℕ) : ‖((A - A') * B).coeff i‖ < 1 :=
-    calc ‖((A - A') * B).coeff i‖
-        = ‖(A * B - C).coeff i + (C.coeff i - (A' * B).coeff i)‖ := by
-          rw [sub_mul, coeff_sub, coeff_sub, sub_add_sub_cancel]
-      _ ≤ max ‖(A * B - C).coeff i‖ ‖C.coeff i - (A' * B).coeff i‖ := norm_add_le_max _ _
-      _ < 1 := max_lt (hAB i) (hA'B i)
-  have h_diff_one : ‖(A - A').eval 1‖ < 1 :=
-    norm_eval_one_lt_one (norm_coeff_lt_one_of_mul_monic hB h_prod)
-  have hA_one : 1 ≤ ‖A.eval 1‖ := by
-    -- the two norms differ, so the norm of the sum is their maximum
-    have h := norm_add_eq_max_of_norm_ne_norm (h_diff_one.trans_le hA'_one).ne'
-    rw [← eval_add, add_sub_cancel] at h
-    exact h ▸ le_max_of_le_left hA'_one
-  have hA_ne : A.eval 1 ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hA_one)
-  obtain ⟨a, ha⟩ : ∃ a : (intQpBar ℓ)[X], a.map (intQpBar ℓ).subtype = A :=
-    (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, hA_int i⟩, rfl⟩
-  let u : intQpBar ℓ := ⟨(A.eval 1)⁻¹, (norm_inv _).trans_le (inv_le_one_of_one_le₀ hA_one)⟩
-  refine ⟨a * Polynomial.C u, ⟨_, by rw [Polynomial.map_mul, ha]⟩, Subtype.ext ?_⟩
-  change (intQpBar ℓ).subtype ((a * Polynomial.C u).eval 1) = 1
-  rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
-  exact mul_inv_cancel₀ hA_ne
+  obtain ⟨e, he_dvd, he_int, he_one⟩ := hB.exists_dvd_eval_eq_one hC hAB
+    (fun i ↦ by simpa only [coeff_sub, norm_sub_rev] using hA'B i) norm_one.le hA'_one
+  obtain ⟨e₀, rfl⟩ : ∃ e₀ : (intQpBar ℓ)[X], e₀.map (intQpBar ℓ).subtype = e :=
+    (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, he_int i⟩, rfl⟩
+  refine ⟨e₀, he_dvd, Subtype.ext ?_⟩
+  change (intQpBar ℓ).subtype (e₀.eval 1) = 1
+  rwa [← eval_one_map]
 
-/-- In an ultrametric normed field, if `i < j` and `‖y ^ (j - i) - 1‖ = 1`, then a single `μ`
-cannot satisfy both `‖1 - y ^ i * μ‖₊ < 1` and `‖1 - y ^ j * μ‖₊ < 1`. -/
-private lemma one_le_nnnorm_one_sub_pow_mul_of_lt {K : Type*} [NormedField K]
-    [IsUltrametricDist K] {y μ : K} {i j : ℕ} (hij : i < j) (hy : ‖y ^ (j - i) - 1‖ = 1)
-    (hi : ‖1 - y ^ i * μ‖₊ < 1) : 1 ≤ ‖1 - y ^ j * μ‖₊ := by
-  by_contra! hj
-  -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
-  -- difference of two numbers of norm < 1.
-  have h_unit : valuation (y ^ i * μ) = 1 := by
-    simpa only [sub_sub_cancel] using valuation.map_one_sub_of_lt hi
-  have h_step : valuation (y ^ (j - i) - 1) = 1 := NNReal.eq hy
-  have h_factor : 1 - y ^ i * μ - (1 - y ^ j * μ) = y ^ i * μ * (y ^ (j - i) - 1) := by
-    rw [← pow_sub_mul_pow y hij.le]
-    ring
-  exact (valuation.map_sub_lt hi hj).ne (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
-
-/-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
-one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
-`y^i μ` is not congruent to one modulo the maximal ideal. -/
+/-- Let `p` be a polynomial over an ultrametric normed field, and let `y^j − 1` have norm one for
+`1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is, `y^i μ` is
+not congruent to one modulo the maximal ideal. -/
 lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsUltrametricDist K]
-    {p : K[X]} (hp : p ≠ 0) {y : K}
+    {p : K[X]} {y : K}
     (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
     ∃ i : ℕ, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
-  -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
-  by_contra! h_all
-  choose μ h_root h_lt using h_all
-  have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := fun h_eq ↦
-    (one_le_nnnorm_one_sub_pow_mul_of_lt hij (hy _ ⟨by omega, by omega⟩) (h_lt i)).not_gt
-      (h_eq ▸ h_lt j)
-  exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (Function.Injective.of_lt_imp_ne h_ne)
-    (fun i ↦ isRoot_of_mem_roots (h_root i)) (by simp)
+  obtain ⟨i, -, hi⟩ := p.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul
+    fun j hj1 hj2 ↦ (hy j ⟨hj1, hj2⟩).ge
+  exact ⟨i, hi⟩
 
 /-- Let `T` be a continuous map from a topological space `X` to `n × n` matrices over an
 algebraically closed ultrametric normed field `K`. Let `δ_i` be a sequence in `X` with
@@ -231,7 +176,7 @@ lemma exists_eventually_one_le_norm_eval_charpoly {X K n : Type*} [TopologicalSp
     ∃ i : ℕ, ∀ᶠ φ : X in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
   -- Choose i with 1 ≢ y^i μ for the eigenvalues μ of A. The bound on det(1 − T(φ)) is open.
   obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ μ ∈ A.charpoly.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ :=
-    exists_one_le_nnnorm_one_sub_pow_mul_root (charpoly_monic A).ne_zero fun j hj ↦
+    exists_one_le_nnnorm_one_sub_pow_mul_root fun j hj ↦
       hy j ⟨hj.1, hj.2.trans (by rw [charpoly_natDegree_eq_dim]; omega)⟩
   have h_one_le : 1 ≤ ‖(1 - T (δ i)).det‖₊ := by
     rw [hTδ, det_one_sub_smul_eq_prod_roots_of_isAlgClosed, Multiset.nnNorm_prod_map]
@@ -260,11 +205,11 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fi
     ← div_eq_mul_inv, (eq_div_iff (pow_ne_zero i hu_ne)).2 h_coeff, ← sub_div, ← mul_sub]
   simpa [norm_div, norm_mul, norm_pow, hu, norm_sub_rev] using h_lt
 
-/-- If `S : K[X]` mapped by an injective ring homomorphism `φ : K →+* L` annihilates a matrix
+/-- If `S : K[X]` mapped by a ring homomorphism `φ : K →+* L` annihilates a matrix
 `M : Matrix n n L`, and `(u • M).charpoly` has `1` as a root where `u : Lˣ` equals `φ a⁻¹`, then
 `a` is a root of `S`. -/
 private lemma isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul {K L n : Type*}
-    [Field K] [Field L] [Fintype n] [DecidableEq n] {φ : K →+* L} (hφ : Function.Injective φ)
+    [Field K] [Field L] [Fintype n] [DecidableEq n] {φ : K →+* L}
     {M : Matrix n n L} {S : K[X]} {u : Lˣ} {a : K} (hu : (u : L) = φ a⁻¹)
     (h_kill : aeval M (S.map φ) = 0) (h_one : ((u : L) • M).charpoly.IsRoot 1) :
     S.IsRoot a := by
@@ -274,7 +219,7 @@ private lemma isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul {K L n : Type*
   have h_root_twist := isRoot_of_isRoot_charpoly h_kill_twist h_one
   rw [hu, IsRoot, eval_comp, eval_smul, eval_X, smul_eq_mul, mul_one, map_inv₀, inv_inv]
     at h_root_twist
-  exact .of_map h_root_twist hφ
+  exact .of_map h_root_twist φ.injective
 
 /-- If s⁻¹ is an arithmetic Frobenius at a place `A` of `Ω` over w ∤ ℓ, that is, s is a geometric
 one, then χ(s) = ι(X₀⁻¹), where X₀ = `O.charW.frobValue r w` and ι = `ιℓ` is the fixed isomorphism
@@ -322,7 +267,7 @@ lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i 
   have h_kill : aeval (x.galRep s⁻¹).val (S.map ιℓ.toRingHom) = 0 :=
     (h_compat.polyKillsAt hS (s := s⁻¹) hs_inv).1 (hA.valuation_natCast_eq_one_iff.2 hℓ)
   have h_root : S.IsRoot (O.charW.frobValue r w) :=
-    isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul ιℓ.toRingHom.injective
+    isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul
       (normalizingAvatar_eq_of_isFrob O hA hℓ hs_inv) h_kill (h_one s⁻¹)
   have h_norm : ‖O.charW.frobValue r w‖ ^ 2 * w.q ^ O.rankDiff = w.q ^ card n := by
     simp [AutChar.frobValue, sq, ← mul_pow, ← pow_add, O.rank_lt.le]

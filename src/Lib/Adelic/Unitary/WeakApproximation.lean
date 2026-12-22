@@ -141,7 +141,6 @@ private lemma mem_closure_componentOn {S : Set (FinPlace E)} (hS : S.Finite) (g 
   have hT : T.Finite := hS.conjClosure
   have : Finite T := hT.to_subtype
   let starT (w : T) : T := ⟨star w.1, by grind [star_star]⟩
-  -- Project adeles onto the finite product `R` of completions at infinity and at `T = S ∪ S̄`.
   let RFin := ∀ w : T, LocField w.1
   let R := (InfinitePlace E → ℂ) × RFin
   let projFin : 𝔸f E →+* RFin := RingHom.pi fun w ↦ evalAt w.1
@@ -157,7 +156,6 @@ private lemma mem_closure_componentOn {S : Set (FinPlace E)} (hS : S.Finite) (g 
   have h_liftFin_proj (a : 𝔸f E) : liftFin (projFin a) = idem T * a :=
     (Finset.sum_attach hT.toFinset fun w ↦ singleAdele w (evalAt w a)).trans
       (idem_mul_eq_sum_singleAdele hT a).symm
-  -- Equip `RFin` (hence `R`) with the continuous involution permuting conjugate places.
   let : StarRing RFin := starRingOfInvolution
     (RingHom.pi fun w : T ↦ (conjLoc (star_star w.1)).comp (Pi.evalRingHom _ (starT w)))
     fun y ↦ by
@@ -167,7 +165,6 @@ private lemma mem_closure_componentOn {S : Set (FinPlace E)} (hS : S.Finite) (g 
   let : ContinuousStar RFin := ⟨continuous_pi fun w ↦
     (continuous_locMap (starRingEnd E) (star_eq_iff_star_eq.mp (star_star w.1))).comp
       (continuous_apply (starT w))⟩
-  -- Strong approximation off `T` makes the diagonal image `f : E →+* R` dense.
   let f : E →+* R := proj.comp toAdele
   have hf_dense : DenseRange f := fun y ↦ by
     rw [← (Prod.ext rfl (h_projFin_liftFin y.2) : proj (y.1, liftFin y.2) = y)]
@@ -180,7 +177,6 @@ private lemma mem_closure_componentOn {S : Set (FinPlace E)} (hS : S.Finite) (g 
     exact ⟨r, by rw [map_add, map_mul, h_idem, zero_mul, add_zero]; rfl⟩
   have hf_star (x : E) : f (star x) = star (f x) := by
     rw [RingHom.comp_apply, ← star_toAdele]; rfl
-  -- Identify `R` with a finite product of fields to apply Tau Ceti's unitary weak approximation.
   let L : InfinitePlace E ⊕ T → Type _ := fun | .inl _ => ULift ℂ | .inr w => LocField w.1
   let : ∀ i, Field (L i) := fun | .inl _ => ULift.field | .inr _ => inferInstance
   let e : R ≃+* ∀ i, L i :=
@@ -196,8 +192,6 @@ private lemma mem_closure_componentOn {S : Set (FinPlace E)} (hS : S.Finite) (g 
       two_ne_zero V.isHermitian_J V.isUnit_J (by
         rw [RingHom.coe_comp, ← Matrix.map_map]
         exact Matrix.map_mem_unitaryGroupOf h_proj_star (V.toRatCoords g).2)
-  -- Map `GL n R` back into adelic matrices to recover `adeleMatrix (h.1, componentOn n S h.2)`
-  -- on elements of `G E s`, then pull closure back through the closed embedding `adeleMatrix`.
   let cutMat (M : Matrix n n R) : Matrix n n (𝔸 E) := Matrix.of fun i j ↦
     ((M i j).1, liftFin (M i j).2 + ((1 - idem T) • (1 : Matrix n n (𝔸f E))) i j)
   let Φ (M : GL n R) : Matrix n n (𝔸 E) :=
@@ -232,8 +226,6 @@ in the adelic unitary group `G = G_∞ × G_f`, where `γ` runs over the rationa
 infinity and at the places of `S`. -/
 lemma weak_approximation {S : Set (FinPlace E)} (hS : S.Finite) :
     DenseRange fun p : V.Γ × trivialOn n S ↦ (p.1 : G E s) * (1, (p.2 : Gf E n)) := by
-  -- Rational points approximate `g` at infinity and on `S.conjClosure` (`mem_closure_componentOn`);
-  -- multiplying by an element of `trivialOn n S` corrects the remaining finite places.
   intro g
   let π : G E s →* G E s := (MonoidHom.id _).prodMap (componentOn n S)
   have h_clos : π g ∈ closure (Set.range fun γ : U V.J ↦ π (V.ratEmbed γ)) :=
