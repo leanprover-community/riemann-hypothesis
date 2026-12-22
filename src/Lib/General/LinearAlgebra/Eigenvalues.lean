@@ -215,19 +215,26 @@ namespace New
 variable {K V V' I I' : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup V']
   [Module K V']
 
-/-- If `p ≠ ⊥` is finite dimensional, stable under `b` and contained in the generalised eigenspace
-of `b` for `c ≠ 0`, then `b` has non-zero trace on `p`, in characteristic zero. -/
+/-- On a finite-dimensional invariant subspace of the generalised eigenspace for `c`,
+the restriction of `b` differs from `c • 1` by a nilpotent map. Its trace is therefore
+`c` times the dimension of the subspace. -/
+lemma trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace
+    {p : Submodule K V} [FiniteDimensional K p] {b : End K V} {c : K}
+    (hp_le : p ≤ maxGenEigenspace b c) (h_stable : ∀ x ∈ p, b x ∈ p) :
+    trace K p (restrict b h_stable) = c * finrank K p := by
+  have h_nil : IsNilpotent (restrict b h_stable - c • 1) :=
+    isNilpotent_iff_of_finite.2 fun v ↦ mem_genEigenspace_top.1
+      ((genEigenspace_restrict b p ⊤ c h_stable).ge (hp_le v.property))
+  simpa [sub_eq_zero] using isNilpotent_trace_of_isNilpotent h_nil
+
+/-- On a nonzero finite-dimensional invariant subspace of the generalised eigenspace for
+a nonzero eigenvalue, the trace is nonzero in characteristic zero. -/
 lemma trace_restrict_ne_zero [CharZero K] {p : Submodule K V} [FiniteDimensional K p]
     {b : End K V} {c : K} (hc : c ≠ 0) (hp_ne : p ≠ ⊥) (hp_le : p ≤ maxGenEigenspace b c)
     (h_stable : ∀ x ∈ p, b x ∈ p) :
     trace K p (restrict b h_stable) ≠ 0 := by
-  -- `b - c` is nilpotent on `p`, so it has trace zero: the trace of `b` is `c * finrank K p`.
-  have h_nil : IsNilpotent (restrict b h_stable - c • 1) :=
-    isNilpotent_iff_of_finite.2 fun v ↦ mem_genEigenspace_top.1
-      ((genEigenspace_restrict b p ⊤ c h_stable).ge (hp_le v.property))
-  have h_trace : trace K p (restrict b h_stable) = c * finrank K p := by
-    simpa [sub_eq_zero] using isNilpotent_trace_of_isNilpotent h_nil
-  simp [h_trace, hc, hp_ne]
+  rw [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace hp_le h_stable]
+  simp [hc, hp_ne]
 
 /-- Generalised eigenspaces for different eigenvalues meet trivially: in a vector space
 `V`, a vector killed by a power of `f - μ` that lies in the generalised eigenspace of `f` for
