@@ -26,8 +26,9 @@ standard points, stops and rule bound used by the walk.
   `New.Lift.KummerChart.PairingSide.low_or_far_of_fitsWindows`,
   `New.Lift.KummerChart.PairingSide.tateDualSide_jump_near`,
   `New.Lift.KummerChart.PairingSide.jump_le_of_fitsWindows`,
-  `New.Lift.KummerChart.PairingSide.neg_le_jump_of_fitsWindows`: basic bounds on jumps lying in
-  the low and far windows and on the resulting jumps of the Tate dual side.
+  `New.Lift.KummerChart.PairingSide.neg_le_jump_of_fitsWindows`,
+  `New.Lift.KummerChart.PairingSide.jump_bounds_of_fitsOppositeWindows`: basic bounds on jumps
+  lying in the low and far windows and on the resulting jumps of the Tate dual side.
 * `New.Lift.KummerChart.IsSparse`: no three letters with `T` follow one another under Frobenius
   with both gaps between `1` and `J`.
 * `New.Lift.KummerChart.Letter.HasSignBefore`: each of the `l` letters before `i` has the sign `ρ`
@@ -970,10 +971,8 @@ lemma jump_le_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} {U : Finset ℤ}
     (hU : FitsWindows η σ β V U) (h_sign : σ = -1 ∨ β + V ≤ η) : ∀ u ∈ U, u ≤ η := by
   intro u hu
   have h_window := hU u hu
-  obtain rfl | h_small := h_sign
-  · simp at h_window
-    lia
-  · lia
+  simp only [← Units.val_inj, Units.val_neg, Units.val_one] at h_sign
+  lia
 
 /-- All jumps in `U` are at least `-η` if the far window is positive or lies inside the low
 window `[-η, η]`. For the jump set of a side at a letter, this says the side is up there. -/
@@ -981,10 +980,15 @@ lemma neg_le_jump_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} {U : Finset ℤ}
     (hU : FitsWindows η σ β V U) (h_sign : σ = 1 ∨ β + V ≤ η) : ∀ u ∈ U, -η ≤ u := by
   intro u hu
   have h_window := hU u hu
-  obtain rfl | h_small := h_sign
-  · simp at h_window
-    lia
-  · lia
+  simp only [← Units.val_inj, Units.val_one] at h_sign
+  lia
+
+/-- If the second far window is positive or both far windows lie in the low window,
+the first side is down and the second is up. Swapping the sides handles the other sign. -/
+lemma jump_bounds_of_fitsOppositeWindows {σ : ℤˣ} {η β V : ℕ} {U U' : Finset ℤ}
+    (h : FitsOppositeWindows η σ β V U U') (h_sign : σ = 1 ∨ β + V ≤ η) :
+    (∀ u ∈ U, u ≤ η) ∧ (∀ u ∈ U', -η ≤ u) :=
+  ⟨jump_le_of_fitsWindows h.1 (h_sign.imp_left neg_inj.2), neg_le_jump_of_fitsWindows h.2 h_sign⟩
 
 end Points
 
