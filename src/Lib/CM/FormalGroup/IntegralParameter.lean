@@ -15,13 +15,13 @@ public import Lib.CM.Sigma.Basic
 import Lib.CM.Integrality.TorsionValues
 
 /-!
-# Integral series rings 𝔬[[T]], congruence parts of power series, and Frobenius congruences
+# Integral series rings 𝔬[[T]], congruence parts of power series, a functional equation
 
 Let `𝔬` (`New.valRingCp p`) be the valuation ring of `ℂ_[p]`, and let `𝔬[[X]]` be the range of the
 inclusion `New.seriesToCp` into `ℂ_[p]⟦X⟧`. For a series `T = X + ⋯`, the file studies the ring
 `𝔬[[T]]` of integral series in `T`. For the coordinate `y` of a CM curve, it shows that `𝔬[[y]]`
-contains `x` and is stable under `d/dz`. It then treats series integral below a degree bound and the
-reduction modulo `π` of a solution of `S - S ^ q ≡ z`.
+contains `x` and is stable under `d/dz`. It then treats the part of a series in the degrees of one
+class mod `m`, and the integrality of the solutions of a functional equation `Y(π z) = π G(Y)`.
 
 ## Main definitions and results
 
@@ -39,6 +39,10 @@ reduction modulo `π` of a solution of `S - S ^ q ≡ z`.
 * `PowerSeries.congruencePart_eq_sum` expresses the part in degrees `≡ r` mod `m` as a mean over
   the `m`-th roots of unity for `m ≠ 0`. By `PowerSeries.congruencePart_subst`, taking this part
   commutes with substituting a series `T` with `T(0) = 0` supported in degrees `≡ 1` mod `m`.
+* `New.exists_seriesToCp_eq_of_rescale_eq`: for `0 < |π| < 1`, `q > 1` and `E` integral of order at
+  least two, a solution `Y = z + ⋯` of `Y(π z) / π = Y - Y ^ q + π E(Y)` is integral, by induction
+  on the degree (`New.mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow`), and `Y - Y ^ q ≡ z` modulo
+  `π` (`New.C_dvd_sub_pow_sub_X_of_rescale_eq`).
 * `New.dvd_coeff_sub_of_C_dvd_sub_pow_sub_X`: let `π` divide `p` and `q > 1` a power
   of `p`. If `Y(0) = 0` and `Y - Y ^ q ≡ z` modulo `π`, then `Y ≡ ∑ z ^ q ^ j` modulo `π`.
 
@@ -290,7 +294,7 @@ end New
 
 end IntegralParameter
 
-/-! ## Integral coefficients below a degree and Frobenius congruences -/
+/-! ## Congruence parts and integral solutions of a functional equation -/
 
 section SeriesParts
 
@@ -338,6 +342,117 @@ lemma subst_seriesToCp_mem_integralBelow (hT₀ : constantCoeff T = 0) (hT : T �
   rw [coeff_subst' (.of_constantCoeff_zero' hT₀)]
   exact finsum_induction (· ∈ valRingCp p) (zero_mem _) (fun _ _ ↦ add_mem)
     fun i ↦ mul_mem (SetLike.coe_mem (coeff i g)) (pow_mem hT i k hk)
+
+/-- Let `0 < |π| < 1` and let `G = z + ⋯` be a series over the valuation ring of `ℂ_[p]`, which
+`seriesToCp` maps to `ℂ_[p]⟦X⟧`. A series `Y = z + ⋯` with `Y(π z) = π G(Y)` has coefficients in
+the valuation ring, that is, lies in the range of `seriesToCp`. -/
+lemma mem_range_seriesToCp_of_rescale_eq {π : ℂ_[p]} (hπ₀ : π ≠ 0) (hπ : ‖π‖ < 1) {Y : ℂ_[p]⟦X⟧}
+    (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1) {G : (valRingCp p)⟦X⟧} (hG : X ^ 2 ∣ G - X)
+    (h_rescale : rescale π Y = π • subst Y (seriesToCp G)) : Y ∈ seriesToCp.range := by
+  have hG₁ : coeff 1 G = 1 := by simpa [sub_eq_zero] using X_pow_dvd_iff.1 hG 1 (by omega)
+  have hπ_max : (⟨π, hπ.le⟩ : valRingCp p) ∈ IsLocalRing.maximalIdeal (valRingCp p) := by
+    simp [IsLocalRing.mem_maximalIdeal, isUnit_integer_iff_norm_eq_one, hπ.ne]
+  have h_subst : subst Y (seriesToCp G) = G.subst Y := by
+    ext n; simp [coeff_subst' (.of_constantCoeff_zero' hY₀), Algebra.smul_def, coeff_seriesToCp]
+  refine mem_range_seriesToCp.2 fun n ↦ ?_
+  obtain ⟨c, hc⟩ := coeff_mem_range_of_rescale_eq_smul_subst hπ_max (IsRegular.of_ne_zero hπ₀).left
+    hG₁ hY₀ ⟨1, by simp [hY₁]⟩ (h_subst ▸ h_rescale) n
+  exact hc ▸ c.prop
+
+/-- The integral remainder series `E` in `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)`, whose
+coefficient in degree `n > 1 + m` is `coeff n g * (-b₁⁻¹) ^ ((n - 1) / m) * π ^ ((n - 1) / m - 2)`
+and `0` in degrees `≤ 1 + m`. -/
+private noncomputable def rescaleRemainder (m : ℕ) (π : valRingCp p) (b₁ : (valRingCp p)ˣ)
+    (g : (valRingCp p)⟦X⟧) : (valRingCp p)⟦X⟧ :=
+  mk fun n : ℕ ↦ if 1 + m < n then
+    coeff n g * (-b₁⁻¹) ^ ((n - 1) / m) * π ^ ((n - 1) / m - 2) else 0
+
+/-- Degree-by-degree coefficient identity matching `rescale ϖ (seriesToCp g)` with
+`(ϖ * π) • seriesToCp (X - X ^ (1 + m) + C π * rescaleRemainder m π b₁ g)`. -/
+private lemma coeff_rescale_eq_rescaleRemainder {m : ℕ} (hm : m ≠ 0) {π : valRingCp p}
+    (hπ₀ : π ≠ 0) {g : (valRingCp p)⟦X⟧}
+    (h_degree : ∀ n : ℕ, coeff n g ≠ 0 → ∃ i : ℕ, n = 1 + i * m)
+    (hg₁ : coeff 1 g = π) {b₁ : (valRingCp p)ˣ} (hb₁ : coeff (1 + m) g = b₁) {ϖ : ℂ_[p]}
+    (hϖ : ϖ ^ m = (π * -b₁⁻¹ : valRingCp p)) (n : ℕ) :
+    ϖ ^ n * coeff n g = ϖ * π * ((if n = 1 then 1 else 0) -
+      (if n = 1 + m then 1 else 0) +
+        (π * coeff n (rescaleRemainder m π b₁ g) : valRingCp p)) := by
+  rw [rescaleRemainder, coeff_mk]
+  by_cases hn : coeff n g = 0
+  · have hn₁ : n ≠ 1 := fun h ↦ hπ₀ (by rw [← hg₁, ← h, hn])
+    have hn₂ : n ≠ 1 + m := fun h ↦ b₁.ne_zero (by rw [← hb₁, ← h, hn])
+    simp [hn, hn₁, hn₂]
+  obtain ⟨i, rfl⟩ := h_degree n hn
+  rw [pow_add, pow_mul', hϖ, Nat.add_sub_cancel_left, Nat.mul_div_cancel i hm.bot_lt]
+  rcases i with _ | _ | i
+  · -- Degree one.
+    simp [hg₁, hm]
+  · -- Degree `1 + m`.
+    have h_inv : ((b₁⁻¹ : (valRingCp p)ˣ) : ℂ_[p]) * b₁ = 1 := mod_cast b₁.inv_mul
+    simp [hb₁, hm, mul_assoc, h_inv]
+  · -- Degree `1 + (i + 2) m`, the only degrees in which `E` can be nonzero.
+    have h_lt : 1 + m < 1 + (i + 1 + 1) * m := by nlinarith [hm.bot_lt]
+    simp [h_lt, hm]
+    ring
+
+/-- Let `m ≠ 0` and let `π ≠ 0` lie in the valuation ring `𝔬` of `ℂ_[p]`. Let
+`g = π z + b₁ z ^ (1 + m) + ∑_{i ≥ 2} bᵢ z ^ (1 + i m)` have coefficients in `𝔬`, with `b₁` a unit,
+and let `ϖ ^ m = -π / b₁`. Then `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)` for an integral series `E`
+of order at least two. -/
+lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingCp p} (hπ₀ : π ≠ 0)
+    {g : (valRingCp p)⟦X⟧} (h_degree : ∀ n : ℕ, coeff n g ≠ 0 → ∃ i : ℕ, n = 1 + i * m)
+    (hg₁ : coeff 1 g = π) {b₁ : (valRingCp p)ˣ} (hb₁ : coeff (1 + m) g = b₁) {ϖ : ℂ_[p]}
+    (hϖ : ϖ ^ m = (π * -b₁⁻¹ : valRingCp p)) :
+    ∃ E : (valRingCp p)⟦X⟧,
+      X ^ 2 ∣ E ∧
+      rescale ϖ (seriesToCp g) = (ϖ * π) • seriesToCp (X - X ^ (1 + m) + C π * E) := by
+  refine ⟨rescaleRemainder m π b₁ g,
+    X_pow_dvd_iff.2 fun n hn ↦ by rw [rescaleRemainder, coeff_mk, ite_eq_right (by omega)],
+    ext fun n ↦ ?_⟩
+  simp only [coeff_rescale, coeff_smul, coeff_seriesToCp, map_add, map_sub, coeff_X, coeff_X_pow,
+    coeff_C_mul, smul_eq_mul]
+  simpa [apply_ite (Subtype.val : valRingCp p → ℂ_[p])] using
+    coeff_rescale_eq_rescaleRemainder hm hπ₀ h_degree hg₁ hb₁ hϖ n
+
+/-- Let `π ≠ 0` be an element of a domain. If `S = z + ⋯` and
+`S(π z) = π (S - S ^ q + π E(S))`, then `S - S ^ q ≡ z` modulo `π`. -/
+lemma C_dvd_sub_pow_sub_X_of_rescale_eq {R : Type*} [CommRing R] [IsDomain R] {π : R}
+    (hπ₀ : π ≠ 0) {q : ℕ} {E S : R⟦X⟧} (hS₀ : constantCoeff S = 0) (hS₁ : coeff 1 S = 1)
+    (h_rescale : rescale π S = π • subst S (X - X ^ q + C π * E)) : C π ∣ S - S ^ q - X :=
+  C_dvd_sub_pow_sub_X_of_rescale_eq_smul_subst (IsRegular.of_ne_zero hπ₀).left
+    ⟨E, by ring⟩ hS₀ hS₁ h_rescale
+
+section RescaleSubPow
+
+variable {π : valRingCp p} (hπ₀ : π ≠ 0) (hπ : ‖(π : ℂ_[p])‖ < 1) {q : ℕ} (hq : 1 < q)
+  {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E) {Y : ℂ_[p]⟦X⟧} (hY₀ : constantCoeff Y = 0)
+  (hY₁ : coeff 1 Y = 1)
+  (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E)))
+include hπ₀ hπ hq hE hY₀ hY₁ h_rescale
+
+/-- Let `0 < |π| < 1`, `q > 1` and let `E` be integral of order at least two. A series `Y = z + ⋯`
+with `Y(π z) / π = Y - Y ^ q + π E(Y)` is integral. -/
+lemma mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow : Y ∈ seriesToCp.range := by
+  have h_order : X ^ 2 ∣ X - X ^ q + C π * E - X := by
+    rw [show X - X ^ q + C π * E - X = C π * E - X ^ q by ring]
+    exact (hE.mul_left _).sub (pow_dvd_pow X hq)
+  exact mem_range_seriesToCp_of_rescale_eq (mod_cast hπ₀) hπ hY₀ hY₁ h_order h_rescale
+
+/-- Let `0 < |π| < 1`, `q > 1` and let `E` be integral of order at least two. A series `Y = z + ⋯`
+with `Y(π z) / π = Y - Y ^ q + π E(Y)` comes from an integral series `S`, and `S - S ^ q ≡ z`
+modulo `π`. -/
+lemma exists_seriesToCp_eq_of_rescale_eq :
+    ∃ S : (valRingCp p)⟦X⟧, seriesToCp S = Y ∧ C π ∣ S - S ^ q - X := by
+  obtain ⟨S, rfl⟩ : Y ∈ seriesToCp.range :=
+    mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow hπ₀ hπ hq hE hY₀ hY₁ h_rescale
+  have hS₀ : constantCoeff S = 0 := by simpa [constantCoeff_seriesToCp] using hY₀
+  have hS₁ : coeff 1 S = 1 := by simpa [coeff_seriesToCp] using hY₁
+  -- The functional equation descends to `𝔬[[X]]`.
+  have h_int : rescale π S = π • subst S (X - X ^ q + C π * E) := seriesToCp_injective <| by
+    rwa [seriesToCp_smul, map_subst (.of_constantCoeff_zero' hS₀), seriesToCp_eq_map, ← rescale_map]
+  exact ⟨S, rfl, C_dvd_sub_pow_sub_X_of_rescale_eq hπ₀ hS₀ hS₁ h_int⟩
+
+end RescaleSubPow
 
 open scoped Classical in
 /-- If `π` divides `p`, `q = p ^ e` with `e ≠ 0`, `S(0) = 0` and

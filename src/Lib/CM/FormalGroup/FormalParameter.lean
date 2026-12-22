@@ -265,7 +265,6 @@ lemma exists_scaled_formalParam : ∃ (ϖ : ℂ_[p]) (Y : (valRingCp p)⟦X⟧),
     rw [Subring.coe_mul, Subring.coe_pow, show (c : ℂ_[p]) = ϖ from rfl, hϖ]
     push_cast
     linear_combination -(π : ℂ_[p]) * h_inv
-  -- As `g` is supported in degrees `1 + i k`, terms past `z ^ q` are divisible by `z ^ (2k + 1)`.
   obtain ⟨H, hH⟩ : X ^ (2 * k + 1) ∣
       g - (PowerSeries.C π * X + PowerSeries.C (b₁ : valRingCp p) * X ^ (k + 1)) := by
     refine X_pow_dvd_iff.2 fun n hn ↦ ?_
@@ -287,7 +286,6 @@ lemma exists_scaled_formalParam : ∃ (ϖ : ℂ_[p]) (Y : (valRingCp p)⟦X⟧),
     (IsRegular.of_ne_zero (by
       rw [valRingCp.algebraMap_apply, coe_piPrimeInt]
       exact (map_ne_zero_iff ιₚ ιₚ.injective).2 (piPrime_ne_zero d))).left
-  -- Apply Lubin–Tate scaling over `valRingCp p` to obtain the integral series `Y = T(ϖ z) / ϖ`.
   obtain ⟨Y, hTY, hY₀, -, h_dvd⟩ := exists_map_eq_and_C_dvd_sub_pow_sub_X_of_rescale_eq
     ((mem_maximalIdeal _).2 not_isUnit_piPrimeInt) hπ_reg hc
     C.constantCoeff_formalParam C.coeff_one_formalParam H hT
