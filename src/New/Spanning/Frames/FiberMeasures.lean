@@ -40,8 +40,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 noncomputable section
 namespace New.Floors
-open Matrix MeasureTheory Measure ENNReal NNReal Sum Fintype FloorGroups Place SemilocalField
-  Function Filter Topology
+open Matrix MeasureTheory Measure ENNReal Sum Fintype FloorGroups Place Function Topology
 
 section Place
 variable {A ι κ : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
@@ -106,7 +105,7 @@ def lastEntrySphereIndex (π : Aˣ) (t : A) : skewAdjoint A :=
 /-- For a unit `u` and an s-finite measure `ζ`, the map
 `(t, (s, w), z) ↦ ((s, (w, u t)), z)`, which appends `u t` to the vector `w`, carries
 `modulus u • dt` times `ds dw dζ` to the volume of `A × (κ ⊕ Unit → A)` times `ζ`. -/
-lemma measurePreserving_append_last {Z : Type} [MeasurableSpace Z] (ζ : Measure Z) [SFinite ζ]
+lemma measurePreserving_append_last {Z : Type*} [MeasurableSpace Z] (ζ : Measure Z) [SFinite ζ]
     (u : Aˣ) :
     MeasurePreserving
       (fun ((t, (s, w), z) : A × (A × (κ → A)) × Z) ↦ ((s, w ⊕ᵥ fun _ : Unit ↦ u * t), z))
@@ -298,7 +297,7 @@ lemma ae_normFiberMeasure_dotProduct_eq (b : skewAdjoint A) :
   -- The chart takes values on the quadric where the parameter `p.1.1` is a unit, so almost surely.
   filter_upwards [quasiMeasurePreserving_fst.ae (quasiMeasurePreserving_fst.ae P.ae_isUnit)]
     with p hp
-  rw [star_mulVec_dotProduct, mulVec_mulVec, hB]
+  rw [Matrix.star_mulVec_dotProduct, mulVec_mulVec, hB]
   exact form_flatChart conjTranspose_one hp
 
 end NormFiberMeasure

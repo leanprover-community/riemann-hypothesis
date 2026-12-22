@@ -47,7 +47,7 @@ variable {A : Type} [CommRing A] {𝔰 : Shape} {T : 𝔰.Form A}
 
 /-- `T.splitGram` agrees with Tau Ceti's `TauCeti.splitGram 𝔰.ϱ T`. -/
 private lemma splitGram_eq_tauCeti : T.splitGram = TauCeti.splitGram 𝔰.ϱ T :=
-  (TauCeti.splitGram_eq_fromBlocks 𝔰.ϱ T).symm
+  (TauCeti.hyperbolicGram_eq_fromBlocks (Fin 𝔰.ϱ) T).symm
 
 /-- In the block decomposition `(e, (middle, e*))` of `T.splitGram`, the middle row block has `T`
 on the middle columns and zeros on the isotropic blocks, restricting the matrix product sum to
@@ -245,7 +245,6 @@ theorem exists_big_cell_decomp {A : Type} [Field A] [StarRing A] {T : 𝔰.Form 
     (h_minor : ∀ l : Fin 𝔰.n, leadingMinor (T.frameGram γ) l.castSucc ≠ 0) :
     ∃ u ∈ T.besselU, ∃ u' ∈ T.besselU, ∃ p : ℕ → Aˣ, ∃ σ ∈ T.floorGroup 𝔰.ϱ,
       γ = u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' := by
-  -- Delegate to Tau Ceti's big cell decomposition and extend the Weyl parameters to `ℕ`.
   have hδ (i : Fin (𝔰.ϱ + 2)) (hi : (i : ℕ) ≤ 𝔰.ϱ) :
       Matrix.frameMinor T
         ((toTauG γ : GL 𝔰.BesselIndex A) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i ≠ 0 := by
@@ -272,7 +271,6 @@ theorem big_cell_unique (hσ : σ ∈ floorGroup 𝔰.ϱ) {v w : T.besselU × T.
     (h_eq : (v.1 : T.G) * (weylElem 𝔰.ϱ p * σ) * (v.2 : T.G)⁻¹ =
       (w.1 : T.G) * (weylElem 𝔰.ϱ q * σ) * (w.2 : T.G)⁻¹) :
     (∀ a : Fin 𝔰.ϱ, p a = q a) ∧ v = w := by
-  -- Transport the equality via `toTauG` into the `u⁻¹ w_p σ u'` form and apply Tau Ceti.
   have h_tau := congrArg toTauG h_eq
   simp only [map_mul, map_inv, toTauG_weylElem, ← mul_assoc] at h_tau
   rw [← inv_inv (toTauG (v.1 : T.G)), ← inv_inv (toTauG (w.1 : T.G))] at h_tau
@@ -297,7 +295,6 @@ theorem big_cell_factors_mem_intGL {R : Subring A} [IsStarStable R]
     (h_int : (u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u').val ∈ intGL 𝔰.BesselIndex R) :
     u.val ∈ intGL 𝔰.BesselIndex R ∧ σ.val ∈ intGL 𝔰.BesselIndex R ∧
       u'.val ∈ intGL 𝔰.BesselIndex R := by
-  -- Convert `intGL` to Tau Ceti's level-one congruence subgroup `K_R(1)` and apply Tau Ceti.
   rw [mem_intGL_iff_mem_besselCongruenceSubgroup_one, map_mul, map_mul, map_mul, map_inv,
     toTauG_weylElem, ← mul_assoc (toTauG u)⁻¹] at h_int
   obtain ⟨hu_int, hσ_int, hu'_int⟩ :=
