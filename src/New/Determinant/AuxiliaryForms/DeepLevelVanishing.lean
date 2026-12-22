@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.PeriodDetection
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
@@ -177,28 +178,6 @@ lemma beta_le_m (h_size : HasDeepLevelSizes D n A L N β m) :
   have hA : N < A := h_size.exponent_lt
   exact (le_self_pow₀ one_le (by lia)).trans h_size.pow_le
 
-/-- The comparison of constants behind `integral_typeKernelMajorant_le`. Of the size conditions for
-the deep level it uses `8 (card n + 1)² < A`, `N < A`, `2000 (card n + L + 1)⁶ ≤ β` and
-`β ^ (20 A (D.f + 1)) ≤ m`. The left side is the `D.f`-th power of the bound for the local
-integrals; it is small against `m`. -/
-lemma pow_places_le_div (h_size : HasDeepLevelSizes D n A L N β m) :
-    (8 * (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * 2 ^ (2 * A)) ^ D.f ≤
-      m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f := by
-  have hA : 8 * (card n + 1) ^ 2 < A := h_size.rank_sq_lt
-  have hN : N < A := h_size.exponent_lt
-  have hβ₁₆ : 16 ≤ β := h_size.sixteen_le
-  have exponent_le : 1 + 2 * card n ^ 2 + 2 * A + (N + 2 * (3 * A)) ≤ 20 * A := by grind
-  rw [le_div_iff₀ (by positivity), le_div_iff₀ (by positivity)]
-  calc
-    _ ≤ (β * β ^ (2 * card n ^ 2) * β ^ (2 * A)) ^ D.f * (β ^ N * (β * β) ^ (3 * A)) ^ D.f *
-        (β * β) := by
-      gcongr
-      exacts [by linarith, h_size.rank_pow_le, by linarith, by linarith]
-    _ = β ^ ((1 + 2 * card n ^ 2 + 2 * A + (N + 2 * (3 * A))) * D.f + 2) := by ring
-    _ ≤ β ^ (20 * A * (D.f + 1)) :=
-      pow_le_pow_right₀ (by linarith) (by linarith [Nat.mul_le_mul_right D.f exponent_le])
-    _ ≤ m := h_size.pow_le
-
 end
 
 /-- Under the size conditions `HasDeepLevelSizes`, `D.M * κ²` is at most `β ≤ m`. Here
@@ -251,17 +230,14 @@ lemma integral_typeKernelMajorant_le :
   have hA : 8 * (card n + 1) ^ 2 < A := h_size.rank_sq_lt
   let factor (w : NumberField.InfinitePlace D.E) (g : USign s) : ℝ :=
     (l w).formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (2 * A)
-  let C : ℝ := 8 * (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * 2 ^ (2 * A)
-  have tail (w : NumberField.InfinitePlace D.E) :
-      Integrable (factor w) ∧ ∫ g : USign s, factor w g ≤ C :=
+  have tail (w : NumberField.InfinitePlace D.E) :=
     integral_tail_le (hg := h_gap w) (hl w) (2 * A) (by lia)
   -- `(… :)`: matching `∏ i, ?f i (u i)` against the goal would unfold the product.
-  refine ⟨(Integrable.fintype_prod fun w ↦ (tail w).left :), ?_⟩
-  calc ∫ u : GInf D.E s, ∏ w, factor w (u w)
-    _ = ∏ w, ∫ g : USign s, factor w g := integral_fintype_prod_volume_eq_prod factor
-    _ ≤ C ^ D.f := (prod_le_prod₀ (fun w _ ↦ by positivity [formalDegree_pos (h_gap w)])
-      fun w _ ↦ (tail w).right).trans_eq (by rw [prod_const, card_univ])
-    _ ≤ m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f := h_size.pow_places_le_div
+  refine ⟨(Integrable.fintype_prod fun w ↦ (tail w).left :),
+    TauCeti.integral_fintype_prod_le_of_integral_mem_Icc (n := card n) _
+      (by linarith [h_size.sixteen_le]) (by grind) h_size.exponent_lt.le h_size.pow_le factor
+      fun w ↦ ⟨integral_nonneg fun _ ↦ by positivity [formalDegree_pos (h_gap w)],
+        (tail w).right.trans (by gcongr; exact h_size.rank_pow_le)⟩⟩
 
 /-- The kernel `typeKernel l s` varies slowly. Let the parameters `l w` have large gaps for `4 A`
 and entries bounded by `L`, and assume the size conditions `HasDeepLevelSizes D n A L N β m`: `β`
