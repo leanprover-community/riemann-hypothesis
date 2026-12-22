@@ -48,7 +48,7 @@ namespace New
 open NumberField Function Finset DiscreteModule Fintype Subgroup IsLargeLevel
 
 /-- The image of a finite abelian group has no more points killed by `ℓ` than the group. -/
-lemma card_torsionBy_le_of_surjective {Y B : Type} [AddCommGroup Y] [AddCommGroup B] [Finite Y]
+lemma card_torsionBy_le_of_surjective {Y B : Type*} [AddCommGroup Y] [AddCommGroup B] [Finite Y]
     (ℓ : ℕ) {p : Y →+ B} (hp : Surjective p) :
     Nat.card (Submodule.torsionBy ℕ B ℓ) ≤ Nat.card (Submodule.torsionBy ℕ Y ℓ) := by
   have : Finite B := .of_surjective p hp
@@ -483,6 +483,7 @@ lemma card_torsionBy_cocycles_mul_pow_le (hm : ℓ ∣ m)
 
 end Procyclic
 
+open Classical in
 /-- Relations modulo `ℓ`. Let `ℓ ∣ m`, and let `M[ℓ]` have order `ℓ`. Let `κ` be a continuous
 character with values in `1 + 4 ℤ_ℓ` (so its image is procyclic) whose kernel lies in `U ∪ U c⁻¹`.
 Let the local condition be zero at the primes not above `ℓ` and vanishing on `ker κ` above `ℓ`. If
@@ -499,10 +500,8 @@ theorem exists_pow_le_card_reductions [Finite M] (hm : ℓ ∣ m)
     (h_card : Nat.card {a : M // ℓ • a = 0} = ℓ)
     (h_allowed : ∀ v : FinPlace K,
       D.allowed v = .pi {g : decompGroup Gal(Ω/K) (D.place v) | ↑ℓ ∈ v.asIdeal → κ g = 1} ⊥) :
-    open Classical in
     ∃ T : Finset (FinPlace K), D.localPrimes ⊆ T ∧
       ℓ ^ (#{v ∈ D.localPrimes | ↑ℓ ∉ v.asIdeal} + 1) ≤ Nat.card (D.reductions ℓ T) := by
-  classical
   -- A family of split primes whose Frobenius elements detect roots, such that every family of
   -- characters that kills the values of the cocycles at the `γ i` comes from a relation off `T`.
   obtain ⟨q, _, ι, _, I, s, γ, T, hS, hST, -, h_detect, -, h_forms⟩ :=
