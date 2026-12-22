@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.Perfect.ValuationRing
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
@@ -547,88 +549,6 @@ lemma exists_maximal_tensorPush_ne_zero (hz : z ≠ 0) :
     zorn_le_nonempty₀ good h_chain _ ⟨a, AlgHom.id S a.obj, h_id.trans_ne hz, rfl⟩
   exact ⟨m, h_max⟩
 
-/-- If `k : R →ₐ[S₀] B` maps into a reduced ring, is nonzero, and for any two elements of `R` one of
-their images under `k` divides the other, then `ker k` is a prime ideal. -/
-private lemma isPrime_ker_of_dvd_total {S₀ R B : Type*} [CommRing S₀] [CommRing R] [CommRing B]
-    [IsReduced B] [Algebra S₀ R] [Algebra S₀ B] (k : R →ₐ[S₀] B) (hk : k.toLinearMap ≠ 0)
-    (h_total : ∀ x y : R, k x ∣ k y ∨ k y ∣ k x) :
-    (RingHom.ker k.toRingHom).IsPrime := by
-  refine ⟨fun h_top ↦ hk (LinearMap.ext fun x ↦
-    (eq_top_iff.mp h_top trivial : x ∈ RingHom.ker k.toRingHom)),
-    fun {x y} hxy ↦ ?_⟩
-  -- If `a ∣ b`, then `ab ∣ b²`. A zero product therefore forces `b = 0` by reducedness.
-  have eq_zero_of_dvd {a b : B} (h_dvd : a ∣ b) (h_mul : a * b = 0) : b = 0 := by
-    have h_square : a * b ∣ b * b := mul_dvd_mul_right h_dvd b
-    rw [h_mul, zero_dvd_iff] at h_square
-    exact IsReduced.eq_zero b ⟨2, by rwa [pow_two]⟩
-  have h_mul : k x * k y = 0 := (map_mul k x y).symm.trans hxy
-  exact (h_total x y).elim (fun h ↦ .inr (eq_zero_of_dvd h h_mul))
-    (fun h ↦ .inl (eq_zero_of_dvd h ((mul_comm _ _).trans h_mul)))
-
-omit [ThePrime p] in
-/-- The saturation of the image of a map between perfect rings by the nonzerodivisors in the
-image is perfect. -/
-private lemma perfectRing_saturation_range {S₀ R A : Type} [CommRing S₀] [CommRing R] [CommRing A]
-    [Algebra S₀ R] [Algebra S₀ A] [hR : PerfectRing R p] [hA : PerfectRing A p]
-    (f : R →ₐ[S₀] A) :
-    PerfectRing (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) p := by
-  have h_inj : Function.Injective
-      (fun x : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left ↦ x ^ p) :=
-    fun x y h ↦ Subtype.ext (hA.bijective_frobenius.injective (congrArg Subtype.val h))
-  refine ⟨⟨h_inj, fun ⟨y, hy⟩ ↦ ?_⟩⟩
-  obtain ⟨y, rfl⟩ := hA.bijective_frobenius.surjective y
-  obtain rfl | hp := Nat.eq_zero_or_pos p
-  · exact ⟨1, Subtype.ext (by simp)⟩
-  obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := hy
-  obtain ⟨x, hx : f x = v ^ (p - 1) * (v * y ^ p)⟩ := mul_mem (pow_mem hv_range (p - 1)) hvy
-  obtain ⟨x, rfl⟩ : ∃ r : R, r ^ p = x := hR.bijective_frobenius.surjective x
-  have h_pow : f x ^ p = (v * y) ^ p := by
-    rw [← map_pow, hx, ← mul_assoc, pow_sub_one_mul hp.ne', mul_pow]
-  exact ⟨⟨y, v, ⟨hv_range, hv_nzd⟩, x, hA.bijective_frobenius.injective h_pow⟩, rfl⟩
-
-/-- Let `f : R →ₐ[S₀] A` map into an integral domain `A`, and let `y`, `z` lie in the saturation of
-`f.range` by its nonzerodivisors in `A`. If `y` divides `z` in `A`, then `y` divides `z` in the
-saturation. -/
-private lemma dvd_of_coe_dvd_saturation_range {S₀ R A : Type*} [CommRing S₀] [CommRing R]
-    [CommRing A] [IsDomain A] [Algebra S₀ R] [Algebra S₀ A] (f : R →ₐ[S₀] A)
-    {y z : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left}
-    (h_yz : (y : A) ∣ z) : y ∣ z := by
-  let V := f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left
-  obtain ⟨w, hw⟩ := h_yz
-  obtain rfl | hy := eq_or_ne y 0
-  · refine ⟨0, Subtype.ext ?_⟩
-    simp only [ZeroMemClass.coe_zero, zero_mul] at hw ⊢
-    exact hw
-  obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := y.property
-  have h_mem : v * y * w ∈ V := by
-    rw [mul_assoc, ← hw]
-    exact mul_mem (f.range.le_saturation hv_range) z.property
-  have hw_mem : w ∈ V := f.range.mem_saturation_of_mul_mem_left h_mem
-    ⟨hvy, mul_mem hv_nzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
-  exact ⟨⟨w, hw_mem⟩, Subtype.ext hw⟩
-
-/-- Let `f : R →ₐ[S₀] A` map into an integral domain `A` so that for any two elements of `R` one of
-their images under `f` divides the other. Then the saturation of `f.range` by its nonzerodivisors
-in `A` is a valuation ring. -/
-private lemma valuationRing_saturation_range {S₀ R A : Type*} [CommRing S₀] [CommRing R]
-    [CommRing A] [IsDomain A] [Algebra S₀ R] [Algebra S₀ A] (f : R →ₐ[S₀] A)
-    (h_total : ∀ x y : R, f x ∣ f y ∨ f y ∣ f x) :
-    ValuationRing (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) := by
-  let V := f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left
-  -- Divisibility in the domain passes to `V`: a quotient of two elements of `V` lies in `V`.
-  have h_dvd {y z : V} (h_yz : (y : A) ∣ z) : y ∣ z := dvd_of_coe_dvd_saturation_range f h_yz
-  -- Cancelling a common nonzerodivisor `v' * v` reduces divisibility in `V` to `f u ∣ f u'`.
-  have h_dvd_of_image {y z v v' : A} {u u' : R} (h_nzd : v' * v ∈ nonZeroDivisors A)
-      (hu : f u = v' * (v * y)) (hu' : f u' = v * (v' * z)) (huu' : f u ∣ f u') : y ∣ z := by
-    rwa [hu, hu', ← mul_assoc, ← mul_assoc, mul_comm v v',
-      dvd_cancel_left_mem_nonZeroDivisors h_nzd] at huu'
-  refine iff_dvd_total.mpr ⟨fun ⟨y, v, ⟨hv, hv_nzd⟩, hy⟩ ⟨z, v', ⟨hv', hv'_nzd⟩, hz⟩ ↦ ?_⟩
-  obtain ⟨u, hu⟩ := mul_mem hv' hy
-  obtain ⟨u', hu'⟩ := mul_mem hv hz
-  exact (h_total u u').imp
-    (fun huu' ↦ h_dvd (h_dvd_of_image (mul_mem hv'_nzd hv_nzd) hu hu' huu'))
-    fun huu' ↦ h_dvd (h_dvd_of_image (mul_mem hv_nzd hv'_nzd) hu' hu huu')
-
 /-- Let S be an O^♭-algebra, and ψ: a → d, k: d → b be maps of perfect S-algebras with k ≠ 0,
 such that for any two elements of a one of their images under ψ divides the other, and likewise
 for k on d. Then kψ factors, by S-linear maps α: a → V and β: V → b, through a perfect S-algebra
@@ -638,51 +558,27 @@ lemma exists_perfect_valuationRing_factor {ψ : a.obj →ₐ[S] d.obj} {k : d.ob
     (hk_total : ∀ x y : d.obj, k x ∣ k y ∨ k y ∣ k x) :
     ∃ (V : PerfectAlg p S) (α : a.obj →ₗ[S] V.obj) (β : V.obj →ₗ[S] b.obj),
       (k.comp ψ).toLinearMap = β ∘ₗ α ∧ ∃ _ : IsDomain V.obj, ValuationRing V.obj := by
-  -- `d ⧸ ker k` is a perfect domain. Inside it, `V` is the saturation of the image of `a`: the
-  -- `y` with `v * y` in the image for some `v ≠ 0` in the image.
   have : IsReduced b.obj := isReduced_of_perfectRing b.property
-  have h_prime : (RingHom.ker k.toRingHom).IsPrime :=
-    isPrime_ker_of_dvd_total k hk hk_total
-  have h_perf : PerfectRing (d.obj ⧸ RingHom.ker k.toRingHom) p := by
-    refine perfectRing_of_pow_surjective natCast_eq_zero_of_algebra_oFlat fun y ↦ ?_
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨x, rfl⟩ := d.property.bijective_frobenius.surjective y
-    exact ⟨mkₐ S _ x, rfl⟩
-  let f : a.obj →ₐ[S] d.obj ⧸ RingHom.ker k.toRingHom := (mkₐ S (RingHom.ker k.toRingHom)).comp ψ
-  let V : Subalgebra S (d.obj ⧸ RingHom.ker k.toRingHom) :=
-    f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors _) inf_le_left
-  have hV_perf : PerfectRing V p :=
-    perfectRing_saturation_range f
-  have hV_val : ValuationRing V := valuationRing_saturation_range f fun x y ↦
-    (hψ_total x y).imp (map_dvd (mkₐ S (RingHom.ker k.toRingHom)))
-      (map_dvd (mkₐ S (RingHom.ker k.toRingHom)))
-  -- `α` is `f` with values in `V`, and `β` is `k` on `V`; `k ∘ ψ = β ∘ α` by definition.
-  let α : a.obj →ₐ[S] V := f.codRestrict V fun x ↦ f.range.le_saturation ⟨x, rfl⟩
-  let β : V →ₐ[S] b.obj := (kerLiftAlg k).comp V.val
-  exact ⟨⟨.of S V, hV_perf⟩, α.toLinearMap, β.toLinearMap, rfl, inferInstance, hV_val⟩
+  have : Nontrivial b.obj := not_subsingleton_iff_nontrivial.mp fun _ ↦ hk (Subsingleton.elim _ _)
+  have : Nontrivial d.obj := k.toRingHom.domain_nontrivial
+  have : CharP d.obj p := .of_ringHom_of_ne_zero (algebraMap OFlat d.obj) p (NeZero.ne p)
+  obtain ⟨V, _, _, _, _, _, α, β, h_fac, -⟩ :=
+    AlgHom.exists_perfect_valuationRing_factor p ψ k hψ_total hk_total
+  exact ⟨⟨.of S V, ‹_›⟩, α.toLinearMap, β.toLinearMap, by rw [← h_fac]; rfl, ‹_›, ‹_›⟩
 
-/-- Let p^♭ kill the O^♭-module N, and let I be an ideal of the perfect S-algebra a such that the
-image of p^♭ in a divides every element of I, or is radical in a. Then for every perfect S-algebra
-D the map I ⊗ D ⊗ N ⊗ 𝔪 → a ⊗ D ⊗ N ⊗ 𝔪 is zero. -/
-private lemma rTensor_ideal_subtype_eq_zero (hN : ∀ x : N, pFlat • x = 0) (I : Ideal a.obj)
-    (hI : (∀ y ∈ I, algebraMap OFlat a.obj pFlat ∣ y) ∨ IsRadical (algebraMap OFlat a.obj pFlat))
-    (D : PerfectAlg p S) :
-    (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 := by
-  ext y w x m
-  -- Write `m = s • c` with `pFlat ∣ s ^ j`; then `pFlat` divides `s * y` in both cases of `hI`.
-  obtain ⟨s, c, rfl, j, hj : pFlat ∣ s ^ j⟩ := m.exists_smul_eq pFlat_ne_zero
-  obtain ⟨y', hy'⟩ : algebraMap OFlat a.obj pFlat ∣ algebraMap OFlat a.obj s * y := by
-    rcases hI with h_dvd | h_rad
-    · exact (h_dvd y y.property).mul_left _
-    · refine (h_rad j _ ?_).mul_right _
-      simpa only [map_pow] using map_dvd (algebraMap OFlat a.obj) hj
-  -- Move `s` from `m` to `y`, and `pFlat` back to `x`, which it kills by `hN`.
-  calc (y : a.obj) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] (s • c)))
-    _ = (algebraMap OFlat a.obj s * y) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] c)) := by
-      rw [tmul_smul, tmul_smul, ← smul_tmul, Algebra.smul_def]
-    _ = y' ⊗ₜ[S] (w ⊗ₜ[OFlat] ((pFlat • x) ⊗ₜ[OFlat] c)) := by
-      rw [hy', ← Algebra.smul_def, smul_tmul, ← tmul_smul, smul_tmul']
-    _ = 0 := by simp [hN]
+/-- Every element factors as a product of two nonunits by taking a sufficiently small root. -/
+private lemma maximalIdealFlat_idempotent : IsIdempotentElem (maximalIdeal OFlat) :=
+    le_antisymm Ideal.mul_le_left fun m hm ↦ by
+      obtain ⟨s, k, hsk, n, hn⟩ := MaxIdealFlat.exists_smul_eq ⟨m, hm⟩ pFlat_ne_zero
+      have hs : s ∈ maximalIdeal OFlat := fun hu ↦
+        not_isUnit_pFlat (isUnit_of_dvd_unit hn (hu.pow n))
+      exact (show s * (k : OFlat) = m from congrArg Subtype.val hsk) ▸ Ideal.mul_mem_mul hs k.2
+
+/-- Every nonunit has a power divisible by the pseudouniformizer. -/
+private lemma maximalIdealFlat_le_radical : maximalIdeal OFlat ≤ (span {pFlat}).radical :=
+  fun _ hm ↦
+    let ⟨n, hn⟩ := OFlat.exists_dvd_pow hm pFlat_ne_zero
+    ⟨n, mem_span_singleton.mpr hn⟩
 
 /-- Let φ: b → d be a map of perfect S-algebras, a a perfect S-algebra, and let p^♭ kill the
 O^♭-module N. Let I be an ideal of a such that the image of p^♭ in a divides every element of I,
@@ -692,18 +588,12 @@ factor through φ. -/
 lemma tensorPush_quotient_ne_zero (hN : ∀ x : N, pFlat • x = 0) (hz : z ≠ 0) (I : Ideal a.obj)
     (hI : (∀ y ∈ I, algebraMap OFlat a.obj pFlat ∣ y) ∨ IsRadical (algebraMap OFlat a.obj pFlat)) :
     tensorPush (mkₐ S I).toLinearMap z ≠ 0 := by
-  -- It is enough that `I ⊗ D ⊗ N ⊗ 𝔪 → a ⊗ D ⊗ N ⊗ 𝔪` is zero: then the coefficients for `a` and
-  -- for `a ⧸ I` are isomorphic.
-  have h_zero (D : PerfectAlg p S) :
-      (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 :=
-    rTensor_ideal_subtype_eq_zero hN I hI D
-  have h_bij (D : PerfectAlg p S) :
-      Bijective ((I.restrictScalars S).mkQ.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat))) :=
-    ⟨ker_eq_bot.mp (by rw [rTensor_mkQ, h_zero, range_zero]),
-      rTensor_surjective _ (Submodule.mkQ_surjective _)⟩
   refine (map_ne_zero_iff _ (Bijective.injective ?_)).mpr hz
   exact push_bijective_of_isIso
-    (isoOfAppBijective _ fun D ↦ map_bijective.mpr (h_bij D)).isIso_hom n
+    (isoOfAppBijective _ fun D ↦ map_bijective.mpr <|
+      I.rTensor_mkQ_bijective_of_isIdempotentElem (maximalIdeal OFlat)
+        maximalIdealFlat_idempotent maximalIdealFlat_le_radical hN hI).isIso_hom
+    n
 
 /-- Let S be a perfect O^♭-algebra, i: S → d and k: d → a maps of perfect S-algebras, ρ: V → a a
 faithfully flat map of S-algebras, and N an O^♭-module. Then every class x in
