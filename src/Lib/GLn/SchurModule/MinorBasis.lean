@@ -218,7 +218,6 @@ private def rowEquiv (t : Φ) : Fin (rowCount c t) ≃ {a : m // c a = t} :=
 private abbrev MultiVar : Type := Σ t : Φ, Fin (rowCount c t) × Fin (maxHeight h)
 private abbrev SSYTFamily : Type := ∀ t : Φ, BoundedSSYT (rowCount c t) (colourDiagram τ h t)
 
-/-- Injection of the finite multi-place variables into `m × ℕ`. -/
 private def varEmb (p : MultiVar h c) : m × ℕ := ((rowEquiv c p.1 p.2.1).val, (p.2.2 : ℕ))
 
 private lemma varEmb_injective : Function.Injective (varEmb h c) := by
@@ -229,7 +228,6 @@ private lemma varEmb_injective : Function.Injective (varEmb h c) := by
   exact Sigma.ext rfl (heq_of_eq (Prod.ext
     ((rowEquiv c t₁).injective (Subtype.ext hrow)) (Fin.ext hcol)))
 
-/-- Projection onto columns `< maxHeight h`, mapping further columns to `0`. -/
 private def polyProj (R : Type) [CommRing R] :
     MatrixPoly m R →ₐ[R] MvPolynomial (MultiVar h c) R :=
   aeval fun p ↦ if hp : p.2 < maxHeight h then
@@ -239,7 +237,6 @@ private def polyProj (R : Type) [CommRing R] :
 so `rename (varEmb h c)` recovers it from `polyProj`. -/
 private lemma rename_varEmb_polyProj {R : Type} [CommRing R] {f : MatrixPoly m R}
     (hf : f ∈ nabla R c (columnWeight τ h)) : rename (varEmb h c) (polyProj h c R f) = f := by
-  -- Test semi-invariance on the diagonal projection onto the first `maxHeight h` columns.
   let b : Φ × ℕ × ℕ → MatrixPoly m R :=
     fun p ↦ if p.2.1 = p.2.2 ∧ p.2.1 < maxHeight h then 1 else 0
   have hcomp : (rename (varEmb h c)).comp (polyProj h c R) = aeval (borelMul c b X) :=
@@ -274,8 +271,7 @@ private lemma polyProj_mem_multiDualWeylModule {R : Type} [CommRing R] {f : Matr
         aeval (borelMul c b y) := algHom_ext fun ⟨a, k⟩ ↦ by
     rw [AlgHom.comp_apply, polyProj, aeval_X, aeval_X]
     split_ifs with hk
-    · -- Upper triangularity of `B` truncates the matrix product to indices `i ≤ k`.
-      rw [aeval_X, Matrix.mul_apply, borelMul, sum_subset (range_mono (Nat.succ_le_of_lt hk))
+    · rw [aeval_X, Matrix.mul_apply, borelMul, sum_subset (range_mono (Nat.succ_le_of_lt hk))
         fun i hi hik ↦ by
           have hlt : (⟨k, hk⟩ : Fin (maxHeight h)) < ⟨i, mem_range.mp hi⟩ :=
             Fin.mk_lt_mk.mpr (by rw [mem_range] at hik; omega)
@@ -291,7 +287,6 @@ private lemma polyProj_mem_multiDualWeylModule {R : Type} [CommRing R] {f : Matr
   rw [← AlgHom.comp_apply, hevalYB, ← AlgHom.comp_apply, hevalY, ← hweight]
   exact mem_nabla.mp hf S b y
 
-/-- Read a family of bounded semistandard tableaux as a `ColoredTableau c τ h` via `colEquiv`. -/
 private def toColoredTableau (T : SSYTFamily τ h c) : ColoredTableau c τ h :=
   fun j s ↦
     let col := colEquiv τ h (τ j) ⟨j, rfl, Fin.pos s⟩
@@ -308,7 +303,6 @@ private lemma minorProduct_toColoredTableau (R : Type) [CommRing R] (T : SSYTFam
         (bideterminant R (colourDiagram τ h t) (colourDiagram_colLen_le τ h t)
           (ssytFilling (T t)))) := by
   classical
-  -- Drop zero-height columns (whose minor is `1`), then group positive-height columns by colour.
   have hzero : ∏ j ∈ univ.filter (fun j : J ↦ ¬ 0 < h j),
       minor R (fun s ↦ (toColoredTableau τ h c T j s).val) = 1 :=
     prod_eq_one fun j hj ↦ by
@@ -345,7 +339,6 @@ private lemma character_toColoredTableau (hli : LinearIndependent ℂ fun T : SS
   obtain rfl : M = rowCount c t := by
     rw [← Fintype.card_fin M, Fintype.card_congr (e.trans e'.symm), Fintype.card_fin]
   let μ₀ : YoungDiagram := colourDiagram τ h t
-  -- Compare row-scaling eigenvalues of `minorProduct ℂ (toColoredTableau T)` and `bideterminant`.
   let scale : MatrixPoly m ℂ →ₐ[ℂ] MatrixPoly m ℂ := aeval fun p ↦ C (x p.1) * X p
   have hcomm : scale.comp (rename (varEmb h c ∘ Sigma.mk t)) =
       (rename (varEmb h c ∘ Sigma.mk t)).comp (mvPolynomialMulLeft (diagonal (x ∘ e'))) :=
@@ -391,7 +384,6 @@ private lemma character_toColoredTableau (hli : LinearIndependent ℂ fun T : SS
     rw [TauCeti.diagramSchurPoly_eq_zero_of_lt_colLen hlt, map_zero, zero_mul]
     simp only [alternant, hne, ite_false]
 
-/-- Existence of a standard minor family when the colour type `Φ` is finite. -/
 private lemma exists_isStdMinorFamily_of_fintype :
     ∃ (ι : Type) (_ : Fintype ι) (I : ι → ColoredTableau c τ h), IsStdMinorFamily I := by
   have hli (R : Type) [CommRing R] :
@@ -434,7 +426,6 @@ lemma exists_isStdMinorFamily {Φ J m : Type} [Fintype m] [Fintype J] (c : m →
   rcases isEmpty_or_nonempty Φ with hΦ | ⟨⟨t₀⟩⟩
   · let : Fintype Φ := Fintype.ofIsEmpty
     exact exists_isStdMinorFamily_of_fintype τ h c
-  -- Restrict to the nonempty finite set of colours containing `t₀` and all row/column colours.
   let active : Finset Φ := insert t₀ (image c univ ∪ image τ univ)
   let t_act : active := ⟨t₀, mem_insert_self _ _⟩
   let c₀ : m → active := fun a ↦
@@ -446,8 +437,7 @@ lemma exists_isStdMinorFamily {Φ J m : Type} [Fintype m] [Fintype J] (c : m →
   obtain ⟨ι, _, I₀, hI₀⟩ := exists_isStdMinorFamily_of_fintype τ₀ h c₀
   refine ⟨ι, inferInstance, fun i j s ↦ ⟨(I₀ i j s).val, congrArg Subtype.val (I₀ i j s).prop⟩,
     fun R _ ↦ hI₀.linearIndependent R, fun R _ f hf ↦ ?_, ?_⟩
-  · -- Extend `b₀` by `0` outside `active` to pass semi-invariance from `c` to `c₀`.
-    refine hI₀.nabla_le_span R (mem_nabla.mpr fun S _ _ b₀ y ↦ ?_)
+  · refine hI₀.nabla_le_span R (mem_nabla.mpr fun S _ _ b₀ y ↦ ?_)
     let b : Φ × ℕ × ℕ → S := fun p ↦ if hp : p.1 ∈ active then b₀ (⟨p.1, hp⟩, p.2) else 0
     have hmul : borelMul c₀ b₀ y = borelMul c b y :=
       funext fun ⟨a, k⟩ ↦ by simp [borelMul, b, c₀, (c₀ a).prop]
