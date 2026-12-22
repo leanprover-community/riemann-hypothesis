@@ -899,15 +899,12 @@ lemma SidePairing.exists_stop_of_aligned_windows {ε : k.Letter → ℤˣ} {β :
     (∃ q ∈ S.stopPoints c i e η l, P.IsSafeMoveSnd κ q (φ ^ l • x₀' - x')) ∨
       ∃ q' ∈ S'.stopPoints c' i e η l, P.IsSafeMoveFst κ (φ ^ l • x₀ - x) q' := by
   obtain rfl | rfl := Int.units_eq_one_or ρ
-  · have h_down (a : ℕ) (ha : a < l) : ∀ u ∈ S.jumpSet (i.stepBack a), u ≤ η :=
-      jump_le_of_fitsWindows (hU _).1 ((h_sign a ha).imp_left neg_inj.2)
-    have h_up (a : ℕ) (ha : a < l) : ∀ u ∈ S'.jumpSet (i.stepBack a), -η ≤ u :=
-      neg_le_jump_of_fitsWindows (hU _).2 (h_sign a ha)
+  · obtain ⟨h_down, h_up⟩ := forall₂_and.1 fun a ha ↦
+      jump_bounds_of_fitsOppositeWindows (hU (i.stepBack a)) (h_sign a ha)
     exact .inl (P.exists_mem_stopPoints_isSafeMoveSnd hl h_kill h_down h_up hx hx' hx₀')
-  · have h_down (a : ℕ) (ha : a < l) : ∀ u ∈ S'.jumpSet (i.stepBack a), u ≤ η :=
-      jump_le_of_fitsWindows (hU _).2 (h_sign a ha)
-    have h_up (a : ℕ) (ha : a < l) : ∀ u ∈ S.jumpSet (i.stepBack a), -η ≤ u :=
-      neg_le_jump_of_fitsWindows (hU _).1 ((h_sign a ha).imp_left neg_eq_iff_eq_neg.2)
+  · obtain ⟨h_down, h_up⟩ := forall₂_and.1 fun a ha ↦
+      jump_bounds_of_fitsOppositeWindows (hU (i.stepBack a)).swap
+        ((h_sign a ha).imp_left neg_eq_iff_eq_neg.2)
     exact .inr (P.exists_mem_stopPoints_isSafeMoveFst hl h_kill h_down h_up hx' hx hx₀)
 
 end PairingSide

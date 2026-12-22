@@ -1038,9 +1038,7 @@ private lemma isScaledCupCoboundary_of_mem_deepConstants {k : KummerChart Γ} {O
   refine P.isScaledCupCoboundary_of_stops_at_all_letters x x' h_kill
     (fun i ↦ mem_standardPoints_of_plainDepth (hx_plain i)) hx'_standard (fun i ↦ ?_) le_rfl
   obtain hε | hε := units_eq_one_or (ε i)
-  · have h_down : ∀ u ∈ T.jumpSet i, u ≤ η :=
-      jump_le_of_fitsWindows (h_window i).1 (.inl (neg_inj.2 hε))
-    have h_up : ∀ u ∈ S.jumpSet i, -η ≤ u := neg_le_jump_of_fitsWindows (h_window i).2 (.inl hε)
+  · obtain ⟨h_down, h_up⟩ := jump_bounds_of_fitsOppositeWindows (h_window i) (.inl hε)
     exact .inl (P.exists_mem_stopPoints_isSafeMoveSnd one_pos (h_kill i)
       (forall_mem_U_stepBack_of_lt_one h_down)
       (forall_mem_U_stepBack_of_lt_one h_up) (hx_plain i) (hx'_standard i) (hx' (i.stepBack 1)))

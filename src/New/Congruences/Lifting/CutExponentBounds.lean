@@ -510,12 +510,13 @@ lemma exists_mem_pointsOver_ruleBound_le_of_isLongGap {ε : k.Letter → ℤˣ} 
   have h_opposite (a : ℕ) (ha : a < l) (hat : a ≠ t) :
       σ (i.stepBack a) = 1 ∨ β (i.stepBack a) + V ≤ η := by
     simpa only [h_pivot, Int.units_ne_iff_eq_neg, neg_neg] using h_sign a ha hat
+  obtain ⟨h_down, h_up⟩ := forall₂_and.1 fun a ha ↦ forall_and.1 fun hat ↦
+    jump_bounds_of_fitsOppositeWindows (h_window (i.stepBack a)) (h_opposite a ha hat)
   obtain ⟨q, hq⟩ :=
-    pointsOver_longGapDepth_nonempty hη hW hR h_sizes hH h_shift hl h_cut h_gap h_pivot
-    (fun a ha hat ↦ neg_le_jump_of_fitsWindows (hR _) (h_opposite a ha hat)) c
+    pointsOver_longGapDepth_nonempty hη hW hR h_sizes hH h_shift hl h_cut h_gap h_pivot h_up c
   refine ⟨q, hq, fun a u hu v ↦ ruleBound_le_inf_add_longGapDepth ht (by omega) (fun ha hat ↦ ?_) ?_
     v⟩
-  · exact jump_le_of_fitsWindows (hR' _) ((h_opposite a ha hat).imp_left neg_inj.2) u hu
+  · exact h_down a ha hat u hu
   · -- The jumps at the pivot are less than `η + 2 b`.
     rintro rfl
     grind [low_or_far_of_fitsWindows (hR' _) hu]
