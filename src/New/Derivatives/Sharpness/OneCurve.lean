@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Submultiplicative
 import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
 import TauCeti.RingTheory.PowerSeries.MaxDerivNorm
@@ -95,23 +96,6 @@ end LargestCoefficient
 open Nat PowerSeries
 
 namespace New
-
-/-- If a nonnegative submultiplicative sequence dominates `b ^ q` for arbitrarily large `q`,
-where `0 < b`, then it dominates `b ^ n` for every `n` (Fekete's lemma). -/
-lemma pow_le_of_submultiplicative {c : ℕ → ℝ} {b : ℝ} (hb : 0 < b) (hc : ∀ n, 0 ≤ c n)
-    (hsub : Submultiplicative c) (h_large : ∀ M : ℕ, ∃ q ≥ M, b ^ q ≤ c q)
-    (n : ℕ) : b ^ n ≤ c n := by
-  obtain rfl | hn := n.eq_zero_or_pos
-  · obtain ⟨q, -, hq⟩ := h_large 0
-    simpa using one_le_of_le_mul_left₀ ((pow_pos hb q).trans_le hq) (hsub q 0)
-  have hroot {k : ℕ} (hk : 0 < k) : c k ^ (k : ℝ)⁻¹ < b ↔ c k < b ^ k := by
-    simpa only [Real.rpow_natCast] using
-      Real.rpow_inv_lt_iff_of_pos (hc k) hb.le (Nat.cast_pos.mpr hk : (0 : ℝ) < k)
-  by_contra! h
-  obtain ⟨M, hM⟩ := Filter.eventually_atTop.1
-    (hsub.eventually_rpow_lt_of_rpow_lt hc hn.ne' ((hroot hn).2 h))
-  obtain ⟨q, hq, h_large_q⟩ := h_large (max M 1)
-  exact h_large_q.not_gt ((hroot (by omega : 0 < q)).1 (hM q (by omega)))
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -243,7 +227,9 @@ private lemma pow_le_maxDerivNorm (n : ℕ) :
     refine ⟨m + 1, hM.le.trans hm.ge, ?_⟩
     calc b ^ (m + 1) ≤ b ^ m := pow_le_pow_of_le_one hb_pos.le hb_le m.le_succ
       _ ≤ C.maxDerivNorm (m + 1) := C.pow_le_maxDerivNorm_of_eq_primeNorm_pow hm
-  exact pow_le_of_submultiplicative hb_pos C.maxDerivNorm_nonneg C.maxDerivNorm_add_le h_large n
+  have hsub : Submultiplicative (C.maxDerivNorm (p := p)) := C.maxDerivNorm_add_le
+  refine hsub.pow_le_of_frequently_ge_mul_pow (C.maxDerivNorm_nonneg 1) one_pos hb_pos ?_ n
+  simpa only [one_mul] using Filter.frequently_atTop.mpr h_large
 
 /-- The limit on Katz's divisibility of derivatives: no divisibility better than the rate `γ_p`
 holds for all series.
