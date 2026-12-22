@@ -239,7 +239,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/MainTerm/GlobalSieve` (481): The sieve over all places (re-exporting `OneSidedPoisson` for Poisson summation)
 - `New/Spanning/MainTerm/FillingLevel` (380): The place and level of a set of primes, orbit sums and the set of entries
 - `New/Spanning/MainTerm/GlobalToLocal` (599): Class sums as orbit sums, and unfolding at a set of primes
-- `New/Spanning/MainTerm/SiegelTopBound` (670): Siegel's formula as an upper bound, and domination of class sums by the density at the last entry
+- `New/Spanning/MainTerm/SiegelTopBound` (669): Siegel's formula as an upper bound, and domination of class sums by the density at the last entry
 - `New/Spanning/MainTerm/FiniteSieveSystem` (202): The sieve system at the finite places
 - `New/Spanning/MainTerm/EnergyEstimate` (475): Main-term bound for the second moment over open reductions fixing given vectors
 - `New/Spanning/MainTerm/BadTypes` (197): The share of good polynomial tuples at the identity
@@ -1127,7 +1127,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 ### SiegelWeil: Siegel–Weil and Rallis formulas
 
-- `Lib/SiegelWeil/Mass` (292): Masses of definite hermitian lattices and ideal zeta bounds for adelic Gauss sums
+- `Lib/SiegelWeil/Mass` (212): Masses of definite hermitian lattices and ideal zeta bounds for adelic Gauss sums
 - `Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients` (447): Vacuum coefficients and coset representatives
 - `Lib/SiegelWeil/UnramifiedSeries/RallisSeries` (429): The series of translates weighted by the coefficients of the vacuum
 - `Lib/SiegelWeil/RallisInner/Doubling` (435): Doubling: clean data, the doubling identity and the inner product formula

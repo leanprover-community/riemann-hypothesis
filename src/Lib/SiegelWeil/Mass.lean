@@ -1,11 +1,12 @@
 module
 
-import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import TauCeti.MeasureTheory.Integral.Lebesgue.SubmoduleZeta
+import TauCeti.NumberTheory.NumberField.CMField.AdelicGaussSum
 import TauCeti.NumberTheory.NumberField.Global.Adeles.IdealZeta
 public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.Adelic.Adeles.StrongApproximation
+import all Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Witt.WittTheorem
@@ -30,7 +31,7 @@ of a ring.
 * `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) be finite. An integral is at most ζ_R(μ)·V
   if almost every point x of the domain lies in some set S(I), for an ideal I of finite index, with
   [R : I]^μ · f(x) · (measure of S(I)) ≤ V, for the integrand f.
-* `New.lintegral_gauss_sum_le_idealZeta`: if ζ_Ô(μ) ≤ 2 and 2(μ + 1) ≤ n, the integral over b of
+* `New.lintegral_gauss_sum_le_idealZeta`: if 2(μ + 1) ≤ n, the integral over b of
   |∫_{Ô^n} ψ_f(b(w*w − Γ)/2) dw| is at most ζ_Ô(μ)·vol(Ô^n).
 
 Notions from other files:
@@ -259,163 +260,62 @@ lemma coe_stdLattice :
 
 section GaussSums
 
-/-- The group of finite adeles `r` such that the character `v ↦ ψ_f(b r v)` of `Ô` is trivial. -/
-noncomputable def characterKernel (b : 𝔸f E) :
-    AddSubgroup (𝔸f E) where
-  carrier := {r : 𝔸f E | ∀ v : Ô E, ψf E (b * r * v) = 1}
-  zero_mem' := by simp
-  add_mem' := by simp +contextual [mul_add, add_mul, map_add_eq_mul]
-  neg_mem' := by simp +contextual [map_neg_eq_inv]
-
-/-- The group `characterKernel b` of the `r` for which `v ↦ ψ_f(b r v)` is trivial on `Ô` is open:
-it contains the preimage of `Ô` under multiplication by `b`. -/
-lemma isOpen_characterKernel (b : 𝔸f E) : IsOpen (characterKernel b : Set (𝔸f E)) :=
-  (characterKernel b).isOpen_of_mem_nhds (g := 0) <| Filter.mem_of_superset
-    ((isOpen_Ô.preimage (continuous_const_mul b)).mem_nhds (by simp))
-    fun _ hr v ↦ ψf_eq_one_of_mem (mul_mem hr v.property)
-
-/-- The largest ideal of `Ô` on which the character `v ↦ ψ_f(b v)` is trivial. -/
-noncomputable def conductorIdeal (b : 𝔸f E) :
-    Ideal (Ô E) where
-  toAddSubmonoid := ((characterKernel b).addSubgroupOf (Ô E).toAddSubgroup).toAddSubmonoid
-  smul_mem' c r hr v := by simpa [mul_assoc, mul_left_comm] using hr (c * v)
-
-/-- The conductor ideal of a finite adele `b`, the largest ideal of `Ô` on which `v ↦ ψ_f(b v)` is
-trivial, has finite index. -/
-lemma cardQuot_conductorIdeal_ne_zero (b : 𝔸f E) : (conductorIdeal b).cardQuot ≠ 0 :=
-  isCompact_Ô.relIndex_ne_zero_add (isOpen_characterKernel b)
-
 variable {E : Type _} [Field E] [CMType E]
 
-/-- Let `b` be a self-adjoint finite adele, `Γ` a finite adele and
-`F w = ψ_f(b (w* w - Γ) / 2)`. Unless every entry of `d` lies in `characterKernel b`, the
-autocorrelation `∫_{Ô^n} conj (F w) F (w + d) dw` vanishes. -/
-private lemma integral_conj_mul_gauss_add_eq_zero [Fintype n] (b : selfAdjoint (𝔸f E))
-    (Γ : 𝔸f E) {d : n → 𝔸f E}
-    (hdK : d ∉ univ.pi fun _ : n ↦ (characterKernel b.val : Set (𝔸f E))) :
-    ∫ w in (stdLattice E n : Set (n → 𝔸f E)),
-      starRingEnd ℂ (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ) *
-        (ψf E ((2⁻¹ : E) * (b.val * (star (w + d) ⬝ᵥ (w + d) - Γ))) : ℂ) = 0 := by
-  classical
-  -- Polarization gives a constant phase times a lattice character.
-  let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
-  let χ (w : n → 𝔸f E) : ℂ := ψf E (b.val * (star w ⬝ᵥ d))
-  have h_corr (w : n → 𝔸f E) : starRingEnd ℂ (F w) * F (w + d) =
-      χ w * (ψf E ((2⁻¹ : E) * (b.val * (star d ⬝ᵥ d))) : ℂ) := by
-    unfold χ
-    rw [← ψf_inv_two_mul_add_star (b.val * (star w ⬝ᵥ d))]
-    simp [F, ← Matrix.star_dotProduct, ← coe_inv_eq_conj, ← Circle.coe_mul,
-      ← map_neg_eq_inv, ← map_add_eq_mul]
-    ring_nf
-  have h_add (x y) : χ (x + y) = χ x * χ y := by
-    simp [χ, add_dotProduct, mul_add, map_add_eq_mul]
-  have h_ne : ¬ ∀ w ∈ stdLattice E n, χ w = 1 := by
-    refine fun h ↦ hdK fun i _ v ↦ Circle.ext ?_
-    simpa [χ, mul_comm, mul_assoc, mul_left_comm] using h _
-      (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
-  rw [funext h_corr, integral_mul_const, setIntegral_char isOpen_stdLattice h_add,
-    ite_eq_right h_ne, zero_mul]
+/-- The complex conjugation of the finite adeles used here is that of Tau Ceti: both extend the
+conjugation of `E` continuously, and `E` is dense. -/
+private lemma instStarRing𝔸f_eq :
+    (instStarRing𝔸f : StarRing (𝔸f E)) = IsCMField.instStarRingFiniteAdeleRing := by
+  have h_conj : ⇑(adeleMap (starRingEnd E)) = ⇑(IsCMField.finiteAdeleConj E) := by
+    refine adeleMap_eq_of_continuous (starRingEnd E) _ ?_ IsCMField.finiteAdeleConj_algebraMap
+    rw [IsCMField.finiteAdeleConj_def]
+    fun_prop
+  -- A star ring structure is determined by its map `star`.
+  have h_ext {s t : StarRing (𝔸f E)} (h : s.star = t.star) : s = t := by
+    rcases s with @⟨@⟨@⟨⟨_⟩, _⟩, _⟩, _⟩
+    rcases t with @⟨@⟨@⟨⟨_⟩, _⟩, _⟩, _⟩
+    congr
+  exact h_ext h_conj
 
-/-- Let `E` be a CM field. Take a self-adjoint finite adele `b`, a finite adele `Γ`, and
-`I = conductorIdeal b`, the largest ideal of `Ô` on which `v ↦ ψ_f(b v)` is trivial. Then the Gauss
-sum `G = ∫_{Ô^n} ψ_f(b (w* w - Γ) / 2) dw` satisfies
-`[Ô : I] ^ card n * |G| ^ 2 ≤ (volÔ ^ card n) ^ 2`, where `ψ_f` is the standard additive character
-of the finite adeles and `volÔ = 2^{r₂}/√|disc E|`. -/
-lemma gauss_sum_sq_le [Fintype n] (b : selfAdjoint (𝔸f E)) (Γ : 𝔸f E) :
-    (conductorIdeal b.val).cardQuot ^ card n *
-        ‖∫ w : n → 𝔸f E in (stdLattice E n : Set (n → 𝔸f E)),
-          (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ ^ 2 ≤
-      (volÔ E ^ card n) ^ 2 := by
-  classical
-  let K : AddSubgroup (𝔸f E) := characterKernel b.val
-  have K_open : IsOpen (K : Set (𝔸f E)) := isOpen_characterKernel b.val
-  -- Weyl differencing: the squared modulus of `∫ F` is the integral of the autocorrelation `corr`.
-  let L : Set (n → 𝔸f E) := ↑(stdLattice E n)
-  let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
-  have F_cont : Continuous F := continuous_ψf.subtypeVal.comp (by fun_prop)
-  let corr (d : n → 𝔸f E) : ℂ := ∫ w in L, starRingEnd ℂ (F w) * F (w + d)
-  -- `corr d = 0` unless all `d i` are in `K`.
-  let Kn : Set (n → 𝔸f E) := univ.pi fun _ : n ↦ (K : Set (𝔸f E))
-  have corr_eq_zero (d : n → 𝔸f E) (hdK : d ∉ Kn) : corr d = 0 :=
-    integral_conj_mul_gauss_add_eq_zero b Γ hdK
-  have sq_eq : starRingEnd ℂ (∫ w in L, F w) * ∫ w in L, F w = ∫ d in L, corr d := by
-    -- Fubini, and translation by `w ∈ L` in the inner integral
-    rw [← integral_conj, ← integral_mul_const, ← integral_integral_swap]
-    · exact setIntegral_congr_fun isOpen_stdLattice.measurableSet fun w hw ↦ by
-        rw [integral_const_mul, setIntegral_add_left_eq_self_of_mem F hw]
-    · rw [prod_restrict]
-      exact (isCompact_stdLattice.prod isCompact_stdLattice).integrableOn _
-  have vol_K : (conductorIdeal b.val).cardQuot * volume (K ∩ Ô E : Set (𝔸f E)) = volÔ E :=
-    (relIndex_add_measure_inf (K := (Ô E).toAddSubgroup) isCompact_Ô K_open _).trans volume_Ô
-  -- As `‖F‖ = 1` and `corr` vanishes off `K ^ n`, the square is at most a product of volumes.
-  have h_sq : ‖∫ w in L, F w‖ₑ ^ 2 ≤ (volume (K ∩ Ô E : Set (𝔸f E)) * volÔ E) ^ card n := calc
-      _ = ‖∫ d in Kn, corr d ∂volume.restrict L‖ₑ := by
-        rw [setIntegral_eq_integral_of_forall_compl_eq_zero corr_eq_zero, ← sq_eq, eNorm_mul,
-          RCLike.eNorm_conj, sq]
-      _ ≤ ∫⁻ d in Kn, (∫⁻ w in L, ‖starRingEnd ℂ (F w) * F (w + d)‖ₑ) ∂volume.restrict L :=
-        (eNorm_integral_le_lintegral_eNorm _).trans
-          (lintegral_mono fun _ ↦ eNorm_integral_le_lintegral_eNorm _)
-      _ = volume (Kn ∩ L) * volume L := by
-        simp [Kn, F, ← ofReal_norm, Circle.norm_coe, MeasurableSet.univ_pi, K_open.measurableSet,
-          mul_comm, Set.univ_inter]
-      _ = _ := by simp [Kn, L, coe_stdLattice, ← pi_inter_distrib, volume_pi_pi, mul_pow]
-  grw [h_sq, ← mul_pow, ← mul_assoc, vol_K, ← sq, pow_right_comm]
+/-- The character `ψf E` is by definition Tau Ceti's character of the finite adeles. -/
+private lemma ψf_eq_finiteAdeleAddChar :
+    ψf E = TauCeti.GlobalNumberFields.finiteAdeleAddChar E := rfl
+
+/-- The bound `lintegral_gauss_sum_le_idealZeta`, for a conjugation `s` equal to that of Tau Ceti
+and an invariant measure `ν` that gives the self-adjoint `z` with `ψ_f(z Ô) = 1` mass one. -/
+private lemma lintegral_gauss_sum_le_of_starRing_eq [Fintype n] (hd : 2 * (μ + 1) ≤ card n)
+    (Γ : 𝔸f E) {s : StarRing (𝔸f E)} (hs : s = IsCMField.instStarRingFiniteAdeleRing)
+    (ν : Measure (selfAdjoint (𝔸f E))) [ν.IsAddLeftInvariant]
+    (hν : ν {z | ∀ x ∈ Ô E, ψf E (z * x) = 1} = 1) :
+    ∫⁻ b, ‖∫ w : n → 𝔸f E in (stdLattice E n : Set (n → 𝔸f E)),
+        (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ ∂ν ≤
+      idealZeta (Ô E) μ * volÔ E ^ card n := by
+  subst hs
+  rw [← volume_Ô, coe_stdLattice, ψf_eq_finiteAdeleAddChar] at *
+  have h_dual : ν (TauCeti.selfAdjointFiniteAdeleDual E) = 1 := by
+    rw [← hν]
+    exact congrArg ν (Set.ext fun _ ↦ TauCeti.mem_selfAdjointFiniteAdeleDual_iff)
+  rw [eq_selfAdjointFiniteAdeleHaar_of_apply_selfAdjointFiniteAdeleDual_eq_one ν h_dual]
+  simpa only [TauCeti.adelicGaussSum_def, Algebra.smul_def] using!
+    TauCeti.lintegral_enorm_adelicGaussSum_le_submoduleZeta (E := E) (ι := n) volume Γ hd
 
 /-- Let `E` be a CM field, and let `ζ_Ô(μ) = idealZeta (Ô E) μ = Σ_I [Ô : I]^(−μ)`, summed over the
-ideals `I` of finite index in `Ô`. If `ζ_Ô(μ) ≤ 2` and the rank `card n` is at least `2 (μ + 1)`,
-then for every finite adele `Γ` the lower integral over the self-adjoint finite adeles `b` (for the
-volume under which each coset of `selfAdjointCodifferent E 1` has measure one) of
+ideals `I` of finite index in `Ô`. If the rank `card n` is at least `2 (μ + 1)`, then for every
+finite adele `Γ` the lower integral over the self-adjoint finite adeles `b` (for the volume under
+which each coset of `selfAdjointCodifferent E 1` has measure one) of
 `|∫_{Ô^n} ψ_f(b (w* w - Γ) / 2) dw|` is at most `ζ_Ô(μ) · volÔ ^ card n`. Here `ψ_f` is the standard
 additive character and `volÔ = 2^{r₂}/√|disc E|`. This is the convergence bound for the finite part
-of the singular series. -/
-lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintype n]
-    (hd : 2 * (μ + 1) ≤ card n) (Γ : 𝔸f E) :
+of the singular series.
+
+The proof is Tau Ceti's: sort the `b` by the largest ideal `I` of `Ô` on which `v ↦ ψ_f(b v)` is
+trivial. By Weyl differencing the Gauss sum at `b` is at most `[Ô : I] ^ (-card n / 2)` times
+`volÔ ^ card n`, and the `b` with a given `I` have measure at most `[Ô : I]`. -/
+lemma lintegral_gauss_sum_le_idealZeta [Fintype n] (hd : 2 * (μ + 1) ≤ card n) (Γ : 𝔸f E) :
     ∫⁻ b : selfAdjoint (𝔸f E), ‖∫ w : n → 𝔸f E in (stdLattice E n : Set (n → 𝔸f E)),
         (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ ≤
-      idealZeta (Ô E) μ * volÔ E ^ card n := by
-  -- Sort the `b` by their conductor ideal `I`. The `b` with a given `I` of index `y` lie in at most
-  -- `y` cosets of `selfAdjointCodifferent E 1`, one for each character of `Ô ⧸ I`.
-  let ξ (a : selfAdjoint (𝔸f E)) (v : Ô E) : ℂ := ψf E (a.val * v)
-  -- `S I` has, for each character `χ` of `Ô ⧸ I`, a coset that holds all `b` with `ξ b = χ`.
-  let S (I : Ideal (Ô E)) : Set (selfAdjoint (𝔸f E)) := ⋃ χ : AddChar (Ô E ⧸ I.toAddSubgroup) ℂ,
-    (fun b ↦ -Function.invFun ξ (fun v ↦ χ v) + b) ⁻¹' selfAdjointCodifferent E 1
-  refine (setLIntegral_univ _).ge.trans
-    (lintegral_le_idealZeta_mul (hμ.trans_lt ofNat_lt_top).ne S (.of_forall fun b _ ↦ ?_))
-  let I : Ideal (Ô E) := conductorIdeal b.val
-  have index_ne : I.cardQuot ≠ 0 := cardQuot_conductorIdeal_ne_zero b.val
-  let : Fintype (Ô E ⧸ I.toAddSubgroup) := fintypeOfIndexNeZero index_ne
-  have mem_S : b ∈ S I := by
-    -- `ξ b` is trivial on `I`, so it descends to a character of `Ô ⧸ I`
-    let ξb : Ô E →+ Additive ℂ := (coeHom.compAddChar (ψf E)).toAddMonoidHom.comp
-      ((AddMonoidHom.mulLeft b.val).comp (Ô E).subtype.toAddMonoidHom)
-    have h_trivial (r : Ô E) (hr : r ∈ I.toAddSubgroup) : ξb r = 0 := by
-      simp [ξb, show ψf E (b.val * r) = 1 by simpa using hr 1]
-    let χ : AddChar (Ô E ⧸ I.toAddSubgroup) ℂ :=
-      toAddMonoidHomEquiv.symm (QuotientAddGroup.lift I.toAddSubgroup ξb h_trivial)
-    -- The chosen representative `a` of that character differs from `b` by the codifferent.
-    let a : selfAdjoint (𝔸f E) := Function.invFun ξ (ξ b)
-    have h_eq (x : Ô E) : ψf E (a.val * x) = ψf E (b.val * x) :=
-      Circle.ext (congrFun (Function.invFun_eq ⟨b, rfl⟩ : ξ a = ξ b) x)
-    have h_codiff : -a + b ∈ selfAdjointCodifferent E 1 := fun x hx ↦ by
-      simp [add_mul, map_add_eq_mul, map_neg_eq_inv, h_eq ⟨x, hx⟩]
-    exact mem_iUnion.2 ⟨χ, h_codiff⟩
-  have measure_S : volume (S I) ≤ I.cardQuot := by
-    -- there are as many characters of `Ô ⧸ I` as elements, and each coset has mass one
-    grw [measure_iUnion_le]
-    simp [show card (Ô E ⧸ I.toAddSubgroup) = I.cardQuot from card_eq_nat_card]
-  -- As `2 * (μ + 1) ≤ card n`, the Gauss sum saves `[Ô : I] ^ (μ + 1)`; one factor `[Ô : I]` pays
-  -- for the cosets.
-  set gauss : ℝ≥0∞ := ‖∫ w in (stdLattice E n : Set (n → 𝔸f E)),
-    (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ)‖ₑ
-  have gauss_le : I.cardQuot ^ (μ + 1) * gauss ≤ volÔ E ^ card n := by
-    rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ← pow_mul']
-    calc
-      _ ≤ I.cardQuot ^ card n * gauss ^ 2 := by
-        gcongr
-        simp [index_ne.pos.nat_succ_le]
-      _ ≤ (volÔ E ^ card n) ^ 2 := gauss_sum_sq_le b Γ
-  refine ⟨I, index_ne, mem_S, ?_⟩
-  grw [measure_S, ← gauss_le, pow_succ, mul_comm gauss, mul_assoc]
+      idealZeta (Ô E) μ * volÔ E ^ card n :=
+  lintegral_gauss_sum_le_of_starRing_eq hd Γ instStarRing𝔸f_eq (ν := volume)
+    (by simpa [selfAdjointCodifferent] using! volume_selfAdjointCodifferent_one E)
 
 end GaussSums
 
