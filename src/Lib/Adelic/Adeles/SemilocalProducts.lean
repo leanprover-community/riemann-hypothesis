@@ -199,6 +199,14 @@ lemma mem_integralOff {x : 𝔸f E} :
   simp [integralOff, IsDedekindDomain.FiniteAdeleRing.mem_sIntegralAdeles,
     IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
 
+/-- The `S`-units of `E` are the units of the ring of `S`-integers: having valuation `1` at every
+place outside `S` (Mathlib's `Set.unit`) means that the element and its inverse are both integral
+there. -/
+lemma mem_unit_iff_ratIntegralOff {S : Finset (FinPlace E)} {x : Eˣ} :
+    x ∈ (S : Set (FinPlace E)).unit E ↔ x.val ∈ ratIntegralOff S ∧ x⁻¹.val ∈ ratIntegralOff S := by
+  change (∀ w ∉ S, w.valuation E x.val = 1) ↔ _
+  simp [mem_integralOff, ← forall₂_and, ← le_antisymm_iff, inv_le_one₀, _root_.pos_iff_ne_zero]
+
 /-- The subgroup `integralOff S` of finite adeles integral outside `S` is open. -/
 lemma isOpen_integralOff : IsOpen (integralOff S : Set (𝔸f E)) :=
   IsDedekindDomain.FiniteAdeleRing.isOpen_sIntegralAdeles (𝓞 E) E S
@@ -261,7 +269,7 @@ lemma idealZeta_locProd_le (μ : ℕ) : idealZeta (O : Subring (LocProd S)) μ �
   let pull : {I : Ideal R // I.cardQuot ≠ 0} → {I : Ideal (Ô E) // I.cardQuot ≠ 0} :=
     Subtype.map (.comap f) fun I hI ↦ (index_comap I).trans_ne hI
   have hinj : Injective pull := Subtype.map_injective _ (Ideal.comap_injective_of_surjective f hf)
-  simpa only [idealZeta, pull, Subtype.map, index_comap] using
+  simpa only [idealZeta, Module.submoduleZeta_def, pull, Subtype.map, index_comap] using
     tsum_comp_le_tsum_of_injective hinj fun I ↦ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ
 
 /-- The projection carries Haar measure on the adeles that are integral off `S` to `New.volÔ E`, the
