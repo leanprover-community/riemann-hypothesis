@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.DiscreteSeries.Bessel.Basic
 public import New.Spanning.MainTerm.SieveSystem
+public import TauCeti.MeasureTheory.Integral.SieveSystem
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
 
 /-!
@@ -412,16 +413,14 @@ subgroup `besselS`, the group of the elements of `𝔰.G₁` that map each vecto
 e_ϱ, z) to itself plus a combination of the earlier ones. -/
 theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselS) :
     orthoFrame (s * y) = orthoFrame y := by
-  rw [orthoFrame, orthoFrame]
-  refine (gramSchmidt_eq_iff_sub_mem_span_Iio.mpr fun a ↦ ?_).symm
-  -- The frame matrix of `s` is unitriangular.
-  rw [frameVector_eq_sum_of_mem_besselS a hs, ← add_sum_erase _ _ (mem_univ a),
-    frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl, one_apply_eq, one_smul,
-    add_sub_cancel_left]
-  refine Submodule.sum_mem _ fun b hb ↦ ?_
-  obtain hba | hab := (ne_of_mem_erase hb).lt_or_gt
-  · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, hba, rfl⟩)
-  · simp [frameMatrix_unitriangular_of_mem_besselS hs b a hab.le, hab.ne']
+  have h_matrix : (frameMatrix s).IsUpperUnitriangular := by
+    refine (Matrix.isUpperUnitriangular_iff _).mpr ⟨?_, ?_⟩
+    · intro a b hba
+      simpa [hba.ne'] using frameMatrix_unitriangular_of_mem_besselS hs a b hba.le
+    · simpa using fun a ↦ frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl
+  have h_frame := funext fun a ↦ frameVector_eq_sum_of_mem_besselS (y := y) a hs
+  simpa only [orthoFrame, ← h_frame] using
+    (gramSchmidt_eq_of_isUpperUnitriangular (frameVector (s * y)) h_matrix).symm
 
 /-- The vectors of the moved frame are linearly independent because they are distinct columns
 of the invertible matrix `y⁻¹`. -/
@@ -827,7 +826,7 @@ end LinkDefs
 /-!
 ## Bessel systems: cut pairs, Schur bounds and local bounds
 
-* `New.HasLocalBounds`: local bounds, a system of forms (`New.SieveSystem`) whose top form comes
+* `New.HasLocalBounds`: local bounds, a system of forms (`TauCeti.SieveSystem`) whose top form comes
   from `New.besselOrbitalIntegral`.
 -/
 
@@ -935,8 +934,8 @@ def normalizedOrbitalIntegral (p : ℕ → ℂˣ) : EuclideanSpace ℂ (I × I) 
     besselOrbitalIntegral volume W (weylElem 𝔰.ϱ p * y)
 
 /-- Local bounds for given forms J_i(p, q) on tuples of nonzero complex numbers, with n = ϱ + 1 and
-k = |κ|: (a) J is a system `New.SieveSystem`, in which each J_i (i < n) is the integral of J_(i+1)
-over a common entry and the integrals twisted by the character e^(c − c̄) are bounded, with
+k = |κ|: (a) J is a system `TauCeti.SieveSystem`, in which each J_i (i < n) is the integral of
+J_(i+1) over a common entry and the integrals twisted by the character e^(c − c̄) are bounded, with
 |J_0| ≤ (1 + b^(−10))/deg, weights `New.headWeight` with exponent n⁶ that vanish unless the products
 of the first entries have modulus at most b^(60n²), and decay Θ b^(2000n⁹) ℓ_{k−n⁷}(1/|ξ|), where
 Θ = `New.Shape.scaledVolumeRatio` and ℓ_j(r) = r^j min(1, r)⁶ (`New.dampedPower`); (b) if σ fixes
@@ -946,7 +945,7 @@ at p and at q. -/
 def HasLocalBounds (b : ℝ) (W : 𝔰.G₁ → EuclideanSpace ℂ I) (deg : ℝ)
     (J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ) : Prop :=
   -- (a) `J` is a system over `ℂ` with the character `wave` and these bounds
-  SieveSystem unitOrOne (fun z ↦ z⁻¹.val) 𝔰.ϱ J wave ((1 + b⁻¹ ^ 10) / deg)
+  TauCeti.SieveSystem unitOrOne (fun z ↦ z⁻¹.val) 𝔰.ϱ J wave ((1 + b⁻¹ ^ 10) / deg)
     (headWeight (b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6))
     (fun ξ ↦ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖ξ‖⁻¹) ∧
   -- (b) its top form is an inner product of values of `normalizedOrbitalIntegral σ`, if both last

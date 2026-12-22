@@ -1,16 +1,20 @@
 module
 
+import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.DualNumber
-import TauCeti.Algebra.Module.ZLattice.ComapIndex
-import TauCeti.Algebra.Module.ZLattice.Quotient.Torsion
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.LinearAlgebra.Matrix.SignatureCondition
-import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 public import Lib.General.Geometry.ProjectiveSpace
 public import Lib.Shimura.AbelianScheme.TangentCoordinates
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
+import Lib.Cohomology.Etale.Basic
 
 /-!
 # Holomorphic families of complex points, jets, uniformisations and theta coordinates
@@ -715,17 +719,32 @@ private lemma hasSignature_iff_of_linearEquiv {O : Type} {d : ℕ} [CommRing O]
     HasSignature ρ b c m ↔
       ∃ Y ≠ (0 : V), (∀ a : O, F a Y = ρ a • Y) ∧
         ∃ ξ : V →ₗ[ℂ] ℂ, ∀ w : V, F b w - ρ c • w = ξ w • Y := by
-  -- Delegate to Tau Ceti's matrix signature equivalence and turn the line condition into a linear
-  -- form via the isomorphism `ℂ ≃ₗ[ℂ] ℂ ∙ Y`.
-  have h_sig : HasSignature ρ b c m ↔ TauCeti.HasSignature ρ m b c := by
-    simp only [HasSignature, TauCeti.hasSignature_iff, exists_and_right]
-  rw [h_sig, TauCeti.hasSignature_iff_of_linearEquiv (fun a ↦ (F a : V →ₗ[ℂ] V)) D hD_F]
-  refine exists_congr fun Y ↦ and_congr_right fun hY ↦
-    and_congr_right fun _ ↦ ⟨fun h ↦ ?_, ?_⟩
-  · let e := LinearEquiv.toSpanNonzeroSingleton ℂ V Y hY
-    let g := ((F b : V →ₗ[ℂ] V) - ρ c • LinearMap.id).codRestrict _ h
-    exact ⟨e.symm.toLinearMap.comp g, fun w ↦ by simp [e, g]⟩
-  · exact fun ⟨ξ, hξ⟩ w ↦ Submodule.mem_span_singleton.2 ⟨ξ w, (hξ w).symm⟩
+  -- Transport vectors along `D` and linear forms along its dual.
+  constructor
+  · rintro ⟨X, ξ, k, hXk, h_eig, h_mat⟩
+    refine ⟨D.symm X,
+      fun hY ↦ hXk.ne_zero (congrFun (show X = 0 by rw [← D.apply_symm_apply X, hY, map_zero]) k),
+      fun a ↦ D.injective ?_,
+      { toFun w := ξ ⬝ᵥ D w
+        map_add' u v := by rw [map_add, dotProduct_add]
+        map_smul' r v := by rw [map_smul, dotProduct_smul, RingHom.id_apply] },
+      fun w ↦ D.injective ?_⟩
+    · rw [hD_F, map_smul, D.apply_symm_apply, h_eig a]
+    · rw [map_sub, hD_F, map_smul, map_smul, D.apply_symm_apply]
+      have h_app := congrArg (· *ᵥ D w) h_mat
+      rw [sub_mulVec, smul_mulVec, one_mulVec, vecMulVec_mulVec, op_smul_eq_smul] at h_app
+      exact h_app
+  · rintro ⟨Y, hY, h_eig, ξ, h_mat⟩
+    have hDY_ne : D Y ≠ 0 := fun h0 ↦ hY (D.injective (h0.trans (map_zero D).symm))
+    obtain ⟨k, hk⟩ := Function.ne_iff.mp hDY_ne
+    refine ⟨D Y, fun j ↦ ξ (D.symm (Pi.single j 1)), k, hk.isUnit, fun a ↦ ?_, ?_⟩
+    · rw [← hD_F, h_eig a, map_smul]
+    · ext i j
+      have h_col := congrFun (congrArg D (h_mat (D.symm (Pi.single j 1)))) i
+      rw [map_sub, hD_F, map_smul, map_smul, D.apply_symm_apply, mulVec_single_one] at h_col
+      simp only [Pi.sub_apply, Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Matrix.sub_apply,
+        Matrix.smul_apply, Matrix.one_apply, vecMulVec_apply, Pi.single_apply] at h_col ⊢
+      exact h_col.trans (mul_comm _ _)
 
 /-- The signature condition read on a uniformisation. Let `u` uniformise `A`, a group scheme over
 `ℂ` on which `O` acts, by a space `V` of dimension `d`, and let `A` be the fibre at the complex
@@ -790,22 +809,59 @@ lemma Uniformisation.linear_ext {F G : V' →L[ℂ] V} (h : ∀ z : V', u.expMap
 endomorphism of V with F(L) ⊂ L. Then the index of L in F⁻¹(L) equals det F times its
 complex conjugate, that is |det F|². -/
 lemma relIndex_comap_eq_det_mul_conj_det {L : Submodule ℤ V} [IsFullRankLattice L] {F : V →ₗ[ℂ] V}
-    (hF_mem : ∀ z ∈ L, F z ∈ L) (_hF_inj : Function.Injective F) :
+    (hF_mem : ∀ z ∈ L, F z ∈ L) (hF_inj : Function.Injective F) :
     relIndex L.toAddSubgroup (L.toAddSubgroup.comap F) = F.det * conj F.det := by
-  rw [mul_conj]
-  exact_mod_cast ZLattice.natCard_quotient_comap_eq_normSq_det L hF_mem
+  -- Take a `ℤ`-basis `b` of `L`. Its preimage `b'` under `F` is a basis of `F⁻¹ L`, and the matrix
+  -- of `b` in `b'` is the matrix of `F` in `b`. So the index is the absolute value of the real
+  -- determinant of `F`, which is `|det F|²`.
+  let b : Basis (Fin (finrank ℤ L)) ℤ L := finBasis ℤ L
+  let Φ : V ≃ₗ[ℤ] V := (LinearEquiv.ofInjectiveEndo F hF_inj).restrictScalars ℤ
+  let b' : Basis (Fin (finrank ℤ L)) ℤ (L.comap Φ.toLinearMap) := b.map (Φ.ofSubmodule' L).symm
+  let M : Matrix (Fin (finrank ℤ L)) (Fin (finrank ℤ L)) ℤ :=
+    b'.toMatrix fun i ↦ ⟨b i, hF_mem (b i) (b i).prop⟩
+  -- `b` is read as a basis of `L.toAddSubgroup.toIntSubmodule`.
+  have h_index : relIndex L.toAddSubgroup (L.toAddSubgroup.comap F) = M.det.natAbs := by
+    rw [relIndex_eq_natAbs_det _ _ hF_mem b b']
+    rfl
+  let bℝ : Basis (Fin (finrank ℤ L)) ℝ V := b.ofZLatticeBasis ℝ
+  have h_matrix : M.map (↑) = toMatrix bℝ bℝ (F.restrictScalars ℝ) := by
+    ext i j
+    have h_image : Φ.ofSubmodule' L ⟨(b j : V), hF_mem (b j) (b j).prop⟩ =
+        ⟨F (b j), hF_mem (b j) (b j).prop⟩ := rfl
+    simpa [bℝ, M, b', Basis.toMatrix_apply, toMatrix_apply, h_image] using
+      (b.ofZLatticeBasis_repr_apply ℝ L ⟨F (b j), hF_mem (b j) (b j).prop⟩ i).symm
+  have h_det : (M.det : ℝ) = normSq F.det := by
+    rw [cast_det, h_matrix, det_toMatrix, det_restrictScalars, Algebra.norm_complex_apply]
+  rw [h_index, mul_conj, ← abs_of_nonneg (normSq_nonneg _), ← h_det]
+  simp [← cast_abs]
 
 /-- Let O be a valuation ring with fraction field ℂ, A a commutative group scheme over O, and u a
 uniformisation, with V / u.lattice ≅ A(O) and dim V = d. For m ≠ 0, exactly m^{2d} points of A(O)
 are killed by m. -/
-lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} (_hm : m ≠ 0) :
+lemma Uniformisation.card_torsion (u : Uniformisation A V) {m : ℕ} (hm : m ≠ 0) :
     Nat.card {y : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of O))) ⟶ A // m • y = 0} =
       m ^ (finrank ℂ V * 2) := by
-  rw [Nat.card_congr (Equiv.subtypeEquivRight (q := (· ∈ Submodule.torsionBy ℤ _ (m : ℤ)))
-      fun y ↦ by rw [Submodule.mem_torsionBy_iff, natCast_zsmul]),
-    ZLattice.natCard_torsionBy_of_surjective_of_ker_eq_of_complex u.lattice
-      u.surjective (AddSubgroup.ext u.eq_zero_iff).symm (m : ℤ),
-    Int.natAbs_natCast, mul_comm]
+  -- The `m`-torsion is the image under `u.expMap` of `F⁻¹ L`, for `F` the multiplication by `m` on
+  -- `V` and `L = u.lattice` the kernel of `u.expMap`. So its order is the index of `L` in `F⁻¹ L`,
+  -- `|det F|²`.
+  let F : V →ₗ[ℂ] V := (m : ℂ) • 1
+  have hF (z : V) : F z = m • z := Nat.cast_smul_eq_nsmul ℂ m z
+  have h_ker : u.expMap.ker = u.lattice.toAddSubgroup := (AddSubgroup.ext u.eq_zero_iff).symm
+  have h_comap : (nsmulAddMonoidHom m).ker.comap u.expMap = u.lattice.toAddSubgroup.comap F :=
+    AddSubgroup.ext fun z ↦ by
+      change m • u.expMap z = 0 ↔ F z ∈ u.lattice
+      rw [← map_nsmul, ← hF z, u.eq_zero_iff]
+  have h_card : Nat.card {y : 𝟙_ _ ⟶ A // m • y = 0} =
+      relIndex u.lattice.toAddSubgroup (u.lattice.toAddSubgroup.comap F) := by
+    rw [← h_comap, ← h_ker, relIndex_ker, map_comap_eq_self_of_surjective u.surjective]
+    rfl
+  have h_index : relIndex u.lattice.toAddSubgroup (u.lattice.toAddSubgroup.comap F) = F.det * conj
+    F.det :=
+    relIndex_comap_eq_det_mul_conj_det (fun z hz ↦ by simpa only [hF] using nsmul_mem hz m)
+      (lsmul_injective (Nat.cast_ne_zero.mpr hm))
+  have h_det : F.det = (m : ℂ) ^ finrank ℂ V := by simp [F]
+  rw [h_card, ← Nat.cast_inj (R := ℂ), h_index, h_det]
+  simp [pow_mul, sq]
 
 end New
 
