@@ -3,7 +3,6 @@ module
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.SetTheory.Cardinal.Basic
 import Mathlib.Analysis.Complex.Cardinality
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Embedding
 public import Lib.Speed
 
