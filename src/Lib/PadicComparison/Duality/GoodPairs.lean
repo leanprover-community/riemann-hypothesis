@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.Etale.StandardEtale.Root
 public import Mathlib.RingTheory.Etale.StandardEtale
 import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
@@ -424,27 +425,6 @@ def rootPairs :
       (f.hom.hom (asAlgHom ψ.val X) - f.hom.hom (asAlgHom w.val (root P.f)))
     simpa only [map_sub] using h_assoc.map f.hom.hom
 
-/-- Taylor expansion at a root of `P.f`, to first order. Let `w` be a root of `P.f` and `ψ` a
-point of `Spec R[X]` with values in the same ring that agree on `R` (`hC`), with
-`ψ X = w (root P.f) + t` (`hX`) and `t ∈ m`. Then every `ψ p` is `w p + s * t` for some `s`
-that is congruent to `ψ p'` modulo `m`. -/
-private lemma exists_eq_add_mul_and_sub_derivative_mem {P : StandardEtalePair R} {c : TestOver A}
-    {t : c.obj} {m : Ideal c.obj} (w : AdjoinRoot P.f →ₐ[A] c.obj) (ψ : R[X] →ₐ[A] c.obj)
-    (ht : t ∈ m) (hX : ψ X = w (root P.f) + t) (hC : ∀ r : R, w r = ψ (C r)) (p : R[X]) :
-    ∃ s : c.obj, ψ p = w (AdjoinRoot.mk P.f p) + s * t ∧ s - ψ (derivative p) ∈ m := by
-  let coeff := ψ.toRingHom.comp C
-  have eval_at (φ : R[X] →+* c.obj) (hφ : φ.comp C = coeff) (q : R[X]) :
-      (q.map coeff).eval (φ X) = φ q := by
-    rw [eval_map, ← hφ, ← hom_eval₂, eval₂_C_X]
-  have eval_ψ (q : R[X]) : (q.map coeff).eval (ψ X) = ψ q := eval_at ψ.toRingHom rfl q
-  have eval_w : (p.map coeff).eval (w (root P.f)) = w (AdjoinRoot.mk P.f p) :=
-    eval_at (w.toRingHom.comp (AdjoinRoot.mk P.f)) (RingHom.ext hC) p
-  obtain ⟨k, hk⟩ := (p.map coeff).binom_expansion (ψ X) (-t)
-  simp only [show ψ X + -t = w (root P.f) by simp [hX], eval_w, derivative_map, eval_ψ] at hk
-  refine ⟨ψ (derivative p) - k * t, ?_, ?_⟩
-  · linear_combination -hk
-  · simpa using m.neg_mem (m.mul_mem_left k ht)
-
 /-- Near the prime `m` of the test ring, the pair `(w, ψ)` lies in `rootPairs P`: `w` is a root of
 `P.f`, `ψ` a point of `Spec R[X]`, they agree on `R` (`hC`), `ψ X = w (root P.f) + t` with
 `t ∈ m` (`hX`), and `P.g` is a unit at `w` or at `ψ`. So if a property `S` of maps `f` out of
@@ -460,38 +440,21 @@ lemma exists_notMem_of_rootPairs {P : StandardEtalePair R} {c : TestOver A} {t :
       (⟨⟨ofHom w ≫ f.hom⟩, hw⟩, ⟨⟨ofHom ψ ≫ f.hom⟩, hψ⟩) ∈ rootPairs P d → S d f)
     (hX : ψ X = w (root P.f) + t) (hC : ∀ r : R, w r = ψ (C r)) :
     ∃ a ∉ m, ∀ (d : TestOver A) (f : c ⟶ d), IsUnit (f.hom.hom a) → S d f := by
-  -- Write `ψ P.f = r * t`. The étale condition shows `r ∉ m`, and where `r`, `ε` and both values of
-  -- `P.g` are units the pair `(w, ψ)` lies in `rootPairs P`, so that `hS` applies.
-  obtain ⟨r, h_f_taylor, h_r_slope⟩ := exists_eq_add_mul_and_sub_derivative_mem w ψ ht hX hC P.f
-  obtain ⟨r', h_g_taylor, -⟩ := exists_eq_add_mul_and_sub_derivative_mem w ψ ht hX hC P.g
-  -- The étale condition: `f'` and `f` generate a power of `g`.
-  obtain ⟨p₁, p₂, N, h_etale⟩ :
-      ∃ (p₁ p₂ : R[X]) (N : ℕ), derivative P.f * p₁ + P.f * p₂ = P.g ^ N :=
-    P.cond
-  have hg_notMem : w (.mk _ P.g) ∉ m ∨ ψ P.g ∉ m := h_unit.imp m.notMem_of_isUnit m.notMem_of_isUnit
-  refine ⟨w (.mk _ P.g) * ψ P.g * ε * r, fun h_mem ↦ ?_, fun d f ha ↦ ?_⟩
-  · -- Modulo the prime `m` the two values of `P.g` agree, so neither lies in `m`. And `r ∉ m`:
-    -- else `ψ (derivative P.f) ∈ m` and `ψ P.f = r * t ∈ m` would put `ψ P.g ^ N` in `m`.
-    have h_g_sub : ψ P.g - w (AdjoinRoot.mk P.f P.g) ∈ m := by
-      simpa [h_g_taylor] using m.mul_mem_left r' ht
-    obtain ⟨h_wg, h_ψg⟩ : w (AdjoinRoot.mk P.f P.g) ∉ m ∧ ψ P.g ∉ m :=
-      hg_notMem.elim
-        (fun h ↦ ⟨h, fun h' ↦ h ((m.sub_mem_iff_right h').mp h_g_sub)⟩)
-        (fun h ↦ ⟨fun h' ↦ h ((m.sub_mem_iff_left h').mp h_g_sub), h⟩)
-    have h_r : r ∉ m := fun h_r ↦ h_ψg <| IsPrime.mem_of_pow_mem inferInstance N <| by
-      have h_deriv : ψ (derivative P.f) ∈ m := (m.sub_mem_iff_right h_r).mp h_r_slope
-      have h_f : ψ P.f ∈ m := by simpa [h_f_taylor] using m.mul_mem_left r ht
-      rw [← map_pow, ← h_etale, map_add, map_mul, map_mul]
-      exact m.add_mem (m.mul_mem_right _ h_deriv) (m.mul_mem_right _ h_f)
-    have h_prime : m.IsPrime := inferInstance
-    exact h_prime.mul_notMem (h_prime.mul_notMem (h_prime.mul_notMem h_wg h_ψg) hε) h_r h_mem
-  · -- Where `a` is a unit, so are its four factors, and `(w, ψ)` lies in `rootPairs P`.
-    simp only [map_mul, IsUnit.mul_iff] at ha
-    obtain ⟨⟨⟨hw, hψ⟩, hε_unit⟩, hr_unit⟩ := ha
-    have h_assoc :
-        Associated (f.hom.hom (ψ P.f)) (f.hom.hom (ψ X) - f.hom.hom (w (root P.f))) := by
-      simp [h_f_taylor, hX, hr_unit, associated_unit_mul_left]
-    exact hS d f hw hψ hε_unit ⟨h_assoc, fun r₀ ↦ congrArg f.hom.hom (hC r₀)⟩
+  let _ : Algebra R c.obj := (ψ.toRingHom.comp C).toAlgebra
+  have h_eval (φ : R[X] →+* c.obj) (hφ : φ.comp C = algebraMap R c.obj) (p : R[X]) :
+      aeval (φ X) p = φ p := by rw [aeval_def, ← hφ, ← hom_eval₂, eval₂_C_X]
+  have h_ψ (p : R[X]) : aeval (ψ X) p = ψ p := h_eval ψ.toRingHom rfl p
+  have h_w (p : R[X]) : aeval (w (root P.f)) p = w (AdjoinRoot.mk P.f p) :=
+    h_eval (w.toRingHom.comp (AdjoinRoot.mk P.f)) (RingHom.ext hC) p
+  obtain ⟨a, ha, h_assoc⟩ := P.exists_notMem_associated_aeval_f (m := m) (x := ψ X)
+    (y := w (root P.f)) (by rw [h_w, AdjoinRoot.mk_self, map_zero])
+    (by rw [hX, add_sub_cancel_left]; exact ht)
+    (by rw [h_w, h_ψ]; exact h_unit.imp m.notMem_of_isUnit m.notMem_of_isUnit)
+  refine ⟨a * ε, Ideal.IsPrime.mul_notMem inferInstance ha hε, fun d f haε ↦ ?_⟩
+  rw [map_mul, IsUnit.mul_iff] at haε
+  obtain ⟨hw, hψ, h_ass⟩ := h_assoc f.hom.hom.toRingHom haε.1
+  rw [h_w] at hw; rw [h_ψ] at hψ h_ass
+  exact hS d f hw hψ haε.2 ⟨h_ass, fun r₀ ↦ congrArg f.hom.hom (hC r₀)⟩
 
 /-- For a standard étale pair `P = (f, g)` over `R`, the map from `rootPairs P` to `Y × ℙ¹`, where
 `Y = Spec (R[X] / f)[1 / g]`, that sends a pair `(y, x)` to `(y, (x - y : 1))`. -/
