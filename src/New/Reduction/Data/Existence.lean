@@ -4,7 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
-import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
 import TauCeti.Analysis.SpecialFunctions.Log.NatCastAdd
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Scales
@@ -185,18 +185,6 @@ end PrincipalLevelPrimes
 
 end Parameters
 
-/-- A prime `N ≡ 1` modulo `4` is a sum `a ^ 2 + b ^ 2` of two squares (Fermat), hence the norm
-`y ȳ` of `y = a + b i` in the CM field `E = P.E s`, which contains `i`. -/
-lemma Parameters.exists_mul_star_eq_prime (P : Parameters) (s : ℕ) {N : ℕ} (hN : N.Prime)
-    (h_mod : N ≡ 1 [MOD 4]) : ∃ y : 𝓞 (P.E s), y * star y = N := by
-  have : Fact N.Prime := ⟨hN⟩
-  obtain ⟨a, b, hab : a ^ 2 + b ^ 2 = N⟩ := Nat.Prime.sq_add_sq (h_mod.trans_ne (by norm_num))
-  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 (P.E s), i * i = -1 ∧ star i = -i :=
-    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
-  refine ⟨a + b * i, ?_⟩
-  simp only [← hab, star_add, star_mul, hi_star, star_natCast, Nat.cast_add, Nat.cast_pow]
-  linear_combination -(b : 𝓞 (P.E s)) ^ 2 * hi_sq
-
 /-- For `1 < q` and `1 < z`, the least power of `q` that is at least `z` is some `q ^ (e + 1)` with
 `q ^ e < z`. -/
 lemma exists_isLeast_pow {q : ℕ} {z : ℝ} (hq : 1 < q) (hz : 1 < z) :
@@ -336,11 +324,13 @@ lemma Parameters.exists_prime_log_mem_Icc_mul_star_eq (P : Parameters) {s m M : 
       y * star y = N := by
   obtain ⟨N, hN, h_mod, h_lower, h_upper⟩ :=
     h_window _ (P.logLevelMin_mem_Icc hm_two hL_seven hκ_mem hM_mem h_cond)
-  have h_four : 4 ∣ P.q₂ s ^ 2 :=
-    calc 4 ∣ P.q₀ := .trans (by norm_num) P.dvd_q₀
-      _ ∣ P.q₁ s * P.d := (dvd_mul_right P.q₀ (towerDeg s)).mul_right P.d
-      _ ∣ P.q₂ s ^ 2 := P.q₁_mul_d_dvd_q₂.pow two_ne_zero
-  obtain ⟨y, hy⟩ := P.exists_mul_star_eq_prime s hN (h_mod.of_dvd h_four)
+  have h₄ : 4 ∣ P.q₁ s := (by decide : 4 ∣ 18480).trans (P.dvd_q₀.mul_right _)
+  have hN₄ : N % 4 = 1 :=
+    h_mod.of_dvd ((h₄.mul_right P.d).trans (P.q₁_mul_d_dvd_q₂.pow two_ne_zero))
+  obtain ⟨a, ha⟩ := h₄
+  have hi : IsPrimitiveRoot (P.ζ s ^ a) 4 :=
+    P.isPrimitiveRoot_zeta.pow (NeZero.pos _) (by simpa [Nat.mul_comm] using ha)
+  obtain ⟨y, hy⟩ := hN.exists_mul_ringOfIntegersComplexConj_eq (by omega) hi
   exact ⟨N, y, hN, h_mod, ⟨h_lower, by grw [h_upper, le_sqrt_of_sq_le hW_sq]⟩, hy⟩
 
 /-- For any proposition `p`, the value `if p then b else x * b / x₁` (natural-number division) lies
