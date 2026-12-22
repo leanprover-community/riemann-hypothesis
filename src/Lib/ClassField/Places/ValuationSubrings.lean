@@ -1,8 +1,10 @@
 module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Valuation.Center
@@ -13,7 +15,6 @@ import Mathlib.RingTheory.Valuation.IsTrivialOn
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.RingTheory.DedekindDomain.Prufer
 public import Lib.Adelic.Adeles.Basic
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Topology
@@ -174,16 +175,11 @@ lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
 lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
-  let restricted := A.valuation.comap (algebraMap K Ω)
-  -- The pullback has centre `v` on the integers, so it is the local ring at `v`.
-  have centered : restricted.valuationSubring.IsCenteredAt v.asIdeal := by
-    refine ⟨fun x ↦ (A.valuation_le_one_iff _).2 (algebraMap_ringOfIntegers_mem A x), ?_⟩
-    intro x
-    exact (ValuationSubring.mem_nonunits_iff _).trans
-      (restricted.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.symm.trans (h x))
-  apply (isEquiv_iff_valuationSubring _ _).mpr
-  exact centered.eq_valuationSubringAtPrime.trans
-    (v.valuationSubringAtPrime_asIdeal.trans v.valuationSubringAtPrime_eq_valuationSubring)
+  -- On integers, valuation less than one is membership in the maximal ideal.
+  have h_liesOver : A.LiesOver v := (A.liesOver_iff).mpr fun x ↦ by
+    rw [A.mem_nonunits_iff]
+    exact h x
+  exact h_liesOver.isEquiv
 
 /-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
 `v.valuation K x = 1`. -/
@@ -272,11 +268,9 @@ lemma q_ratPlace : (ratPlace hp).q = p :=
 /-- `p` is a unit at every place of `ℚ` other than the place at `p`. -/
 lemma valuation_eq_one_of_ne_ratPlace {w : FinPlace ℚ} (hw : w ≠ ratPlace hp) :
     w.valuation ℚ p = 1 := by
-  -- A prime `w` containing `p` divides the prime `(p)`, so it is the place at `p`.
-  refine (w.valuation_eq_one_iff_notMem (K := ℚ)).mpr fun hp_mem : (p : 𝓞 ℚ) ∈ w.asIdeal ↦ ?_
-  apply hw
-  have h_dvd : w.asIdeal ∣ span {(p : 𝓞 ℚ)} := dvd_span_singleton.mpr hp_mem
-  exact w.ext ((prime_dvd_prime_iff_eq w.prime (ratPlace hp).prime).mp h_dvd)
+  have h_generator : Rat.HeightOneSpectrum.natGenerator (ratPlace hp) = p :=
+    (Rat.HeightOneSpectrum.absNorm_asIdeal (ratPlace hp)).symm.trans (q_ratPlace hp)
+  simpa only [h_generator] using Rat.HeightOneSpectrum.valuation_natGenerator_of_ne hw
 
 /-- `p` is a uniformiser at the place of `ℚ` at `p`. -/
 lemma valuation_ratPlace : (ratPlace hp).valuation ℚ p = exp (-1) := by
@@ -464,6 +458,8 @@ instance : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := by
   let σE : IntermediateField ℚ F := σ.toRatAlgHom.fieldRange
   have h_finite : FiniteDimensional ℚ σE :=
     σ.toRatAlgHom.equivFieldRange.toLinearEquiv.finiteDimensional
+  -- Given directly: instance search for `Module.Free` here times out.
+  have : Module.Free ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := Module.Free.of_divisionRing _ _
   exact rank_lt_aleph0_iff.mp
     ((σE.adjoin_rank_le_of_isAlgebraic_right ℚ_[p]).trans_lt (rank_lt_aleph0 ℚ σE))
 
