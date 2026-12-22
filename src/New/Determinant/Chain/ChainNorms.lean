@@ -575,19 +575,17 @@ theorem exists_triangleTransposedLift_adjoint_comm {i n : ℕ}
       rw [h_shift, map_smul, inner_smul_right, h_ascent]
     _ = _ := by simp only [Pi.mul_apply, mul_assoc]
 
-/-- Let `triangleTransposedLift z ϑ i 0 Φ Ψ` be adjoint to `triangleLift z ϑ i 0` up to
-`formNegEquiv`. If the copy of `v` in row `i + 1` is the transposed lift of the lift of the copy of
-the base form `y` in row `i`, then `⟪v, x⟫ = ⟪a y, a x⟫` for `a = triangleFirstLift`, so `v` is a
-base form and `v = 0` only if `y = 0`. -/
-private lemma mem_triangleBase_of_eq_triangleTransposedLift
-    {z : Bool} {i : ℕ} (h : i < D.m) {ϑ : D.MFoldTwist} {Φ : D.EdgePoly z 0 (0 + 1)}
-    {Ψ : D.EdgeDatum z ϑ 0 (0 + 1)}
+/-- Let `f` be adjoint to `triangleLift z ϑ i 0` up to `formNegEquiv`. If the copy of `v` in row
+`i + 1` equals `f` applied to the lift of the copy of the base form `y` in row `i`, then
+`⟪v, x⟫ = ⟪a y, a x⟫` for `a = triangleFirstLift`, so `v` is a base form and `v = 0` only if
+`y = 0`. -/
+private lemma mem_triangleBase_of_eq_adjoint
+    {z : Bool} {i : ℕ} (h : i < D.m) {ϑ : D.MFoldTwist}
+    {f : D.TriangleForm z i 1 →ₗ[ℂ] D.TriangleForm z (i + 1) 0}
     (h_adj : ∀ (y : D.TriangleForm z i 0) (x : D.TriangleForm z i 1),
-      ⟪x, D.triangleLift z ϑ i 0 y⟫ =
-        ⟪D.triangleTransposedLift z ϑ i 0 Φ Ψ x, formNegEquiv _ _ y⟫)
+      ⟪x, D.triangleLift z ϑ i 0 y⟫ = ⟪f x, formNegEquiv _ _ y⟫)
     {y : D.triangleBase z} {v : D.TriangleForm z 0 0}
-    (hv : D.triangleNegEquiv z (i + 1) v =
-      D.triangleTransposedLift z ϑ i 0 Φ Ψ (D.triangleLift z ϑ i 0 (D.triangleEmbedding z i y))) :
+    (hv : D.triangleNegEquiv z (i + 1) v = f (D.triangleLift z ϑ i 0 (D.triangleEmbedding z i y))) :
     v ∈ D.triangleBase z ∧ (v = 0 → y = 0) := by
   have h_pair (x : D.TriangleForm z 0 0) :
       ⟪v, x⟫ = ⟪D.triangleFirstLift z ϑ i y, D.triangleFirstLift z ϑ i x⟫ := by
@@ -638,6 +636,31 @@ private lemma exists_squareAdjoint_triangle
   obtain ⟨x', hx'⟩ := D.exists_inner_triangleLift_eq false ϑ h x
   exact ⟨x', hx', by simpa only [hd₁ ϑ, hd₂ ϑ] using h_adj ϑ (e ϑ) x x' hx'⟩
 
+/-- If descents `d ϑ i n` are adjoint at `n = 0` to `triangleLift z ϑ i 0` up to `formNegEquiv`
+and every square commutes up to a scalar, then `(triangleLift z, d, triangleEmbedding z)` forms a
+`TauCeti.IsArrowTriangle` of size `D.m`. -/
+private lemma isArrowTriangle_of_adjoint (z : Bool)
+    {d : D.MFoldTwist → ∀ i n : ℕ, D.TriangleForm z i (n + 1) →ₗ[ℂ] D.TriangleForm z (i + 1) n}
+    (h_adjoint : ∀ (i : ℕ) (_ : i + 0 < D.m) (ϑ : D.MFoldTwist) (y : D.TriangleForm z i 0)
+      (x : D.TriangleForm z i 1),
+      ⟪x, D.triangleLift z ϑ i 0 y⟫ = ⟪d ϑ i 0 x, formNegEquiv _ _ y⟫)
+    (h_comm : ∀ i n : ℕ, i + (n + 1) < D.m →
+      ∃ β : D.MFoldTwist → ℂ,
+        SquareCommutes (fun ϑ n ↦ (D.triangleGLCard z ϑ n : ℝ)) (D.triangleLift z) d i n β) :
+    TauCeti.IsArrowTriangle D.m (fun ϑ n ↦ (D.triangleGLCard z ϑ n : ℝ))
+      (D.triangleLift z) d (D.triangleEmbedding z) := by
+  -- Nonzero weights, commuting squares, adjointness, return to the base and injectivity.
+  refine ⟨fun ϑ n ↦ by exact_mod_cast (NeZero.ne (D.triangleGLCard z ϑ n)),
+    h_comm, fun i h ϑ y ↦ h_adjoint i h ϑ (D.triangleEmbedding z i y), fun i h ϑ y ↦ ?_,
+    fun i h ϑ y hy ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := (D.triangleNegEquiv z (i + 1)).surjective
+      (d ϑ i 0 (D.triangleLift z ϑ i 0 (D.triangleEmbedding z i y)))
+    obtain ⟨hv_mem, -⟩ := mem_triangleBase_of_eq_adjoint D h (h_adjoint i h ϑ) hv
+    exact ⟨⟨v, hv_mem⟩, hv⟩
+  · obtain ⟨-, h_inj⟩ := mem_triangleBase_of_eq_adjoint D h (h_adjoint i h ϑ)
+      (by rw [hy, map_zero] : D.triangleNegEquiv z (i + 1) 0 = d ϑ i 0 (D.triangleLift z ϑ i 0 _))
+    exact h_inj rfl
+
 /-- There are linear maps `d`, the descents, from `(i, n + 1)` to `(i + 1, n)` with the following
 properties. With the theta lifts `triangleLift` from `(i, n)` to `(i, n + 1)`, the group orders
 `triangleGLCard` as weights and the embeddings `triangleEmbedding` at `(i, 0)` of the forms at
@@ -679,27 +702,15 @@ theorem exists_isTriangle (z : Bool) :
       (z = false → D.HasAbsUpToNormPower β (D.quotientRatio (i + 1) (i + 1 + n + 1))) :=
     D.exists_squareCommutes_triangle z h (h_left_pair i n h.le) (h_left_pair i (n + 1) h)
       (fun ϑ ↦ e ϑ i n) (fun _ ↦ rfl) (fun _ ↦ rfl)
-  -- Nonzero weights, commuting squares, adjointness, return to the base and injectivity.
-  refine ⟨d, ⟨fun ϑ n ↦ by exact_mod_cast (NeZero.ne (D.triangleGLCard z ϑ n)),
-    fun i n h ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y hy ↦ ?_⟩, ?_⟩
-  · obtain ⟨β, h_comm, -⟩ := h_square i n h
-    exact ⟨β, h_comm⟩
-  · -- the adjointness holds by the choice of the datum at `n = 0`
-    exact h_adjoint i h ϑ (D.triangleEmbedding z i y)
-  · obtain ⟨v, hv⟩ := (D.triangleNegEquiv z (i + 1)).surjective
-      (d ϑ i 0 (D.triangleLift z ϑ i 0 (D.triangleEmbedding z i y)))
-    obtain ⟨hv_mem, -⟩ := mem_triangleBase_of_eq_triangleTransposedLift D h (h_adjoint i h ϑ) hv
-    exact ⟨⟨v, hv_mem⟩, hv⟩
-  · obtain ⟨-, h_inj⟩ := mem_triangleBase_of_eq_triangleTransposedLift D h (h_adjoint i h ϑ)
-      (by rw [hy, map_zero] : D.triangleNegEquiv z (i + 1) 0 = d ϑ i 0 (D.triangleLift z ϑ i 0 _))
-    exact h_inj rfl
-  · rintro rfl
-    refine ⟨.one, .mul, fun i n h ↦ ?_, fun i n h ↦ ?_⟩
-    · obtain ⟨β, h_comm, hβ⟩ := h_square i n h
-      exact ⟨β, hβ rfl, h_comm⟩
-    · -- the second commutation relation; `e ϑ i (n + 1)` is by definition `nextDatum (e ϑ i n)`
-      exact D.exists_squareAdjoint_triangle h (h_left_pair i n h.le) (h_left_pair i (n + 1) h)
-        (fun ϑ ↦ e ϑ i n) (fun _ ↦ rfl) (fun _ ↦ rfl)
+  refine ⟨d, D.isArrowTriangle_of_adjoint z h_adjoint
+    fun i n h ↦ (h_square i n h).imp fun _ ↦ And.left, ?_⟩
+  rintro rfl
+  refine ⟨.one, .mul, fun i n h ↦ ?_, fun i n h ↦ ?_⟩
+  · obtain ⟨β, h_comm, hβ⟩ := h_square i n h
+    exact ⟨β, hβ rfl, h_comm⟩
+  · -- the second commutation relation; `e ϑ i (n + 1)` is by definition `nextDatum (e ϑ i n)`
+    exact D.exists_squareAdjoint_triangle h (h_left_pair i n h.le) (h_left_pair i (n + 1) h)
+      (fun ϑ ↦ e ϑ i n) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 end Data
 
