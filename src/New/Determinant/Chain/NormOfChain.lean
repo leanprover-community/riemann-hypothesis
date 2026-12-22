@@ -271,8 +271,6 @@ theorem exists_div_chainDeterminant_one_eq :
         (((ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
             ∏ i ∈ Ioc 0 D.m, ∏ j ∈ Ioc i D.m, D.quotientRatio i j ϑ : ℝ) : ℂ) ^ D.targetDim *
           ∏ j ∈ Icc 1 D.m, D.liftDeterminant ϑ j / D.liftDeterminant 1 j := by
-  -- Compare the factored Gram pairing of the chain with those of the single lifts: the shared
-  -- modulus factor `c_Q`, Rallis determinants, and twist-independent scales cancel in the ratio.
   obtain ⟨c, h_modulus, h_chain⟩ := D.exists_inner_chain_eq
   choose A hA h_single using fun j : Fin D.m ↦
     D.exists_adjoint_singleLift_comp_eq ⟨j + 1, by simp⟩
@@ -282,7 +280,6 @@ theorem exists_div_chainDeterminant_one_eq :
       ((List.finRange D.m).map fun j : Fin D.m ↦
         D.rallisOnGood (D.spaceY 0) (ϑ.pow (j + 1)) (j + 1)).prod = D.rallisProduct ϑ :=
     congrArg List.prod (List.ext_getElem (by simp) (by simp))
-  -- Each power `ϑ ^ (j + 1)` has the same modulus `Q` as `ϑ`, hence the same `twistFactor`.
   have h_lift (ϑ : D.MFoldTwist) (j : Fin D.m) (x y : D.goodForms (D.spaceW (j + 1))) :
       inner ℂ (D.goodLift (ϑ.pow (j + 1)) (j + 1) x)
         (D.goodLift (ϑ.pow (j + 1)) (j + 1) y) =
