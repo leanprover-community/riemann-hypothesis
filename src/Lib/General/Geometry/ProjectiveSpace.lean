@@ -4,12 +4,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.AlgebraicGeometry.AffineSpace
-import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-import Mathlib.CategoryTheory.EffectiveEpi.Comp
-import Mathlib.CategoryTheory.ExtremalEpi
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 public import Lib.General.Geometry.LineBundles
 
@@ -45,8 +40,7 @@ that such embeddings determine morphisms and pass to closed subschemes and compo
   `m`-th tensor power of a projective embedding is one for `m ≠ 0`.
 * `New.Variety.coordSection`, `New.Variety.H0_ext`, `New.Variety.H0_smul`: the coordinate global
   sections of a linear system and basic extensionality and scalar-action lemmas for `H0`.
-* `New.ThetaTori.formSpan`, `New.ThetaTori.map_homogeneousSubmodule_eq_formSpan`: the `R`-span of
-  degree-`m` homogeneous forms evaluated at a family `x : ι → A`.
+* `New.ThetaTori.formSpan`: the values of degree-`m` homogeneous forms at a family `x : ι → A`.
 
 Notions from other files:
 * `New.PointFn`: a function on ring-valued points of X attaches an element of A to every point Spec
@@ -839,13 +833,10 @@ ring map from `R[X_j]` to sections over `U` sending each variable `X_j` to the `
 coordinate of that tautological point is surjective. -/
 private lemma surjective_eval₂Hom_transition {R : CommRingCat} {s : X ⟶ Spec R} (i : ι)
     {f : X ⟶ ProjSpace ι ⨯ Spec R} [IsClosedImmersion f] (hf_snd : f ≫ snd = s)
-    (hW : IsAffineOpen (((hyperplaneBundle ι).pull (fst (Y := Spec R))).opens i))
-    (hU : IsAffineOpen ((((hyperplaneBundle ι).pull (fst (Y := Spec R))).pull f).opens i))
-    (hU_in : LandsIn hU.fromSpec
-      ((((hyperplaneBundle ι).pull (fst (Y := Spec R))).pull f).opens i)) :
-    Function.Surjective
-      (eval₂Hom (preimage (hU.fromSpec ≫ s)).hom fun j ↦
-        (((hyperplaneBundle ι).pull (fst (Y := Spec R))).pull f).transition i j _ hU.fromSpec) := by
+    (hW : IsAffineOpen ((hyperplanePull ι R).opens i))
+    (hU : IsAffineOpen (((hyperplanePull ι R).pull f).opens i))
+    (hU_in : LandsIn hU.fromSpec (((hyperplanePull ι R).pull f).opens i)) :
+    Function.Surjective (transitionEvalHom (s := s) (f := f) i hU.fromSpec).hom := by
   obtain ⟨t, ht_in, h_image⟩ : ∃ t : Spec (of (MvPolynomial ι R)) ⟶ ProjSpace ι ⨯ Spec R,
       LandsIn t ((hyperplanePull ι R).opens i) ∧
       Spec.map (transitionEvalHom (s := s) (f := f) i hU.fromSpec) ≫ t = hU.fromSpec ≫ f :=
@@ -873,7 +864,7 @@ lemma exists_affine_chart {R : CommRingCat} {s : X ⟶ Spec R} (h : L.IsProjEmbe
           eval₂Hom (preimage (t ≫ s)).hom (fun j : ι ↦ L.transition i j A t) P := by
   -- By `exists_isClosedImmersion`, `X` is closed in `ℙ × Spec R` and `L.opens i` is the preimage of
   -- the standard chart `N.opens i`, which is affine.
-  let N : LineBundle (ProjSpace ι ⨯ Spec R) ι := (hyperplaneBundle ι).pull fst
+  let N : LineBundle (ProjSpace ι ⨯ Spec R) ι := hyperplanePull ι R
   have h_fst : IsAffineHom (fst : ProjSpace ι ⨯ Spec R ⟶ ProjSpace ι) :=
     of_isPullback (.flip (.of_hasBinaryProduct' (ProjSpace ι) (Spec R))) inferInstance
   have hW : IsAffineOpen (N.opens i) := (isAffineOpen_chart i).preimage fst
@@ -1066,7 +1057,7 @@ end New.Variety
 
 namespace New.ThetaTori
 
-open Submodule MvPolynomial Set
+open Submodule Set
 
 section FormSpan
 
@@ -1076,13 +1067,6 @@ variable {ι : Type} (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra 
 /-- The `m`-th power of the `R`-span of the `x_i` in `A`, that is, the values at `x` of the forms
 of degree `m` over `R`. -/
 abbrev formSpan : Submodule R A := span R (range x) ^ m
-
-/-- Evaluation at `x` maps the homogeneous polynomials of degree `m` over `R` onto
-`New.ThetaTori.formSpan R x m`. -/
-lemma map_homogeneousSubmodule_eq_formSpan :
-    (homogeneousSubmodule ι R m).map (aeval x).toLinearMap = formSpan R x m := by
-  simp [Submodule.map_pow, ← homogeneousSubmodule_one_pow R m, map_span,
-    homogeneousSubmodule_one_eq_span_X, ← range_comp']
 
 end FormSpan
 

@@ -249,7 +249,6 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
     ∃ σ : Perm (Fin N),
       (∃ l : ρ →ₗ[ℂ] ℂ, IsExponent ρ (torusChar (θ ∘ σ)) l ∧ l (ρ (permGL σ⁻¹) x) ≠ 0) ∧
       Antitone ((fun i : Fin N ↦ ‖(θ i ϖ : ℂ)‖) ∘ σ) := by
-  -- Transport `hl` to Tau Ceti's pro-`p` Iwahori exponent sorting theorem.
   have : CompactSpace (tauIwahori F N) := compactSpace_tauIwahori
   have : Finite (IsLocalRing.ResidueField (Valued.v (R := F)).valuationSubring) :=
     inferInstanceAs (Finite 𝓀[F])
@@ -278,7 +277,6 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
     [Module.Finite ℂ ((cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori))]
     {ξ : (Fin N → Fˣ) →* ℂˣ} {y : ρ} (h_eig : IsIwahoriEigen ρ ξ y) (hy : y ∈ cyclicSpan ρ.ρ x) :
     ∃ w ∈ cyclicSpan ρ.ρ x, B w w ≠ 0 ∧ IsExponent ρ ξ (B w) := by
-  -- Transport the unitary eigenvector to Tau Ceti's sesquilinear exponent extraction theorem.
   have : CompactSpace (tauIwahori F N) := compactSpace_tauIwahori
   have := finite_cyclicSubrepresentation_invariants (π := ρ.ρ) (v := x)
   obtain ⟨hy₀, -, hy_eig⟩ := isIwahoriEigen_iff_tauCeti.mp h_eig
@@ -314,7 +312,6 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
       (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → θ i ε = τ (mulSingle i ε)) ∧
       ∃ σ : Perm (Fin N), Antitone ((fun i : Fin N ↦ ‖(θ i ϖ : ℂ)‖) ∘ σ) ∧
         ∃ y ∈ cyclicSpan ρ.ρ x, IsIwahoriEigen ρ (torusChar (θ ∘ σ)) y := by
-  -- Transport `x` and `B` to Tau Ceti's sorted pro-`p` Iwahori eigenvector theorem.
   have : CompactSpace (tauIwahori F N) := compactSpace_tauIwahori
   have := finite_cyclicSubrepresentation_invariants (π := ρ.ρ) (v := x)
   obtain ⟨θ, ⟨l, hexp, hlx⟩, hθτ, σ, hanti, y, hy, hy₀, hy_inv, hy_eig⟩ :=
@@ -403,8 +400,6 @@ lemma New.exists_sorted_of_detChar {F : Type*} [Field F] [Valued F ℤᵐ⁰] [C
       (∀ a : Fin r, card {i : Fin N // c i = a} = m a) ∧
       ∀ (t : Fˣ) (ht_unit : v t.val = 1) (i : Fin N),
         (θ i t : ℂ) = χ (c i) (residue 𝒪[F] ⟨t, ht_unit.le⟩) := by
-  -- Transport the integral action and determinant-character sum to `GL (Fin N) 𝒪[F]` and apply
-  -- Tau Ceti's parahoric extraction theorem to get an `I₁`-fixed `y` with torus type `b`.
   let ρ₀ : Representation ℂ (GL (Fin N) 𝒪[F]) ρ :=
     ρ.ρ.comp (GeneralLinearGroup.map (algebraMap 𝒪[F] F))
   let s' (g : GL (Fin N) 𝓀[F]) : GL (Fin N) 𝒪[F] :=
@@ -424,7 +419,6 @@ lemma New.exists_sorted_of_detChar {F : Type*} [Field F] [Valued F ℤᵐ⁰] [C
     have hk_val : reindexGL e k.val = GeneralLinearGroup.map (algebraMap 𝒪[F] F) u :=
       Units.ext (Matrix.ext fun _ _ ↦ congrArg (algebraMap 𝒪[F] F) (by simp [reindexGL]))
     exact (congrArg (ρ · x) hk_val).symm.trans (hx k hk_res)
-  -- Identify `New.Hall` with `TauCeti.HallAlgebra` on the determinant-character product.
   let P : Hall 𝓀[F] := ∏ a : Fin r, (detChar (χ a)).rankPart (m a)
   let P' : TauCeti.HallAlgebra 𝓀[F] :=
     ∏ a : Fin r, TauCeti.HallAlgebra.rankPart (m a) (χ a).detChar
@@ -463,7 +457,6 @@ lemma New.exists_sorted_of_detChar {F : Type*} [Field F] [Valued F ℤᵐ⁰] [C
     rintro ⟨g, hg⟩
     rw [proIwahori_eq_map_iwahoriOne] at hg; obtain ⟨k, hk, rfl⟩ := hg
     exact (hy_iw k hk).trans (one_smul ℂ y).symm
-  -- Extend the residue map to `F` to state the torus eigencharacter `τ` on `GL (Fin N) F`.
   obtain ⟨R, hR⟩ : ∃ R : F → 𝓀[F], ∀ a : 𝒪[F], R a = residue 𝒪[F] a :=
     ⟨extend Subtype.val (residue 𝒪[F]) 0, Subtype.val_injective.extend_apply _ _⟩
   let τ (t : Fin N → Fˣ) : ℂ := ∏ i : Fin N, χ (b i) (R (t i))
