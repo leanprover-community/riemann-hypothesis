@@ -262,13 +262,16 @@ lemma IsBesselFunction.smul_of_invariant {Y : 𝔰.G₁ → EuclideanSpace ℂ I
 between. -/
 noncomputable def besselCutoff (R t : ℝ) : ℝ := TauCeti.ramp 0 1 (2 - 2 * t / R)
 
+/-- The cutoff `besselCutoff R t` lies in `[0, 1]`. -/
 lemma besselCutoff_mem_Icc (R t : ℝ) : besselCutoff R t ∈ Icc (0 : ℝ) 1 :=
   ⟨TauCeti.ramp_nonneg .., TauCeti.ramp_le_one ..⟩
 
+/-- For `0 < R` and `t ≤ R / 2`, the cutoff `besselCutoff R t` is `1`. -/
 lemma besselCutoff_eq_one {R t : ℝ} (hR : 0 < R) (ht : t ≤ R / 2) : besselCutoff R t = 1 := by
   have h_le : 2 * t / R ≤ 1 := (div_le_one hR).2 (by linarith)
   exact TauCeti.ramp_eq_one (s := 0) (δ := 1) (x := 2 - 2 * t / R) (by norm_num) (by linarith)
 
+/-- For `0 < R` and `R ≤ t`, the cutoff `besselCutoff R t` is `0`. -/
 lemma besselCutoff_eq_zero {R t : ℝ} (hR : 0 < R) (ht : R ≤ t) : besselCutoff R t = 0 := by
   have h_ge : 2 ≤ 2 * t / R := (le_div_iff₀ hR).2 (by linarith)
   exact TauCeti.ramp_eq_zero (s := 0) (δ := 1) (x := 2 - 2 * t / R) (by norm_num) (by linarith)
@@ -291,6 +294,8 @@ section
 
 omit [DecidableEq I]
 
+/-- The cut `besselCut b F` at `y` is `F y` multiplied by the cutoff of radius `b ^ (6 * 𝔰.n + 2)`
+evaluated at the length `besselLength y`. -/
 lemma besselCut_apply (y : 𝔰.G₁) :
     besselCut b F y = besselCutoff (b ^ (6 * 𝔰.n + 2)) (besselLength y) • F y := rfl
 
@@ -467,7 +472,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
     exact besselBallVolume_ne_zero x h_volume
   have hb_two : 2 ≤ b := by linarith
   have hb_pos : 0 < b := two_pos.trans_le hb_two
-  -- `W` is a continuous Bessel function reproduced by `e`, with finite `L²` norm.
   set W : 𝔰.G₁ → EuclideanSpace ℂ I := besselAverage l rep x v
   set e : 𝔰.G₁ → ℂ := fun g ↦ l.formalDegree * l.dsCoeffInFrame g
   let j : 𝔰.besselGraph →* 𝔰.G₁ := (MonoidHom.fst _ _).comp 𝔰.besselGraph.subtype
@@ -479,7 +483,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
   have h_finite : ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure ≠ ∞ :=
     (lintegral_enorm_sq (integrable_besselAverage x h_cont hv h_gap) hW.memLp_top).trans_ne
       ofReal_ne_top
-  -- Cover the orbital integral uniformly by `besselBallVolume x`, then trade it for `‖W‖₂ ^ 2`.
   let B : NNReal := (16 ^ (9 * 𝔰.r ^ 2) * (b ^ m * l.formalDegree)).toNNReal
   have hB : (B : ℝ≥0∞) =
       .ofReal (16 ^ (9 * 𝔰.r ^ 2)) * (.ofReal (b ^ m) * .ofReal l.formalDegree) := by
@@ -489,7 +492,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
     refine (lintegral_congr fun s ↦ congrArg (fun t ↦ .ofReal ((2 / t) ^ (9 * 𝔰.r ^ 2)))
       (norm_frameEquiv _).symm).trans_le ((lintegral_decay_le_besselBallVolume x y).trans ?_)
     grw [h_volume, hB, mul_assoc, mul_assoc]
-  -- Normalise `W` and build its orbital decay majorant via Tau Ceti.
   have hφ_meas : Measurable φ := ((measurable_const.div
     (measurable_norm_U.comp (continuous_const_mul x⁻¹).measurable)).pow_const _).ennreal_ofReal
   obtain ⟨c, w, a, hF_norm, hD⟩ :=
@@ -502,7 +504,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
     hW.smul_of_invariant hW_cont continuous_const (K := |c|) (fun _ ↦ le_rfl) fun _ _ _ ↦ rfl
   have hF_repr : convolve F e = F :=
     (convolve_const_smul c W e).trans (congrArg (fun g y ↦ c • g y) h_repr)
-  -- Left invariance removes `x⁻¹` from `∫ φ`, and `formalDegree_mul_lintegral_decay_le` bounds it.
   have h_mass : (B : ℝ≥0∞) * (card I : NNReal) * ∫⁻ g : 𝔰.G₁, φ g ≤
       .ofReal (b ^ (400 * 𝔰.r ^ 2)) * card I := by
     rw [hB, ENNReal.coe_natCast, lintegral_mul_left_eq_self
