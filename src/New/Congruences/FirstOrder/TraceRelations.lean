@@ -5,6 +5,7 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Topology.Algebra.Module.Compact
+import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
@@ -49,6 +50,8 @@ Notions from other files:
   `O(-e)`, `e < t`.
 * `New.Selmer.tateTwist`: the rank-one representation `O(-e)`, given by the power `e` of the inverse
   `New.Selmer.cyclotomicInv` of the cyclotomic character.
+* `New.Selmer.tateSelmer ℓ E O e ν S`: the Selmer module of `(O/ℓ^ν)(-e)` unramified outside `S`,
+  with no further relations.
 * `New.Selmer.crystallineColength`: the length of the cocycles of a summand that obey the linear
   relations among the `u x g - 1`, modulo those that obey the crystalline relations above `ℓ`.
 * `New.Selmer.IsLiftSetting`: a descent pair `V` (`New.DescentPair`) has the places of the data and
@@ -80,6 +83,7 @@ section RibetElement
 open Matrix Polynomial Fintype Module Filter ENNReal Finset CoeffRing
 
 open IsDiscreteValuationRing (addVal)
+open Submodule (HasTriangleCost)
 
 section Constants
 
@@ -249,6 +253,10 @@ lemma ribetCocycles.mem_selmerModule [Fintype Y] {u : Y → AbsGal D →* Matrix
     mem_obeying_cocycleRelations.1 hz.1
   refine mem_selmerModule_iff.2 ⟨h_coc, fun g hg ↦ apply_eq_zero hz (h_unr g hg), hzL, ?_⟩
   -- So `z g` depends only on `u g` modulo `b ^ k`, which is locally constant in `g`.
+  have : DiscreteTopology (QuotSpan (b ^ k)) :=
+    QuotientAddGroup.discreteTopology (N := (span {b ^ k} : Ideal O).toAddSubgroup)
+      (IsDedekindDomain.isOpen_of_ne_bot
+        (span_singleton_eq_bot.not.2 (pow_ne_zero _ (NeZero.ne b))))
   have h_red : IsLocallyConstant fun g x ↦ (u x g).map (span {b ^ k}).mkQ := (iff_continuous _).2
     (continuous_pi fun x ↦ (hu_cont x).matrix_map (span {b ^ k}).continuous_mkQ)
   refine (iff_eventually_eq _).2 fun g ↦ (h_red.eventually_eq g).mono fun g' hg' ↦ ?_
@@ -633,8 +641,7 @@ lemma hasTriangleCost_of_isCharacterCocycle [Fintype Y] [Fintype K] [LinearOrder
     (hu_unr : ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪
       (.conjClosure Q ∪ (Set.range w).conjClosure))ᶜ, ∀ x : Y, u x g = 1)
     (e : Fin t) {γ : AbsGal D} (hγ : γ ∈ inertiaAbove (placesDividing D.E ℓ)ᶜ)
-    {s : Finset (AbsGal D)} (hs : IsDetectedBy
-      (selmerModule (tateTwist ℓ D.E O e) (placesDividing D.E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O))) s)
+    {s : Finset (AbsGal D)} (hs : IsDetectedBy (tateSelmer ℓ D.E O e ν (placesDividing D.E ℓ)) s)
     {Z : Submodule O (AbsGal D → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hZ : ∀ z ∈ Z, IsCharacterCocycle u (cyclotomicInv ℓ D.E O ^ e.val) (withConjInv δ) γ g₀ z) :
     HasTriangleCost Z τ (fun j : K ↦ (conjGal (τ j))⁻¹) φ (fun j : K ↦ (conjGal (φ j))⁻¹)
@@ -654,16 +661,14 @@ lemma hasTriangleCost_of_isCharacterCocycle [Fintype Y] [Fintype K] [LinearOrder
     obtain ⟨-, h_vanish, -⟩ := hZ z hz
     exact h_vanish
   -- A member of `Z` that is unramified off `ℓ` vanishes at `γ`, so `(χ g₀ - 1) z(g₀) = 0`.
-  have h_g₀ : ∀ z ∈ Z,
-      z ∈ selmerModule (tateTwist ℓ D.E O e) (placesDividing D.E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) →
+  have h_g₀ : ∀ z ∈ Z, z ∈ tateSelmer ℓ D.E O e ν (placesDividing D.E ℓ) →
       (cyclotomicInv ℓ D.E O g₀ ^ e.val - 1) • z g₀ = 0 := by
     intro z hz hz_sel
     obtain ⟨-, h_unram, -⟩ := mem_selmerModule_iff.1 hz_sel
     obtain ⟨-, -, h_kill⟩ := hZ z hz
     exact h_kill (h_unram γ hγ) g₀
   -- The members of `Z` are unramified off `ℓ` and the new places.
-  have h_unr : Z ≤ selmerModule (tateTwist ℓ D.E O e)
-      (placesDividing D.E ℓ ∪ (Set.range w).conjClosure) ∅ (QuotSpan (ℓ ^ ν : ↑O)) :=
+  have h_unr : Z ≤ tateSelmer ℓ D.E O e ν (placesDividing D.E ℓ ∪ (Set.range w).conjClosure) :=
     fun z hz ↦ hq.mem_selmerModule_of_tame_eq_zero
       (ribetCocycles.mem_selmerModule hu_cont hu_unr (h_obey hz) (by simp [obeying]))
       (h_tame z hz) h_cover (fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one)
