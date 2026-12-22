@@ -6,15 +6,10 @@ public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.CStarAlgebra.ContinuousMap
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.Order.CompletePartialOrder
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.Topology.Compactness.Paracompact
-import Mathlib.Topology.UniformSpace.Uniformizable
+import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+import TauCeti.Analysis.Fourier.CompactAbelian
 import TauCeti.Analysis.Fourier.Parametric.Decay
-import TauCeti.Topology.Algebra.Module.Span
+import TauCeti.MeasureTheory.Integral.AddChar
 public import Lib.Adelic.QuotientMeasure.Basic
 
 /-!
@@ -31,7 +26,7 @@ measure.
   index, that separates the points of `B ⧸ B₀`.
 * `New.IsDualFamily.tsum_coeff_eq_quotMean`: the mean of a series of characters with summable
   coefficients.
-* `New.IsDualFamily.fourier_inversion`: Fourier inversion, from `New.stone_weierstrass_span`.
+* `New.IsDualFamily.fourier_inversion`: Fourier inversion on compact quotients.
 * `New.IsDualFamily.eq_zero_of_quotMean_mul_eq_zero`: a periodic function vanishes if its Fourier
   coefficients vanish at the characters that respect its quasi-periods (`New.RespectsQuasiPeriods`).
 * `New.exists_pow_mul_norm_fourier_le`: for smooth `c` and `q`, with `c` supported in a compact set
@@ -129,12 +124,6 @@ lemma apply_ne_zero (i : I) (x : B) : χ i x ≠ 0 := by
 lemma zero_apply (x : B) : χ 0 x = 1 :=
   (left_eq_mul₀ (hχ.apply_ne_zero 0 x)).1 (by simpa using hχ.add_left 0 0 x)
 
-/-- The complex conjugate of a character `χ i` of a dual family equals `χ (-i)`. -/
-lemma conj_apply (i : I) (x : B) :
-    starRingEnd ℂ (χ i x) = χ (-i) x := by
-  rw [← RCLike.inv_eq_conj (hχ.norm_eq_one i x), inv_eq_of_mul_eq_one_left]
-  simp [← hχ.add_left, hχ.zero_apply]
-
 /-- The product of a character of a dual family with a continuous `B₀`-periodic function is again
 continuous and `B₀`-periodic. -/
 lemma isContPeriodic_mul (hF : IsContPeriodic B₀ F) (i : I) :
@@ -143,12 +132,25 @@ lemma isContPeriodic_mul (hF : IsContPeriodic B₀ F) (i : I) :
   obtain ⟨hF_cont, hF_period⟩ := hF
   exact ⟨hχ_cont.mul hF_cont, fun γ hγ x ↦ by simp only [hχ_period γ hγ, hF_period γ hγ]⟩
 
-/-- The characters of a dual family separate the points of `B ⧸ B₀` (evaluated at the chosen
-representatives `p.out`, `q.out`). -/
-lemma eq_of_forall_apply_out_eq {p q : B ⧸ B₀} (hpq : ∀ i : I, χ i p.out = χ i q.out) : p = q := by
-  refine p.out_equiv_out.1 (leftRel_apply.2 (hχ.mem_of_forall_eq_one _ fun i ↦ ?_))
-  apply mul_left_cancel₀ (hχ.apply_ne_zero i p.out)
-  rw [← hχ.add_right, add_neg_cancel_left, mul_one, hpq]
+/-- Each character `χ i` of a dual family descends to a `Circle`-valued additive character of
+`B ⧸ B₀`, assembling into an additive family `I → AddChar (B ⧸ B₀) Circle`. -/
+private noncomputable def toAddCharFamily : AddChar I (AddChar (B ⧸ B₀) Circle) where
+  toFun i :=
+    { toFun q := ⟨χ i q.out, mem_sphere_zero_iff_norm.2 (hχ.norm_eq_one i q.out)⟩
+      map_zero_eq_one' := Circle.ext <| ((hχ.periodic i).apply_out_mk 0).trans <|
+        (left_eq_mul₀ (hχ.apply_ne_zero i 0)).1 (by rw [← hχ.add_right, add_zero])
+      map_add_eq_mul' p q := Circle.ext <| by
+        have hmk : p + q = (p.out + q.out : B) := by rw [QuotientAddGroup.mk_add, out_eq', out_eq']
+        exact (congrArg (fun r : B ⧸ B₀ ↦ χ i r.out) hmk).trans <|
+          ((hχ.periodic i).apply_out_mk _).trans (hχ.add_right i p.out q.out) }
+  map_zero_eq_one' := by ext q; exact hχ.zero_apply q.out
+  map_add_eq_mul' i j := by ext q; exact hχ.add_left i j q.out
+
+/-- Only the index `0` descends to the trivial character. -/
+private lemma toAddCharFamily_eq_one_iff (i : I) :
+    hχ.toAddCharFamily i = 1 ↔ i = 0 := by
+  refine ⟨fun hi ↦ hχ.eq_zero_of_forall_eq_one i fun x ↦ ?_, by rintro rfl; simp⟩
+  exact ((hχ.periodic i).apply_out_mk x).symm.trans (congrArg (fun ψ ↦ (ψ x : ℂ)) hi)
 
 /-! ### Orthogonality of the characters -/
 
@@ -157,13 +159,9 @@ variable [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
 /-- Orthogonality: for a dual family `χ` of characters of `B` modulo `B₀`, the mean of `χ i` over
 `B ⧸ B₀` is `1` if `i = 0` and `0` otherwise. -/
 lemma quotMean_eq_ite [DecidableEq I] (i : I) :
-    quotMean B₀ (χ i) = if i = 0 then 1 else 0 := by
-  split_ifs with hi
-  · simp [hi, quotMean, hχ.zero_apply]
-  · by_contra h_ne
-    refine hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ ?_)
-    exact eq_of_quotMean_ne_zero (hχ.periodic i) h_ne a fun x ↦ by
-      rw [one_mul, hχ.add_right, mul_comm (χ i a)]
+    quotMean B₀ (χ i) = if i = 0 then 1 else 0 :=
+  ((hχ.toAddCharFamily i).integral_eq_ite (Measure.addHaarMeasure ⊤)).trans
+    (if_congr (hχ.toAddCharFamily_eq_one_iff i) rfl rfl)
 
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀` (characters `χ i` trivial on `B₀`,
 with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`). For a countable type `ι`, a map
@@ -171,15 +169,11 @@ with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`). For a cou
 `x ↦ ∑' i, χ (ξ i) x * c i` is the sum of `c` over `S`. -/
 lemma tsum_coeff_eq_quotMean {ι : Type*} {c : ι → ℂ} [Countable ι]
     (ξ : ι → I) {S : Set ι} (hS : ∀ i : ι, ξ i = 0 ↔ i ∈ S) (hc : Summable c) :
-    ∑' i : S, c i = quotMean B₀ fun x : B ↦ ∑' i : ι, χ (ξ i) x * c i := by
-  classical
-  -- Integrate term by term; by orthogonality only the terms with `ξ i = 0` have a nonzero mean.
-  have h_term (i : ι) : quotMean B₀ (χ (ξ i)) * c i = S.indicator c i := by
-    simp [quotMean_eq_ite, hS, indicator]
-  rw [tsum_subtype, quotMean, ← integral_tsum_of_summable_integral_norm]
-  · simp only [← h_term, quotMean, integral_mul_const]
-  · exact fun i ↦ (hχ.periodic (ξ i)).integrable_out.mul_const (c i)
-  · simpa [hχ.norm_eq_one] using hc.norm
+    ∑' i : S, c i = quotMean B₀ fun x : B ↦ ∑' i : ι, χ (ξ i) x * c i :=
+  AddChar.tsum_eq_integral_tsum_smul (Measure.addHaarMeasure ⊤)
+    (ψ := fun i ↦ hχ.toAddCharFamily (ξ i))
+    (fun i ↦ (hχ.periodic (ξ i)).continuous_out.aestronglyMeasurable)
+    hc.norm (fun i ↦ (hχ.toAddCharFamily_eq_one_iff (ξ i)).trans (hS i))
 
 /-! ### Fourier coefficients and Fourier inversion -/
 
@@ -191,59 +185,6 @@ lemma mul_quotMean_translate (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
   rw [← quotMean_translate (isContPeriodic_mul hF i) a, ← quotMean_const_mul]
   simp only [hχ.add_right, mul_assoc, mul_left_comm (χ i a)]
 
-omit [IsTopologicalAddGroup B] in
-/-- By Stone–Weierstrass, the `ℂ`-linear span of a dual family `c` of continuous characters on
-the compact quotient `B ⧸ B₀` is dense in `C(B ⧸ B₀, ℂ)`. -/
-private lemma dense_span_range_char (c : AddChar I C(B ⧸ B₀, ℂ))
-    (c_apply : ∀ i q, c i q = χ (-i) q.out) :
-    Dense (span ℂ (range c) : Set C(B ⧸ B₀, ℂ)) := by
-  have star_c (i : I) : c (-i) = star (c i) := by simp [ext_iff, c_apply, hχ.conj_apply]
-  have h_separates (p q : B ⧸ B₀) (hpq : ∀ i : I, c i p = c i q) : p = q :=
-    hχ.eq_of_forall_apply_out_eq fun i ↦ by simpa [c_apply] using hpq (-i)
-  exact stone_weierstrass_span (MonoidHom.mrange c.toMonoidHom)
-    (by simpa using fun i ↦ ⟨-i, star_c i⟩) (by simpa using h_separates)
-
-/-- For a dual family `χ` of characters of `B` modulo `B₀` on a compact quotient, the span
-of the `L²` images of `c` is dense in `Lp ℂ 2 (.addHaarMeasure ⊤)`. -/
-private lemma dense_toLp_span_char (c : AddChar I C(B ⧸ B₀, ℂ))
-    (c_apply : ∀ i q, c i q = χ (-i) q.out) :
-    ⊤ ≤ (span ℂ (range (toLp 2 (Measure.addHaarMeasure ⊤) ℂ ∘ c))).topologicalClosure := by
-  classical
-  have h_dense : Dense (span ℂ (range c) : Set C(B ⧸ B₀, ℂ)) :=
-    dense_span_range_char c c_apply
-  let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
-  let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
-  rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top]
-  exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_span_range_comp
-    (f := toL2.toLinearMap) toL2.continuous h_dense
-
-/-- The `L²` Fourier expansion on the compact quotient `B ⧸ B₀`: the conjugate characters `c` are
-orthonormal and, by Stone–Weierstrass, span a dense subspace, forming a Hilbert basis of
-`L²(B ⧸ B₀)` for its probability Haar measure. Hence the series of `a i • c i` converges in `L²` to
-`F'` when `a i` is the mean of `χ i * F'`. -/
-private lemma hasSum_toLp_of_quotMean (c : AddChar I C(B ⧸ B₀, ℂ))
-    (c_apply : ∀ i q, c i q = χ (-i) q.out) {F' : C(B ⧸ B₀, ℂ)} {a : I → ℂ}
-    (h_coef : ∀ i : I, a i = ∫ q : B ⧸ B₀, χ i q.out * F' q ∂Measure.addHaarMeasure ⊤) :
-    HasSum (fun i ↦ toLp 2 (Measure.addHaarMeasure ⊤) ℂ (a i • c i))
-      (toLp 2 (Measure.addHaarMeasure ⊤) ℂ F') := by
-  classical
-  let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
-  let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
-  -- The inner product with `c i` is the Fourier coefficient of index `i`.
-  have inner_c (i : I) (f : C(B ⧸ B₀, ℂ)) :
-      inner ℂ (toL2 (c i)) (toL2 f) = ∫ q : B ⧸ B₀, χ i q.out * f q ∂μ := by
-    simp [toL2, inner_toLp, c_apply, hχ.conj_apply, mul_comm]
-  -- The inner product of `c i` and `c j` is the mean of `χ (i - j)`.
-  have h_orthonormal : Orthonormal ℂ (toL2 ∘ c) := orthonormal_iff_ite.2 fun i j ↦ by
-    simpa [inner_c, c_apply, quotMean, hχ.add_left, μ, add_neg_eq_zero] using
-      quotMean_eq_ite (B₀ := B₀) (i + -j)
-  have h_dense_L2 : ⊤ ≤ (span ℂ (range (toL2 ∘ c))).topologicalClosure :=
-    dense_toLp_span_char c c_apply
-  have h_inner (i : I) : inner ℂ (toL2 (c i)) (toL2 F') = a i := by
-    simp [inner_c, h_coef, μ]
-  simpa [HilbertBasis.repr_apply_apply, h_inner] using
-    (HilbertBasis.mk h_orthonormal h_dense_L2).hasSum_repr (toL2 F')
-
 /-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
 trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
 continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of `χ i * F` over
@@ -251,23 +192,16 @@ continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of 
 lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
     (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
     HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
-  classical
-  -- The conjugate characters `c i` on the compact quotient form a Hilbert basis of `L²`, so the
-  -- `L²` expansion of `F` converges uniformly as the coefficients are summable.
-  let c : AddChar I C(B ⧸ B₀, ℂ) :=
-    { toFun i := star ⟨fun q ↦ χ i q.out, (hχ.periodic i).continuous_out⟩
-      map_zero_eq_one' := by simp [ext_iff, hχ.zero_apply]
-      map_add_eq_mul' i j := by simp [ext_iff, hχ.add_left] }
-  have c_apply (i : I) (q : B ⧸ B₀) : c i q = χ (-i) q.out := hχ.conj_apply i q.out
-  -- `F` as a function on the quotient; the terms of its Fourier series are `a i • c i`.
-  let F' : C(B ⧸ B₀, ℂ) := ⟨fun q ↦ F q.out, hF.continuous_out⟩
-  have h_summable : Summable fun i ↦ a i • c i :=
-    .of_norm (by simp [c_apply, hχ.norm_eq_one, norm_eq_iSup_norm, ha.norm])
-  have h_sum_L2 : HasSum (fun i ↦ toLp 2 (Measure.addHaarMeasure ⊤) ℂ (a i • c i))
-      (toLp 2 (Measure.addHaarMeasure ⊤) ℂ F') :=
-    hasSum_toLp_of_quotMean c c_apply h_coef
-  simpa [F', c_apply, (hχ.periodic _).apply_out_mk, hF.apply_out_mk, mul_comm] using
-    hasSum_apply (hasSum_of_hasSum_Lp h_summable h_sum_L2) (x : B ⧸ B₀)
+  have hsum := hχ.toAddCharFamily.hasSum_addChar_mul (Measure.addHaarMeasure ⊤)
+    (fun i ↦ (hχ.periodic i).continuous_out.subtype_mk _)
+    (AddChar.injective_iff.2 fun {_} ↦ (hχ.toAddCharFamily_eq_one_iff _).1)
+    (fun q hq ↦ by
+      rw [← Quotient.out_eq q, QuotientAddGroup.eq_zero_iff]
+      exact hχ.mem_of_forall_eq_one q.out fun i ↦ congrArg Subtype.val (hq i))
+    hF.continuous_out (ha.comp_injective neg_injective) (fun i ↦ h_coef (-i)) (x : B ⧸ B₀)
+  rw [hF.apply_out_mk x] at hsum
+  exact ((Equiv.neg I).hasSum_iff.2 hsum).congr_fun fun i ↦
+    congrArg₂ (· * ·) ((hχ.periodic (-i)).apply_out_mk x).symm (congrArg a (neg_neg i).symm)
 
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀`, and let `F` be continuous and
 `B₀`-periodic. Suppose that the Fourier coefficient of `F` at `i` (the mean of `χ i * F` over
