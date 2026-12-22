@@ -5,13 +5,13 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.LinearAlgebra.Matrix.Module
 import TauCeti.NumberTheory.SecondMoment.LeadingMinor
-import TauCeti.RepresentationTheory.Automorphic.Bessel.FullFixerMoment
 import TauCeti.RepresentationTheory.Automorphic.Bessel.MomentConcentration
 public import New.Spanning.RemainingTerms.Size
 public import New.Spanning.Unfolding.Climbing
 import Lib.General.LinearAlgebra.BlockEmbeddings
 import New.Spanning.MainTerm.EnergyEstimate
 import New.Spanning.RemainingTerms.Sum
+import New.Spanning.SecondMoment.PositiveType
 import New.Spanning.Unfolding.SquareExpansion
 
 /-!
@@ -167,6 +167,108 @@ lemma sum_secondMoment_inScalarCoset_le
       grw [nsmul_eq_mul, card_inScalarCoset_le, identitySecondMoment]
       exact le_of_eq (by push_cast; ring)
 
+/-- Let the filling `S` be admissible (`IsAdmissible`). Then `8 M ^ f 𝒟_id ≤ b^(-6kf) 𝒟_main`, as
+`b^(11kf) 𝒟_id ≤ 𝒟_main`, `8 M ^ f ≤ b (b²³) ^ f` and `23 f + 1 ≤ 5 k f`. -/
+lemma eight_mul_M_pow_mul_identitySecondMoment_le [S.IsAdmissible] :
+    8 * S.M ^ Core.numInfPlaces E * S.identitySecondMoment ≤
+      (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment := by
+  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  have h_exp : 23 * Core.numInfPlaces E + 1 ≤ 5 * (𝔰.k * Core.numInfPlaces E) := by
+    nlinarith only [S.thousand_mul_le_k, NeZero.one_le (n := Core.numInfPlaces E)]
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  calc _ ≤ S.b * (S.b ^ 23) ^ Core.numInfPlaces E * S.identitySecondMoment := by
+        grw [M_le_b_pow, show (8 : ℝ) ≤ S.b by linarith]
+    _ ≤ S.b ^ (5 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment := by
+      grw [← pow_mul, ← pow_succ', pow_le_pow_right₀ S.one_le_b h_exp]
+    _ ≤ _ := pow_mul_identitySecondMoment_le_mul_mainSecondMoment univ
+
+/-- The bound `(b^(2f) / p₀^f)^k 𝒟_main` on sums over links is at most an eighth of
+`b^(-6kf) 𝒟_main`, as `b¹⁰ ≤ p₀` (`le_levelPrime`). -/
+lemma div_levelPrime_pow_mul_mainSecondMoment_le :
+    (S.b ^ (2 * Core.numInfPlaces E) / (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k *
+        S.mainSecondMoment ≤
+      (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment / 8 := by
+  have hb : 1 ≤ S.b := S.one_le_b
+  have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
+  have h_eight : 8 ≤ S.b ^ (2 * (𝔰.k * Core.numInfPlaces E)) := by
+    grw [← S.forty_le_k_mul_numInfPlaces, ← two_le_b]
+    norm_num
+  calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.b ^ 10) ^ Core.numInfPlaces E) ^ 𝔰.k *
+        S.mainSecondMoment := by grw [Nat.cast_pow, ← le_levelPrime]
+    _ = (S.b ^ (2 * (𝔰.k * Core.numInfPlaces E)))⁻¹ *
+        ((S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment) := by
+      rw [card_univ, S.card_chosenPlaces, inv_pow, div_pow]
+      field
+    _ ≤ _ := by grw [← div_eq_inv_mul, h_eight]
+
+/-- Suppose `Ω` avoids scalar cosets, is disjoint from `reducedImage besselS`, and satisfies
+`p₀ ^ f ≤ S.meetNorm s` for every `s ∈ Ω`. Then the second moment of the full amplitude sum over `Ω`
+is at most `2 * ((b ^ (2 * f) / p₀ ^ f) ^ k * 𝒟_main + b ^ (-30) * 𝒟_id)`. -/
+private lemma secondMoment_non_coset_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    {Ω : Set S.ResidueGL}
+    (h_avoid : S.AvoidsScalarCosets Ω)
+    (h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS)
+    (h_meet : ∀ s ∈ Ω,
+      (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ) ≤ S.meetNorm s) :
+    secondMoment (S.amplitudeSum .full Set.univ) Ω ≤
+      2 * ((S.b ^ (2 * Core.numInfPlaces E) /
+        (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment +
+        (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
+  have hb : 1 ≤ S.b := S.one_le_b
+  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
+  let linkBound : ℝ := (S.b ^ (2 * Core.numInfPlaces E) /
+    (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment
+  have h_link_nonneg : 0 ≤ linkBound := by
+    dsimp [linkBound]
+    positivity
+  calc _ = secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω :=
+        secondMoment_univ_eq_secondMoment_compl_besselS h_off
+    _ ≤ (√linkBound + (S.b ^ 15)⁻¹ * √S.identitySecondMoment) ^ 2 := by
+      rw [← Real.sqrt_le_left (by positivity)]
+      exact sqrt_secondMoment_compl_besselS_le h_avoid h_link_nonneg
+        (linkSecondMoment_le_of_le_meetNorm
+          (pow_ne_zero _ (S.levelPrime_prime_and_ne 0).1.ne_zero) h_meet)
+    _ ≤ 2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
+      grw [add_sq_le, mul_pow, Real.sq_sqrt h_link_nonneg, Real.sq_sqrt h_id_nonneg]
+
+/-- Elements of `S.fixer univ vectors` that do not lie in any integral scalar coset. -/
+private def fixerOffScalarCosets (S : Filling E 𝔰)
+    (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) : Set S.ResidueGL :=
+  {s | s ∈ S.fixer univ vectors ∧ ¬∃ ζ : Ô E, S.InScalarCoset ζ s}
+
+/-- Off the integral scalar cosets, the second moment over `S.fixer univ vectors` is at most half of
+`(S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment`. -/
+private lemma secondMoment_fixerOffScalarCosets_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) :
+    secondMoment (S.amplitudeSum .full Set.univ) (fixerOffScalarCosets S vectors) ≤
+      (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment / 2 := by
+  -- On `fixerOffScalarCosets S vectors` the expansion of squares applies, and its sums over links
+  -- give at most `linkBound ≤ b^(-8kf) 𝒟_main` because every `s` in the fixer meets at `f` places
+  -- above `p₀` (and `b¹⁰ ≤ p₀`).
+  have hb : 1 ≤ S.b := S.one_le_b
+  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  set target : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment
+  have h_id_le_target : 8 * S.M ^ Core.numInfPlaces E * S.identitySecondMoment ≤ target :=
+    eight_mul_M_pow_mul_identitySecondMoment_le
+  let linkBound : ℝ := (S.b ^ (2 * Core.numInfPlaces E) /
+    (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment
+  have h_links : linkBound ≤ target / 8 := div_levelPrime_pow_mul_mainSecondMoment_le
+  have h_id : (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment ≤ target / 8 := by
+    have h_inv : (S.b ^ 15)⁻¹ ^ 2 ≤ 1 :=
+      pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ (one_le_pow₀ hb))
+    grw [h_inv, ← h_id_le_target, ← one_le_pow₀ (Nat.one_le_cast.2 (one_le_two.trans two_le_M))]
+    linarith
+  have h_avoid : S.AvoidsScalarCosets (fixerOffScalarCosets S vectors) :=
+    fun ζ h_int _ _ s hs h ↦ hs.2 ⟨⟨ζ, h_int⟩, h⟩
+  have h_off : ∀ s ∈ fixerOffScalarCosets S vectors, s ∉ S.reducedImage besselS :=
+    fun s hs h ↦ hs.2 ⟨1, inScalarCoset_one h⟩
+  have h_non_coset : secondMoment (S.amplitudeSum .full Set.univ) (fixerOffScalarCosets S vectors) ≤
+      2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) :=
+    S.secondMoment_non_coset_le h_avoid h_off
+      fun s hs ↦ levelPrime_pow_le_meetNorm_of_mem_fixer hs.1
+  linarith [h_non_coset, h_links, h_id]
+
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). Let `D_X = sourceDim` be the number of pairs of a class and a coordinate, and
 suppose `‖P_s‖² ≤ 2 D_X` for all `s`. At each of the `f` chosen places `w` above `p₀`, `vectors w`
@@ -178,43 +280,32 @@ lemma secondMoment_fixer_univ_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (h_le : ∀ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤ 2 * S.sourceDim) :
     secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ vectors) ≤
       (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment := by
-  -- Split `S.fixer univ vectors` into scalar cosets and their complement. On the complement the
-  -- expansion of squares applies, with link bound `b^(-8kf) 𝒟_main` since each `s` meets at `f`
-  -- places above `p₀`.
+  -- The scalar cosets are small. Off them `secondMoment_fixerOffScalarCosets_le` bounds the sum
+  -- by half the target.
   classical
-  have hb : 0 ≤ S.b := b_pos.le
-  have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
+  set target : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment
+  have h_target_nonneg : 0 ≤ target :=
+    mul_nonneg (pow_nonneg (inv_nonneg.2 (pow_nonneg b_pos.le _)) _) mainSecondMoment_nonneg
   let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
-  let F : Finset S.ResidueGL := univ.filter (· ∈ S.fixer univ vectors)
-  let C : Finset S.ResidueGL := univ.filter fun s ↦ ∃ ζ : Ô E, S.InScalarCoset ζ s
-  have hrank : 23 * Core.numInfPlaces E + 1 ≤ 5 * (𝔰.k * Core.numInfPlaces E) := by
-    nlinarith only [S.thousand_mul_le_k, NeZero.one_le (n := Core.numInfPlaces E)]
   -- The scalar cosets have at most `M ^ f #R̄₀` elements, each with `β s ≤ 2 D_X`.
-  have hscalar : ∑ s ∈ F ∩ C, β s ≤ 2 * (S.M : ℝ) ^ Core.numInfPlaces E * S.identitySecondMoment :=
-    (sum_le_sum_of_subset_of_nonneg inter_subset_right fun _ _ _ ↦ secondMoment_nonneg).trans
-      (sum_secondMoment_inScalarCoset_le h_le)
-  have hoff : √(∑ s ∈ F \ C, β s) ≤
-      √((S.b ^ 2 / (S.levelPrime 0 : ℝ)) ^ (𝔰.k * Core.numInfPlaces E) * S.mainSecondMoment) +
-        √S.identitySecondMoment / S.b ^ 15 := by
-    set Ω : Set S.ResidueGL := {s | s ∈ S.fixer univ vectors ∧ ¬∃ ζ : Ô E, S.InScalarCoset ζ s}
-    have h_sum : ∑ s ∈ F \ C, β s =
-        secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω := by
-      rw [← secondMoment_univ_eq_secondMoment_compl_besselS (Ω := Ω)
-          fun s hs h ↦ hs.2 ⟨1, inScalarCoset_one h⟩,
-        secondMoment_eq_sum_secondMoment_singleton]
-      exact Finset.sum_congr (by ext s; simp [F, C, Ω]) fun _ _ ↦ rfl
-    rw [h_sum, mul_comm 𝔰.k, pow_mul, div_pow, ← pow_mul, ← Nat.cast_pow,
-      div_eq_inv_mul √S.identitySecondMoment]
-    exact sqrt_secondMoment_compl_besselS_le (Ω := Ω)
-      (fun ζ h_int _ _ s hs h ↦ hs.2 ⟨⟨ζ, h_int⟩, h⟩) (by positivity)
-      (linkSecondMoment_le_of_le_meetNorm
-        (pow_ne_zero _ (S.levelPrime_prime_and_ne 0).1.ne_zero)
-        fun s hs ↦ levelPrime_pow_le_meetNorm_of_mem_fixer hs.1)
-  rw [secondMoment_eq_sum_secondMoment_singleton]
-  refine (TauCeti.Bessel.sum_secondMoment_le_of_full_fixer F C β
-    (by linarith [S.thousand_le_b]) identitySecondMoment_nonneg S.M_le_b_pow
-    (S.le_levelPrime 0) hrank IsAdmissible.mul_identitySecondMoment_le hscalar hoff).trans_eq ?_
-  rw [card_univ, S.card_chosenPlaces, inv_pow, ← pow_mul, mul_assoc, div_eq_inv_mul, mul_comm]
+  have h_cosets : ∑ s : S.ResidueGL with ∃ ζ : Ô E, S.InScalarCoset ζ s, β s ≤ target / 2 :=
+    (sum_secondMoment_inScalarCoset_le h_le).trans
+      (by linarith [eight_mul_M_pow_mul_identitySecondMoment_le (S := S)])
+  have h_rest : ∑ s : S.ResidueGL with s ∈ fixerOffScalarCosets S vectors, β s ≤ target / 2 :=
+    (secondMoment_eq_sum_secondMoment_singleton _ _).symm.trans_le
+      (secondMoment_fixerOffScalarCosets_le vectors)
+  calc _ = ∑ s : S.ResidueGL with s ∈ S.fixer univ vectors ∧ ∃ ζ : Ô E, S.InScalarCoset ζ s, β s +
+        ∑ s : S.ResidueGL with s ∈ fixerOffScalarCosets S vectors, β s := by
+        rw [secondMoment_eq_sum_secondMoment_singleton,
+          ← sum_filter_add_sum_filter_not _ fun s : S.ResidueGL ↦ ∃ ζ : Ô E, S.InScalarCoset ζ s,
+          filter_filter, filter_filter]
+        congr!
+    _ ≤ ∑ s : S.ResidueGL with ∃ ζ : Ô E, S.InScalarCoset ζ s, β s +
+        ∑ s : S.ResidueGL with s ∈ fixerOffScalarCosets S vectors, β s := by
+      gcongr
+      · exact fun s _ _ ↦ secondMoment_nonneg
+      · exact And.right
+    _ ≤ target := by linarith [h_cosets, h_rest]
 
 /-- Let the filling `S` be admissible (`IsAdmissible`) and assume Weil data on `E`. Over the open
 `s` that fix the given nonzero vectors of the span of the frame at a set of `a` chosen places above
@@ -278,8 +369,6 @@ lemma sum_not_isOpenElement_le {V : Type*} [NormedAddCommGroup V]
     (h_stab : ∀ d : S.FrameVector w, ∑ s : Γ with s.val ∈ S.vectorFixer w d, β s.val ≤
       (∑ s : Γ, β s.val) / S.b ^ (6 * 𝔰.k)) :
     ∑ s : Γ with ¬S.IsOpenElement s.val, β s.val ≤ (S.b ^ 4)⁻¹ * ∑ s : Γ, β s.val := by
-  -- The group `Γ` acts modulo `w` on the frame `A` and its dual forms `B = J * A`, whose pairings
-  -- `Bᵀ * (π s) * A` give `frameGram (s 0 w)`.
   let π : Γ →* GL 𝔰.BesselIndex (ResField w.val) := MonoidHom.mk' (fun s ↦ s.val 0 w) (by simp)
   let J := (S.latticeMiddle (ResField w.val)).splitGram
   let A : Matrix 𝔰.BesselIndex (Fin 𝔰.n) (ResField w.val) := frameImage 1
@@ -292,7 +381,6 @@ lemma sum_not_isOpenElement_le {V : Type*} [NormedAddCommGroup V]
       inclMatrix (ResField w.val) 𝔰.besselFrame = _
     rw [mul_inclMatrix, mul_inclMatrix, transpose_submatrix, transpose_splitGram]
     rfl
-  -- Stabilizers of frame vectors and dual forms match `S.vectorFixer w` at `false` and `true`.
   have h_col (v : Fin 𝔰.n → ResField w.val) (hv : v ≠ 0) :
       ∑ s : Γ with (π s : Matrix _ _ _) *ᵥ (A *ᵥ v) = A *ᵥ v, β s.val ≤
         (∑ s : Γ, β s.val) / S.b ^ (6 * 𝔰.k) :=
@@ -312,7 +400,6 @@ lemma sum_not_isOpenElement_le {V : Type*} [NormedAddCommGroup V]
     have : card 𝔰.BesselIndex = 2 * 𝔰.ϱ + 𝔰.k + 1 := by simp +arith
     linarith [S.thousand_mul_le_k]
   have h_n : 3 * (𝔰.n : ℝ) ≤ S.b ^ 6 := by
-    -- `3 n ≤ 3 b ≤ b⁶`
     have h_three : (3 : ℝ) ≤ S.b ^ 5 :=
       le_trans (by linarith [S.thousand_le_b]) (le_self_pow₀ S.one_le_b (by norm_num))
     calc 3 * (𝔰.n : ℝ) ≤ S.b ^ 5 * S.b := by grw [h_three, show (𝔰.n : ℝ) ≤ S.b from S.succ_le_b]
