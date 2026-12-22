@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Order.CompletePartialOrder
+import TauCeti.Data.Matrix.Commute
 public import Lib.Adelic.Witt.WittTheorem
 
 /-!
@@ -720,31 +721,14 @@ lemma floorWeyl_mem_floorGroup {c : A} : floorWeyl l c ∈ T.floorGroup l :=
 lemma commute_weylOn {p : ℕ → A} (hP : ∀ a : ℕ, P a → a < l) (hs : s ∈ floorGroup l) :
     Commute (weylOn P p) s := by
   classical
-  let W := (weylOn P p : T.G).val.val
-  let S := s.val.val
   let active (k : 𝔰.BesselIndex) := P (floorOf k) ∧ floorOf k < 𝔰.ϱ ∧ IsUnit (p (floorOf k))
-  have col (i k : 𝔰.BesselIndex) (hk : ¬active k) : W i k = (1 : Matrix _ _ A) i k :=
-    weylOn_apply_of_not_swapped i hk
-  have row (k j : 𝔰.BesselIndex) (hk : ¬active k) : W k j = (1 : Matrix _ _ A) k j := by
-    have h := weylOn_mulVec_apply (T := T) P p (Pi.single j 1) k
-    rw [ite_eq_right hk] at h
-    simpa only [Matrix.one_apply, eq_comm, mulVec_single, MulOpposite.op_one, Pi.smul_apply,
-      col_apply, one_smul, Pi.single_apply] using h
-  -- The differences from the identity act on complementary coordinates.
-  have h : (W - 1) * (S - 1) = (S - 1) * (W - 1) := by
-    ext i j
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    change (W i k - (1 : Matrix _ _ A) i k) * (s.val k j - (1 : Matrix _ _ A) k j) =
-      (s.val i k - (1 : Matrix _ _ A) i k) * (W k j - (1 : Matrix _ _ A) k j)
-    by_cases hk : active k
-    · simp only [floorGroup_apply_row hs k j (hP _ hk.1) hk.2.1, sub_self, mul_zero,
-        mem_floorGroup.1 hs i k (hP _ hk.1), zero_mul]
-    · simp only [col i k hk, sub_self, zero_mul, row k j hk, mul_zero]
-  have comm : W * S = S * W := by
-    simp only [sub_mul, mul_sub, one_mul, mul_one] at h
-    linear_combination (norm := abel) h
-  ext i j
-  exact congrFun₂ comm i j
+  refine Subtype.ext <| Units.ext <| Matrix.mul_comm_of_forall_apply_eq_one_apply fun k ↦ ?_
+  by_cases hk : active k
+  · exact .inr ⟨fun i ↦ mem_floorGroup.1 hs i k (hP _ hk.1),
+      fun j ↦ floorGroup_apply_row hs k j (hP _ hk.1) hk.2.1⟩
+  · refine .inl ⟨fun i ↦ weylOn_apply_of_not_swapped i hk, fun j ↦ ?_⟩
+    rw [← Matrix.col_apply (A := (weylOn P p : T.G).val.val), ← mulVec_single_one,
+      weylOn_mulVec_apply, ite_eq_right hk, Pi.single_apply, Matrix.one_apply, eq_comm]
 
 /-- The Weyl element `weylElem 0 p` of length `0` is the identity in `T.G`. -/
 @[simp]
