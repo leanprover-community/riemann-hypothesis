@@ -5,10 +5,10 @@ public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.CategoryTheory.Limits.Indization.LocallySmall -- shake: keep (its global `unif_hint` for `(F ⋙ G).obj X`; `sectionLift` callers need it)
 public import Lib.Cohomology.Etale.RelativeChains
 public import Lib.General.Algebra.CohomologyBaseChange
+import Lib.Cohomology.Etale.DenseSubfunctors
+import Lib.Cohomology.LerayHirsch
+import Lib.PadicComparison.HodgeTate.ExtCocycles
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.ClosedLocus
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.QuotientSieve
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Class
 
 /-!
@@ -182,18 +182,36 @@ variable {C C' : Type 1} [Category C] [Category C']
 
 /-! ### A sieve cut out by a map to an acyclic object -/
 
-private lemma comparison_pull_eq_extComparison {α : N' ⟶ c.functor ⋙ N} (n : ℕ) :
-    c.pull α n = Functor.extComparison c.functor c.coeffHom α n :=
-  AddMonoidHom.ext fun x ↦ (Functor.extComparison_apply c.functor c.coeffHom α x).symm
+/-- For a full and faithful functor `φ : C' ⥤ C`, `q : φ A ⟶ b`, and a sieve `R` on `A`
+containing every morphism whose image under `φ` factors through `q`, the natural transformation
+`φ ⋙ reprBy b ⟶ R.toFunctor` sending `g : b ⟶ φ d` to `φ.preimage (q ≫ g)`. -/
+private noncomputable abbrev quotientSieveHom {A : C'} {R : Subfunctor (reprBy A)} [φ.Full]
+    [φ.Faithful] {b : C} (q : φ A ⟶ b)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f → ⟨f⟩ ∈ R d) :
+    φ ⋙ reprBy b ⟶ R.toFunctor where
+  app d := ↾fun g ↦ ⟨_, h_mem _ g.down (φ.map_preimage _).symm⟩
+  naturality d d' f := by
+    ext x
+    apply Subtype.ext
+    apply ULift.down_injective
+    change φ.preimage (q ≫ (x.down ≫ φ.map f)) =
+      φ.preimage (q ≫ x.down) ≫ f
+    rw [← Category.assoc, Functor.preimage_comp, Functor.preimage_map]
 
-private noncomputable abbrev reprByCorepr {D : Type 1} [Category D] (A : D) :
-    (reprBy A).CorepresentableBy A :=
-  Functor.corepresentableByUliftFunctorEquiv.symm (Functor.CorepresentableBy.coyoneda ⟨A⟩)
-
-private lemma isAcyclicAt_extComparison {b : C} (h : IsAcyclicAt φ F b) (m : ℕ) :
-    Bijective (Functor.extComparison φ (𝟙 (φ ⋙ F)) (𝟙 (φ ⋙ reprBy b ⋙ free)) m) :=
-  (freeAb.map_id (φ ⋙ reprBy b) : freeAbMap (𝟙 (φ ⋙ reprBy b)) = 𝟙 _) ▸
-    comparison_pull_eq_extComparison (c := Comparison.restrict φ F) m ▸ h m
+/-- When every morphism in `R` factors uniquely through `q` after applying `φ`, `quotientSieveHom`
+induces a cohomology equivalence `freeAb.map (quotientSieveHom φ q h_mem)` for `φ ⋙ F`. -/
+private lemma isCohomEquiv_quotientSieveHom {A : C'} {R : Subfunctor (reprBy A)} [φ.Full]
+    [φ.Faithful] {b : C} (q : φ A ⟶ b)
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), ⟨f⟩ ∈ R d → ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f → ⟨f⟩ ∈ R d) :
+    IsCohomEquiv (φ ⋙ F) (freeAb.map (quotientSieveHom φ q h_mem)) :=
+  -- `quotientSieveHom` sends `g : b ⟶ φ.obj d` to `f` exactly when `q ≫ g = φ.map f`
+  .of_bijective fun d ↦ (bijective_iff_existsUnique _).mpr fun f ↦
+    (Equiv.ulift.existsUnique_congr fun g ↦ by
+      refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (congrArg ULift.up ?_)⟩
+      · subst h
+        exact (φ.map_preimage _).symm
+      · exact (congrArg φ.preimage h).trans (φ.preimage_map _)).mpr (h_factor _ f.property)
 
 /-- Let `φ : C' ⥤ C` be full and faithful, `q : φ A ⟶ b`, and `R` a sieve on `A` such that a map `f`
 out of `A` lies in `R` exactly when `φ f` factors through `q`, and then it factors uniquely. Let `b`
@@ -207,9 +225,40 @@ lemma surjective_restrict_of_quotient_sieve {A : C'} {R : Subfunctor (reprBy A)}
     (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f → ⟨f⟩ ∈ R d)
     (h_acyclic : IsAcyclicAt φ F b) (h_onto : Surjective (F.map q)) (n : ℕ) :
     Surjective (H.map (φ ⋙ F) (freeAb.map R.ι) n) := by
-  exact R.precomp_whiskerRight_ι_surjective_of_extComparison_surjective φ (reprByCorepr A)
-    (reprByCorepr b) q h_factor h_mem (fun m ↦ (isAcyclicAt_extComparison φ h_acyclic m).2)
-    h_onto n
+  -- acyclicity of `b`: the cohomology of `φ ⋙ reprBy b` is `F b` in degree `0` (`h_sec`) and
+  -- vanishes in positive degrees (`h_vanish`)
+  obtain ⟨h_sec, h_vanish⟩ :
+      Bijective ((Comparison.restrict φ F).homOfValue (𝟙 (φ ⋙ reprBy b))) ∧
+        ∀ n : ℕ, Subsingleton (H (freeAb (φ ⋙ reprBy b)) (φ ⋙ F) (n + 1)) :=
+    isBijective_reprBy_iff.mp h_acyclic
+  -- composing with `q` identifies the maps out of `b` with the sieve `R`
+  let v : φ ⋙ reprBy b ⟶ R.toFunctor := quotientSieveHom φ q h_mem
+  have hv_equiv : IsCohomEquiv (φ ⋙ F) (freeAb.map v) :=
+    isCohomEquiv_quotientSieveHom φ q h_factor h_mem
+  -- it suffices to be onto after pulling back along `v`
+  refine (Surjective.of_comp_iff' (hv_equiv n) _).mp ?_
+  cases n with
+  | zero =>
+    -- in degree `0` the target is `F b`, and the map is `F.map q`
+    intro y
+    -- `y` is `mk₀` of the map `homOfValue (F.map q x)` for some `x`, by `h_onto` and `h_sec`
+    obtain ⟨x, rfl⟩ := (mk₀_bijective (freeAb.obj (φ ⋙ reprBy b)) (φ ⋙ F)).surjective.comp
+      (h_sec.surjective.comp h_onto) y
+    refine ⟨.mk₀ ((homReprEquiv A (φ ⋙ F)).symm x), ?_⟩
+    -- both sides are `mk₀` of maps out of `ℤ[Hom (b, φ –)]`, which agree on generators
+    -- on a generator `g`, both maps give `F.map (q ≫ g) x`
+    have h_gen (d : C') (g : (φ ⋙ reprBy b).obj d) :
+        F.map (φ.map (φ.preimage (q ≫ g.down))) x = F.map g.down (F.map q x) := by
+      simp
+    -- (on a generator both sides unfold to a value plus `0`; `add_left_inj` drops the `0`)
+    have h_maps : freeAb.map v ≫ freeAb.map R.ι ≫ (homReprEquiv A (φ ⋙ F)).symm x =
+        (Comparison.restrict φ F).homOfValue (𝟙 (φ ⋙ reprBy b)) (F.map q x) :=
+      freeAb.hom_ext fun d g ↦ (add_left_inj 0).2 (h_gen d g)
+    simpa [H.map] using congrArg mk₀ h_maps
+  | succ n =>
+    -- the target is zero
+    have := h_vanish n
+    exact surjective_to_subsingleton _
 
 /-- Let `φ : C' ⥤ C` be full and faithful, `q : φ A ⟶ b`, and `R` a sieve on `A` that
 contains every `f` such that `φ f` factors through `q`. Let `b` be acyclic for `F` along `φ`
@@ -221,8 +270,18 @@ lemma map_eq_zero_of_dies_along_quotient_sieve {A : C'} {R : Subfunctor (reprBy 
     (h_acyclic : IsAcyclicAt φ F b) (x : (φ ⋙ F).obj A)
     (h_dies : ∀ (d : C') (f : A ⟶ d), ⟨f⟩ ∈ R d → (φ ⋙ F).map f x = 0) :
     F.map q x = 0 := by
-  exact R.map_eq_zero_of_extComparison_injective φ (reprByCorepr A) (reprByCorepr b) q h_mem
-    (isAcyclicAt_extComparison φ h_acyclic 0).1 x h_dies
+  -- acyclicity of `b` in degree `0`: a section of `F` at `b` is determined by its images under
+  -- all `g : b ⟶ φ.obj d`
+  have h_sec : Bijective ((Comparison.restrict φ F).homOfValue (𝟙 (φ ⋙ reprBy b))) :=
+    (isBijective_reprBy_iff.mp h_acyclic).1
+  -- so it suffices to check `F.map q x` under each `g`, and `q ≫ g` lies in `R`
+  refine h_sec.injective (freeAb.hom_ext fun d g ↦ ?_)
+  rw [homOfValue_app, homOfValue_app]
+  have h_zero : (φ ⋙ F).map (φ.preimage (q ≫ g.down)) x = 0 :=
+    h_dies d _ (h_mem _ g.down (φ.map_preimage _).symm)
+  refine Eq.trans ?_ (map_zero (F.map g.down).hom).symm
+  change F.map g.down (F.map q x) = 0
+  simpa using h_zero
 
 /-- Let `φ : C' ⥤ C` be full and faithful, `q : φ A ⟶ b`, and `R` the sieve of the maps `f` out of
 `A` such that `φ f` factors, uniquely, through `q`. Let `b` be acyclic for `F` along `φ`
@@ -394,16 +453,30 @@ def sliceEquiv :
   -- `tensorPoint (freeAbMap tautologicalSection)`, the map `n ↦ n ⊗ [tautological point]`
   AddEquiv.ofBijective ((TotalH.comp (.homClass (tensorPoint (freeAbMap tautologicalSection)
       (elementsProj X ⋙ N)))).comp (TotalH.map (restrictAlong (elementsProj X)))) <| by
-    -- bijective in each degree by `bijective_extComparison_tensorTautologicalSection`
-    let α : elementsProj X ⋙ N ⟶ elementsProj X ⋙ abTensor N (freeAb X) :=
-      (tensorPoint (freeAbMap tautologicalSection)).app (elementsProj X ⋙ N)
-    have h_bij : (Comparison.restrict (elementsProj X) F).IsBijective α := fun n ↦ by
-      rw [comparison_pull_eq_extComparison, show α = X.tensorTautologicalSection N from
-        NatTrans.ext (funext fun a ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun n ↦
-          (X.tensorTautologicalSection_app_apply N a n).symm))]
-      exact Functor.bijective_extComparison_tensorTautologicalSection X N F n
-    convert h_bij.bijective_totalH using 1
-    exact funext fun x ↦ congrArg (pullbackAlong α) TotalH.comp_id.symm
+    -- by dévissage it suffices to treat `N = ℤ[Y]`, `Y` a sum of representable functors
+    -- `h_bij`: the comparison is bijective in every degree at `N`
+    have h_bij :=
+      (devissage (.restrict _ F) (abTensor.flip (freeAb X))
+          ((restrictAlong _).whiskerLeft
+            (tensorPoint (freeAbMap
+              tautologicalSection)))).allBijective_of_allBijective_sigma_reprBy (fun ι c ↦ ?_) N
+    · -- bijective in each degree, so bijective on total cohomology
+      -- (`using!`: after `simp` the two sides differ only by unfolding `elementsProj`)
+      simpa [mapThenComp] using! IsBijective.bijective_totalH h_bij
+    · -- the case `N = ℤ[Y]`: `ℤ[Y] ⊗ ℤ[X] = ℤ[Y × X]`, and over the points of `X` the functor `Y`
+      -- is the pull-back of the tautological point along the projection `Y × X → X`
+      refine (IsCohomEquiv.of_isIso (freeAb.prod (sigma fun i ↦ reprBy (c i)) X)).bij.trans
+        (hasUniversalPoints_elements.isBijective_of_isPullback
+          (v := lift (𝟙 (elementsProj X ⋙ sigma fun i ↦ reprBy (c i)))
+            (toUnit (elementsProj X ⋙ sigma fun i ↦ reprBy (c i)) ≫ tautologicalSection))
+          (toUnit (elementsProj X ⋙ sigma fun i ↦ reprBy (c i)))
+          (snd (sigma fun i ↦ reprBy (c i)) X) ?_)
+        (freeAb.hom_ext fun _ _ ↦ rfl)
+      refine isPullback_iff.mpr ⟨fun B z ↦ rfl, fun B w x h_snd ↦ ?_⟩
+      -- the unique point over `x` is its first coordinate
+      refine ⟨x.fst, ⟨rfl, Prod.ext rfl h_snd.symm⟩, ?_⟩
+      rintro z' ⟨_, h_lift⟩
+      exact congrArg Prod.fst h_lift
 
 /-- The ring `A` is local and absolutely integrally closed, and the prime `ℓ` is invertible in it.
 Instance search finds `ℓ` from `A`. -/
@@ -513,15 +586,15 @@ def IdealFamily.topLocus : Subfunctor (onePointFunctor C) where
     change I.ideal _ = ⊤ at hx ⊢
     rw [← I.map_eq f, hx, Ideal.map_top]
 
-private def IdealFamily.toTC {ι : C ⥤ CommRingCat.{0}} (I : IdealFamily ι) :
-    CategoryTheory.IdealFamily ι := ⟨I.ideal, I.map_eq⟩
-
 /-- Let `I` be a compatible family of ideals of the rings `ι c`, for `ι` a functor on the category
 `C`. Off the closed locus of `I c` the family becomes the unit ideal: if `m` does not contain
 `I c`, some `a ∉ m` has `I d = ⊤` along every map `c ⟶ d` that inverts `a`. -/
 lemma IdealFamily.exists_notMem_eq_top {c : C} {m : Ideal (ι.obj c)} (h_not_le : ¬I.ideal c ≤ m) :
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map (X := c) (Y := d) f a) → I.ideal d = ⊤ := by
-  exact I.toTC.exists_notMem_eq_top h_not_le
+  -- any `a ∈ I.ideal c` outside `m` will do: a map that inverts `a` puts a unit into `I.ideal d`
+  obtain ⟨a, haI, ham⟩ := not_le_iff_exists_mem_notMem.1 h_not_le
+  exact ⟨a, ham, fun d f hf ↦
+    eq_top_of_isUnit_mem _ ((I.map_eq f).le (mem_map_of_mem _ haI)) hf⟩
 
 /-- The quotient of G whose value at c is G(c) modulo the sections killed by every map c → d with
 I_d = 0. -/
@@ -538,17 +611,6 @@ its class. -/
 def IdealFamily.toZerosCoeff (G : AbFunctor C) {ι : C ⥤ CommRingCat.{0}}
     (I : IdealFamily ι) : G ⟶ I.zerosCoeff G where
   app _ := AddCommGrpCat.ofHom (mk' _)
-
-private def IdealFamily.zerosCoeffIsoTC (G : AbFunctor C) {ι : C ⥤ CommRingCat.{0}}
-    (I : IdealFamily ι) : I.toTC.zerosCoeff G ≅ I.zerosCoeff G :=
-  isoOfAppBijective (I.toTC.zerosCoeffDesc (I.toZerosCoeff G) fun _ _ hx ↦
-      (eq_zero_iff _).2 ((I.toTC.mem_zerosKer_iff G _).1 hx)) fun c ↦
-    ⟨(injective_iff_map_eq_zero _).2 fun y hy ↦ by
-      obtain ⟨x, rfl⟩ := I.toTC.toZerosCoeff_app_surjective G c y
-      exact (I.toTC.toZerosCoeff_app_eq_zero_iff G x).2 ((eq_zero_iff x).1
-        ((I.toTC.zerosCoeffDesc_app_toZerosCoeff_app _ _ c x).symm.trans hy)),
-    fun y ↦ (mk_surjective y).elim fun x hx ↦
-      ⟨_, (I.toTC.zerosCoeffDesc_app_toZerosCoeff_app ..).trans hx⟩⟩
 
 /-- Let `G` be a functor from the category `C` to abelian groups and `I` a family of ideals on `C`.
 At an object `d` where the ideal `I.ideal d` is zero, the quotient map from `G d` to
@@ -732,26 +794,63 @@ lemma Theory.isZariskiLocallyTop_ker_toZerosCoeff :
       (zeroSection (kerComplex (I.toZerosCoeff Θ.functor)).X₁ ⊔ I.topLocus.preimage
         (toUnit _)) := by
   rintro c ⟨s, hs⟩ m hm
+  -- `s` is a section of `Θ.functor` over `c` whose class in `I.zerosCoeff Θ.functor` is zero
   have h_dies : ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → Θ.functor.map f s = 0 := (eq_zero_iff s).1 hs
-  obtain ⟨a, ha, h_near⟩ := I.toTC.exists_notMem_map_eq_zero_or_eq_top Θ.functor m
-    (Θ.dies_near c (I.ideal c) s (fun d f hf ↦ h_dies d f ((I.map_eq f).symm.trans hf)) m hm)
-  exact ⟨a, ha, fun d f hf ↦ (h_near d f hf).imp Subtype.ext id⟩
+  by_cases hI : I.ideal c ≤ m
+  · -- the maps that kill `I.ideal c` land where `I` is zero, so `s` vanishes near `m`
+    obtain ⟨a, ha, h_near⟩ :=
+      Θ.dies_near c (I.ideal c) s (fun d f hf ↦ h_dies d f ((I.map_eq f).symm.trans hf)) m hm hI
+    exact ⟨a, ha, fun d f hf ↦ .inl (Subtype.ext (h_near d f hf))⟩
+  · -- `I` becomes the unit ideal near `m`
+    obtain ⟨a, ha, h_top⟩ := I.exists_notMem_eq_top hI
+    exact ⟨a, ha, fun d f hf ↦ .inr (h_top d f hf)⟩
 
 /-- Let `Θ` be a theory and `I` a family of ideals on the category `C`. The locus `I.botLocus` of
 the objects where `I` is zero is dense for the coefficient `I.zerosCoeff Θ.functor`
 (`New.Variety.IsCohomDense`): for every object `c`, restriction from all maps out of `c` to the maps
 into that locus is bijective on `Ext^n` for all `n`. -/
 lemma Theory.isCohomDense_botLocus : IsCohomDense (I.zerosCoeff Θ.functor) I.botLocus := by
-  intro c y n
-  have h_bot : I.toTC.botLocus.{1} = I.botLocus :=
-    Subfunctor.ext (funext fun _ ↦ Set.ext fun _ ↦ I.toTC.mem_botLocus_iff _)
-  have h_sieve : killingMaps (ringOf g) (I.ideal c) = I.toTC.botLocus.preimage (pointMap y) :=
-    h_bot.symm ▸ Subfunctor.ext (funext fun _ ↦ Set.ext fun _ ↦ (I.map_eq _).congr_left)
-  have : Projective (reprBy c ⋙ free) := inferInstanceAs (Projective (freeAb (reprBy c)))
-  have h_tc := h_bot ▸ I.toTC.bijective_precomp_botLocus_zerosCoeff Θ.functor (pointMap y) n
-    (h_sieve ▸ Θ.restrict_surjective c (I.ideal c) n)
-  exact (bijective_iff_of_comm_sq (map_push _ (I.zerosCoeffIsoTC Θ.functor).hom)
-    (H.push_bijective_of_isIso inferInstance n) (H.push_bijective_of_isIso inferInstance n)).1 h_tc
+  -- injectivity in degree `0` (higher degrees of the source vanish), and surjectivity
+  refine fun c y n ↦ ⟨?_, ?_⟩
+  · cases n with
+    | zero =>
+      -- a class of degree `0` is `mk₀ u` for a map `u : ℤ[h_c] ⟶ I.zerosCoeff Θ.functor`; by
+      -- Yoneda, `u` is a section of `I.zerosCoeff Θ.functor` over `c`, the class of a section `x`
+      -- of `Θ.functor`
+      refine (injective_iff_map_eq_zero _).2 fun a hx ↦ ?_
+      obtain ⟨u, rfl⟩ : ∃ u : freeAb (reprBy c) ⟶ I.zerosCoeff Θ.functor, mk₀ u = a :=
+        (mk₀_bijective _ _).surjective a
+      obtain ⟨z, rfl⟩ : ∃ z : (I.zerosCoeff Θ.functor).obj c,
+          (homReprEquiv c (I.zerosCoeff Θ.functor)).symm z = u :=
+        (homReprEquiv c (I.zerosCoeff Θ.functor)).symm.surjective u
+      obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective z
+      have h_zero {M' Z : AbFunctor C} (v : M' ⟶ Z) : (mk₀ v : H M' Z 0) = 0 ↔ v = 0 :=
+        mk₀_eq_zero_iff v
+      simp only [H.map, bilinearComp_apply_apply, mk₀_comp_mk₀, h_zero] at hx ⊢
+      -- `x` dies in `I.zerosCoeff Θ.functor` where `I` is zero, and there `I.zerosCoeff Θ.functor`
+      -- is `Θ.functor`
+      refine (homReprEquiv c (I.zerosCoeff Θ.functor)).symm.map_eq_zero_iff.mpr ?_
+      refine (eq_zero_iff x).2 ?_
+      change ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → Θ.functor.map f x = 0
+      intro d f hd
+      refine (I.bijective_toZerosCoeff Θ.functor d hd).injective ?_
+      -- evaluate `hx` at the generator given by `f`, a map into the locus where `I` is zero
+      have h_at : (I.toZerosCoeff Θ.functor).app d (Θ.functor.map f x) =
+        (I.toZerosCoeff Θ.functor).app d 0 :=
+        (add_zero _).symm.trans (congrArg (fun w ↦ w.app d (.of ⟨⟨f⟩, hd⟩)) hx)
+      exact h_at
+    | succ n => exact injective_of_subsingleton _
+  · -- on the sieve of the maps that kill `I.ideal c`, classes in `I.zerosCoeff Θ.functor` come from
+    -- `Θ.functor`, and those extend to `c` by `Θ.restrict_surjective`
+    let R : Subfunctor (reprBy c) := I.botLocus.preimage (pointMap y)
+    have h_sieve : killingMaps (ringOf g) (I.ideal c) = R :=
+      Subfunctor.ext (funext fun _ ↦ Set.ext fun _ ↦ (I.map_eq _).congr_left)
+    have h_sur : Surjective (H.map Θ.functor (freeAb.map R.ι) n) := by
+      rw [← h_sieve]
+      exact Θ.restrict_surjective c (I.ideal c) n
+    have h_push : Bijective (H.push (freeAb R.toFunctor) (I.toZerosCoeff Θ.functor) n) :=
+      push_bijective_of_points _ (fun d f ↦ I.bijective_toZerosCoeff _ d (Subtype.prop f)) n
+    exact (h_push.surjective.comp h_sur).forall.2 fun x ↦ ⟨_, map_push _ _ x⟩
 
 /-- The coefficient obtained from the theory Θ by dividing by the sections at c that are killed
 by every map c → d with I_d = 0 (`New.Variety.IdealFamily.zerosCoeff`). -/

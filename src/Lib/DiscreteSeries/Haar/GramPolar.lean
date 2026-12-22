@@ -1,12 +1,5 @@
 module
 
-import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Section
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
@@ -56,10 +49,6 @@ namespace New
 open Matrix MeasureTheory Measure Complex Fintype ENNReal Norms.L2Operator Filter Topology
 
 variable {ι n : Type} [Fintype ι] [DecidableEq ι] [DecidableEq n] {J : Matrix ι ι ℂ}
-
-theorem gramCoords_U_mul (g : U J) (Y : Matrix ι n ℂ) :
-    gramCoords J ((g : Matrix ι ι ℂ) * Y) = gramCoords J Y := by
-  rw [gramCoords, U.gram_invariant, gramCoords]
 
 section
 
