@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.NumberTheory.LSeries.PrimesInAP
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Nat.ModEq
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogarithmicWindows.PolynomialModulus
 
 /-!
