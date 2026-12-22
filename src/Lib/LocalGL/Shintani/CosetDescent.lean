@@ -166,16 +166,6 @@ private lemma lift_iff_tauCeti {F : Hall k} {F' : Hall k'} :
   rw [Lift, TauCeti.HallAlgebra.liftsTo_iff_forall]
   exact forall_congr' fun _ ↦ hasCommonLift_iff_tauCeti
 
-/-- `hallEquiv` intertwines `New.Hall.mulMoebius` with pointwise multiplication by `moebius`. -/
-private lemma hallEquiv_mulMoebius [Finite k] (F : Hall k) :
-    hallEquiv F.mulMoebius = fun c ↦ hallEquiv F c * TauCeti.HallAlgebra.moebius c := by
-  have hμ : hallEquiv (moebius : Hall k) = TauCeti.HallAlgebra.moebius :=
-    TauCeti.HallAlgebra.isUnit_constOne.mul_right_cancel <| by
-      rw [TauCeti.HallAlgebra.moebius_mul_constOne, ← hallEquiv_constOne, ← hallEquiv_mul,
-        moebius_mul_constOne, hallEquiv_one]
-  rw [← hμ]
-  rfl
-
 end TauCetiBridge
 
 section CharacterLifts
