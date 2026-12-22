@@ -542,7 +542,7 @@ private lemma blockDiagonal_toSquareBlock_eq_submatrix {A : Matrix n n ℂ}
   ext ⟨s, i, hi⟩ ⟨t, j, hj⟩
   by_cases hst : s = t
   · subst hst
-    simp [sigmaFiberEquiv, toSquareBlock_def]
+    simp [sigmaFiberEquiv]
   · have h_off := mem_blockDiagAlg.1 hA i j (by rwa [hi, hj])
     simp [sigmaFiberEquiv, blockDiagonal'_apply_ne, hst, h_off]
 
@@ -679,7 +679,7 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
       have h_blk_y : (fun τ ↦ (blocks y τ : Matrix (m τ) (m τ) ℂ)) = g := by
         rw [← hy]
         ext τ i j
-        exact (h_blk_eq y τ i j).trans (by simp [toSquareBlock_def])
+        exact (h_blk_eq y τ i j).trans (by simp)
       have h_comm : A * R y = R y * A := hA y
       dsimp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk] at h_comm
       rw [h_blk_y, mul_smul_comm, smul_mul_assoc] at h_comm
@@ -819,7 +819,7 @@ lemma torusEval_rootProd_mul_kTypeChar_eq_alternant (x : n → Circle) :
   have hδ_q (j : Fin (Fintype.card {i : n // ε i = τ})) : δ (q τ j) = (j : ℤ) := by
     simp [δ, lowerCount, (q τ j).property, filter_lt_eq_map_Iio q hq]
   congr with i j
-  simp [toSquareBlock_def, Z, (q τ _).property, hν_q, hδ_q, zpow_add₀, pow_add, mul_assoc]
+  simp [Z, (q τ _).property, hν_q, hδ_q, zpow_add₀, pow_add, mul_assoc]
 
 /-- Weyl's character formula for `K`. Let `l` be injective and `ν` dominant for `K` in the order of
 `l`: `ν b ≤ ν a` if `ε a = ε b` and `l b < l a` (this is `New.IsKDominant ε (-l) ν`). Let `χ x` be
