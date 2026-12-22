@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.WittVector.ArtinSchreier.Lang
+
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.FieldTheory.Galois.Profinite
@@ -518,6 +520,8 @@ of `Γ` that is trivial on inertia near `1` is potentially crystalline. The mono
 
 namespace New.Period
 
+open TauCeti.WittVector (frobeniusTensor mapTensor mapTensor_tmul frobeniusTensor_pow_tmul)
+
 open Polynomial Filter Function Algebra TensorProduct Module Multiplicative Ideal Topology
   IsScalarTower Subgroup LinearMap IsAdicComplete Selmer PadicComplex
 
@@ -531,116 +535,15 @@ noncomputable instance : MulSemiringAction FrobGal (Ainf ⊗[ℤ_[p]] T) :=
   ⟨by simp [one_def, smul_tmul'], fun m ↦
     (map (MulSemiringAction.toAlgHom ℤ_[p] _ m) (.id _ T)).map_mul⟩
 
-/-- The operator `φ - 1` of `A_inf`, tensored with `T`, is `φ - 1` on `A_inf ⊗ T`. -/
-private lemma rTensor_frobenius_sub_id_apply (z : Ainf ⊗[ℤ_[p]] T) :
-    (DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id).rTensor T z =
-      ((ofAdd 1, 1) : FrobGal) • z - z := by
-  rw [rTensor_sub, LinearMap.sub_apply, rTensor_id_apply]
-  rfl
-
-/-- The map `φ - 1` is onto on `A_inf ⊗ T`, with `φ` the Frobenius of `A_inf`. -/
-private lemma exists_frobenius_smul_sub_eq (v : Ainf ⊗[ℤ_[p]] T) :
-    ∃ x : Ainf ⊗[ℤ_[p]] T, ((ofAdd 1, 1) : FrobGal) • x - x = v := by
-  -- On `A_inf` itself this is `exists_frobEnd_sub_xi_pow_mul_eq`; tensor with `T`.
-  let d : Ainf →ₗ[ℤ_[p]] Ainf := DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id
-  have d_surj : Surjective d := fun c : Ainf ↦ by
-    change ∃ x : Ainf, frobEnd x - x = c
-    simpa only [pow_zero, one_mul] using c.exists_frobEnd_sub_xi_pow_mul_eq 0
-  simpa only [d, rTensor_frobenius_sub_id_apply] using d.rTensor_surjective T d_surj v
-
-/-- For a flat `ℤ_p`-algebra `T`, an element of `A_inf ⊗ T` fixed by the Frobenius lies in `T`. -/
-private lemma exists_one_tmul_eq_of_frobenius_smul_eq [Flat ℤ_[p] T] {z : Ainf ⊗[ℤ_[p]] T}
-    (hz : ((ofAdd 1, 1) : FrobGal) • z = z) : ∃ o : T, 1 ⊗ₜ o = z := by
-  -- The kernel of `φ - 1` on `A_inf` is `ℤ_p`, and tensoring with `T` keeps exactness.
-  let d : Ainf →ₗ[ℤ_[p]] Ainf := DistribSMul.toLinearMap ℤ_[p] Ainf ((ofAdd 1, 1) : FrobGal) - .id
-  have hz_ker : d.rTensor T z = 0 := by rw [rTensor_frobenius_sub_id_apply, hz, sub_self]
-  have h_exact : Exact (Algebra.linearMap ℤ_[p] Ainf) d := fun c : Ainf ↦ by
-    refine ⟨fun hc ↦ exists_algebraMap_eq_of_frobenius_eq c ?_, ?_⟩
-    · have hc_fixed : frobEnd c = c := sub_eq_zero.1 hc
-      simpa [frobEnd_eq_frobenius] using hc_fixed
-    · rintro ⟨a, rfl⟩
-      exact sub_eq_zero.mpr (smul_algebraMap _ a)
-  simpa [(TensorProduct.lid ℤ_[p] T).symm.surjective.exists, hz_ker] using
-    Flat.rTensor_exact T h_exact z
-
-/-- For a Weil pair `(s, k)`, the action of `φ ^ k s` on `A_inf ⊗ T` disappears after reducing the
-Witt coordinates of `A_inf` to the residue field by `toWittResidue`. -/
-private lemma map_toWittResidue_smul_of_isWeilPair {s : Gp p} {k : ℕ} (hs : IsWeilPair s k)
-    (z : Ainf ⊗[ℤ_[p]] T) :
-    map toWittResidue (.id ℤ_[p] T) (((ofAdd k, s) : FrobGal) • z) =
-      map toWittResidue (.id ℤ_[p] T) z := by
+/-- `(ofAdd k, s) • z` on `A_inf ⊗ T` agrees with `frobeniusTensor ^ k ∘ mapTensor s`. -/
+private lemma frobGal_smul_eq (k : ℕ) (s : Gp p) (z : Ainf ⊗[ℤ_[p]] T) :
+    ((ofAdd k, s) : FrobGal) • z = (frobeniusTensor p OFlat T ^ k)
+      (mapTensor p T (MulSemiringAction.toRingHom (Gp p) OFlat s) z) := by
   induction z with
-  | tmul c o => simp [toWittResidue_smul_of_isFrob hs, smul_tmul']
-  | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
-
-/-- The Frobenius generator `(ofAdd 1, 1)` of `FrobGal`. -/
-private noncomputable abbrev frobGen : FrobGal := (ofAdd 1, 1)
-
-/-- The scalar `1 ⊗ₜ a` in `A_inf ⊗ T`. -/
-private noncomputable abbrev baseScalar (a : T) : Ainf ⊗[ℤ_[p]] T :=
-  (1 : Ainf) ⊗ₜ[ℤ_[p]] a
-
-/-- Every element of `FrobGal` fixes `baseScalar a = 1 ⊗ₜ a`. -/
-private lemma smul_baseScalar (m : FrobGal) (a : T) :
-    m • baseScalar (p := p) a = baseScalar a := by
-  simp [baseScalar, smul_tmul']
-
-/-- For any `a : T`, `k : ℕ`, and `v : A_inf ⊗ T`, `v` equals `baseScalar a * frobGen • n - n`
-modulo `(1 - baseScalar a) ^ k`. -/
-private lemma exists_mul_frobenius_smul_sub_add_pow_mul (a : T) (k : ℕ) (v : Ainf ⊗[ℤ_[p]] T) :
-    ∃ n w : Ainf ⊗[ℤ_[p]] T,
-      v = baseScalar a * frobGen • n - n + (1 - baseScalar a) ^ k * w := by
-  induction k with
-  | zero => exact ⟨0, v, by simp⟩
-  | succ k ih =>
-    obtain ⟨n, w, hv⟩ := ih
-    obtain ⟨x, rfl⟩ := exists_frobenius_smul_sub_eq w
-    refine ⟨n + (1 - baseScalar a) ^ k * x, frobGen • x, ?_⟩
-    simp only [hv, smul_add, smul_mul', smul_pow', smul_sub, smul_one, smul_baseScalar]
-    ring
-
-/-- If `1 - a` is nilpotent modulo `p`, then `A_inf ⊗ T` has a unit `y` with
-`baseScalar a * frobGen • y = y`. -/
-private lemma exists_isUnit_mul_frobenius_smul_eq [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T)
-    (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
-    ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y := by
-  -- With `α = baseScalar a`, solve `α φ x - x = 1` by successive approximation and put
-  -- `y = (1 - α) x + 1`.
-  obtain ⟨e, b, hb⟩ := h_nilp
-  have h_pow : (1 - baseScalar (p := p) a) ^ e = (p : Ainf) • (1 ⊗ₜ b) := by
-    simp [baseScalar, one_def, hb, ← nsmul_eq_mul, ← tmul_sub, smul_tmul']
-  have complete : IsAdicComplete (span {(p : Ainf)}) (Ainf ⊗[ℤ_[p]] T) := .of_finite_projective _ _
-  -- `α φ - 1` is onto modulo every power of `1 - α`, hence modulo `p`, hence onto.
-  obtain ⟨x, hx⟩ : ∃ x : Ainf ⊗[ℤ_[p]] T, baseScalar a * frobGen • x - x = 1 := by
-    let f : Ainf ⊗[ℤ_[p]] T →+ Ainf ⊗[ℤ_[p]] T :=
-      baseScalar a • (frobEnd (A := Ainf ⊗[ℤ_[p]] T)).toAddMonoidHom - .id _
-    refine mem_range_of_approx f (map_natCast_smul f Ainf Ainf p) id (fun v ↦ ?_) 1
-    obtain ⟨n, w, hv⟩ := exists_mul_frobenius_smul_sub_add_pow_mul a e v
-    exact ⟨n, 1 ⊗ₜ b * w, by rwa [h_pow, smul_mul_assoc] at hv⟩
-  refine ⟨(1 - baseScalar a) * x + 1, ?_, ?_⟩
-  · -- `(1 - α) ^ e` lies in `(p)`, so `1 - α` lies in the Jacobson radical
-    refine Ring.mem_jacobson_iff.1 (Ideal.jacobson_bot.le (isRadical_jacobson _ ⟨e, ?_⟩)) x
-    apply Ideal.jacobson_bot.ge
-    apply ((map_algebraMap_iff ..).2 complete).le_jacobson
-    simp [h_pow, Algebra.smul_def, mem_span_singleton, Ideal.map_span]
-  · rw [smul_add, smul_mul', smul_sub, smul_one, smul_baseScalar]
-    linear_combination (1 - baseScalar (p := p) a) * hx
-
-/-- Iterating the Frobenius-twisted equation `baseScalar a * frobGen • y = y` along any element
-`m : FrobGal`: since `m` fixes `baseScalar a` and commutes with `frobGen`, one has
-`baseScalar a ^ k * (frobGen ^ k * m) • y = m • y` for every `k : ℕ`. -/
-private lemma baseScalar_pow_mul_frobGen_pow_mul_smul {a : T} {y : Ainf ⊗[ℤ_[p]] T}
-    (y_eq : baseScalar a * frobGen • y = y) (k : ℕ) (m : FrobGal) :
-    baseScalar a ^ k * (frobGen ^ k * m) • y = m • y := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have φ_comm : frobGen ^ (k + 1) * m = frobGen ^ k * m * frobGen := by
-      simp [frobGen, pow_succ, Prod.mul_def, mul_right_comm]
-    calc _ = baseScalar a ^ k * (frobGen ^ k * m) • (baseScalar a * frobGen • y) := by
-          rw [φ_comm, mul_smul (frobGen ^ k * m), smul_mul', smul_baseScalar, pow_succ,
-            mul_assoc]
-      _ = m • y := by rw [y_eq, ih]
+  | tmul w t =>
+    rw [smul_tmul', FrobGal.smul_def, congrFun (congrArg (·^[k]) (funext frobEnd_eq_frobenius)),
+      mapTensor_tmul, frobeniusTensor_pow_tmul]; rfl
+  | add _ _ h₁ h₂ => rw [smul_add, map_add, map_add, h₁, h₂]
 
 /-- A case of Lang's theorem for `GL₁`. Let `T` be a finite free `ℤ_p`-algebra and `a ∈ T` with
 `1 - a` nilpotent modulo `p`. Then `A_inf ⊗ T` has a unit `y` whose line `T y` is kept by `φ` and
@@ -659,34 +562,22 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
       -- (b) the action of a Weil element `s` of degree `k`, with and without Frobenius
       ∀ (s : Gp p) (k : ℕ), IsWeilPair s k →
         ((ofAdd k, s) : FrobGal) • y = y ∧ s • y = 1 ⊗ₜ a ^ k * y := by
-  -- Take `y` with `α φ y = y`, where `α = 1 ⊗ a`. For any `m` the quotient `m • y / y` is fixed
-  -- by `φ`, so it lies in `T`; for a Weil pair it is `1`, as one sees after reducing Witt
-  -- coordinates.
-  obtain ⟨y, hy, y_eq⟩ : ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y :=
-    exists_isUnit_mul_frobenius_smul_eq a h_nilp
-  -- every `m` fixes `baseScalar a` and commutes with `frobGen`, so `m • y` solves the same
-  -- equation; iterate it
-  have smul_y_eq := baseScalar_pow_mul_frobGen_pow_mul_smul y_eq
-  have stable (m : FrobGal) : ∃ o : T, m • y = 1 ⊗ₜ o * y := by
-    obtain ⟨z, hz⟩ : y ∣ m • y := hy.dvd
-    have z_fixed : frobGen • z = z := by
-      simpa [mul_smul, hz, y_eq, hy.mul_right_inj, ← mul_assoc] using smul_y_eq 1 m
-    obtain ⟨o, ho⟩ := exists_one_tmul_eq_of_frobenius_smul_eq z_fixed
-    exact ⟨o, by rw [hz, ho, mul_comm]⟩
-  refine ⟨y, hy, stable, fun s k hs ↦ ?_⟩
-  -- `φ ^ k s` acts trivially on the Witt vectors of the residue field of `O^♭`,
-  -- so its factor `o` is `1`
-  have weil_fix : ((ofAdd k, s) : FrobGal) • y = y := by
-    obtain ⟨o, ho⟩ := stable (ofAdd k, s)
-    have h_one : (1 : WittVector p (IsLocalRing.ResidueField OFlat)) ⊗ₜ[ℤ_[p]] o = 1 := by
-      simpa [ho, (hy.map _).mul_eq_right] using map_toWittResidue_smul_of_isWeilPair hs y
-    obtain rfl : o = 1 := includeRight_injective (FaithfulSMul.algebraMap_injective ..) h_one
-    simpa [← one_def] using ho
-  refine ⟨weil_fix, ?_⟩
-  -- `φ ^ k * (1, s) = (ofAdd k, s)` fixes `y`, so `s • y = α ^ k * y`
-  have h_mul : frobGen ^ k * ((1, s) : FrobGal) = (ofAdd k, s) := by simp [frobGen, ← ofAdd_nsmul]
-  change ((1, s) : FrobGal) • y = _
-  rw [← smul_y_eq k (1, s), h_mul, weil_fix]
+  have : TauCeti.IsAbsolutelyIntegrallyClosed OFlat := ⟨OFlat.isAbsIntegrallyClosed.exists_root⟩
+  obtain ⟨y, hy, -, h_line, h_weil⟩ := TauCeti.WittVector.exists_unramified_period
+    (p := p) (k := OFlat) (T := T) a h_nilp (G := Gp p) (IsLocalRing.residue OFlat)
+  refine ⟨y, hy, fun m ↦ ?_, fun s k hs ↦ ?_⟩
+  · obtain ⟨o, ho⟩ := h_line m.1.toAdd m.2
+    exact ⟨o, by rwa [← frobGal_smul_eq, ofAdd_toAdd] at ho⟩
+  · have h_res (x : OFlat) :
+        (IsLocalRing.residue OFlat (s • x)) ^ (p ^ k) = IsLocalRing.residue OFlat x := by
+      have h := congrArg (·.coeff 0) (toWittResidue_smul_of_isFrob hs (WittVector.teichmuller p x))
+      rwa [FrobGal.smul_def, show s • WittVector.teichmuller p x = WittVector.teichmuller p (s • x)
+        from smul_teichmuller (1, s) x, iterate_frobEnd_teichmuller, toWittResidue, AlgHom.coe_mk,
+        WittVector.map_coeff, WittVector.map_coeff, WittVector.teichmuller_coeff_zero,
+        WittVector.teichmuller_coeff_zero, map_pow] at h
+    obtain ⟨h_fix, h_act⟩ := h_weil s k h_res
+    exact ⟨by rwa [← frobGal_smul_eq] at h_fix, (frobGal_smul_eq 0 s y).trans <| by
+      rw [pow_zero, AlgHom.one_apply, Algebra.TensorProduct.tmul_pow, one_pow]; exact h_act⟩
 
 /-- If `‖1 - b‖ < 1` and `f ≠ 0`, then `b ∈ ℚ̄_p` has an `f`-th root `a` with `‖1 - a‖ < 1`. -/
 lemma exists_root_near_one {b : PadicAlgCl p} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) :
