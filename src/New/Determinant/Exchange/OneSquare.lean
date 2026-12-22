@@ -785,11 +785,34 @@ noncomputable abbrev IsSquare.rowLift
   pairLift A' U₂ (b₂' i) (a₂' i) P₂' (Pi.single y.toRows₂ 1) e' e₂ ∘ₗ
     pairTransposedLift A' U₁ (b₁' i) (a₁' i) P₁' (Pi.single y.toRows₁ 1) e₁ e'
 
-end Edges
-
 private lemma two_dvd_of_rank_difference {a b c t : ℕ}
     (h_card : a = b + c) (h_rank : b = c + 2 * t) : 2 ∣ a :=
   ⟨c + t, by omega⟩
+
+/-- From the space-character hypotheses of `IsSquare`, the vertical pairs satisfy
+`a₁ i * a₂ i = a₁' i * a₂' i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)`, and a single character `ν₀` relates
+both horizontal pairs: `b₂ i * ν₀ i = b₁ i` and `b₁' i * ν₀ i = b₂' i`. -/
+private lemma square_char_relations (σ : n ⊕ n' ≃ n₁ ⊕ n₂)
+    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ) :
+    ∃ ν₀ : I → AutChar E,
+      (∀ i : I, a₁ i * a₂ i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)) ∧
+      (∀ i : I, a₁' i * a₂' i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)) ∧
+      (∀ i : I, b₂ i * ν₀ i = b₁ i) ∧
+      (∀ i : I, b₁' i * ν₀ i = b₂' i) := by
+  have ⟨_, h_rank, _, _, _, _, _, _, _, ha, ha', hb₁, hb₂⟩ := h_square
+  -- All four products of characters of `[U(1)]` are the character `rankTwist ν⁻¹` of `W`.
+  have h_card : card (n₁ ⊕ n₂) = card n' + card n := by simp [← card_congr σ, add_comm]
+  have h_even := two_dvd_of_rank_difference h_card h_rank
+  have hb (i : I) : b₁ i * b₁' i = b₂ i * b₂' i := by
+    rw [(spaceChar_mul_spaceChar_eq_iff h_card h_even).1 (hb₁ i),
+      (spaceChar_mul_spaceChar_eq_iff h_card h_even).1 (hb₂ i)]
+  refine ⟨fun i ↦ b₁ i / b₂ i,
+    fun i ↦ (spaceChar_mul_spaceChar_eq_iff card_sum h_even).1 (ha i),
+    fun i ↦ (spaceChar_mul_spaceChar_eq_iff card_sum h_even).1 (ha' i),
+    fun i ↦ mul_div_cancel (b₂ i) (b₁ i), fun i ↦ ?_⟩
+  rw [← mul_div_assoc, mul_comm, hb, mul_div_cancel_left]
+
+end Edges
 
 section Square
 
@@ -949,25 +972,9 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul :
           ∑ y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing, Ψ' y • Θ' i y =
             (κ / c) • ∑ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, Ψ x • Θ i x := by
   intro Θ Θ'
-  have ⟨h_signs, h_rank, h_few_neg, hμ, h_tame, h₁, h₂, _, _, ha, ha', hb₁, hb₂⟩ := h_square
-  -- All four products of characters of `[U(1)]` are the character `rankTwist ν⁻¹` of `W`.
-  have h_card : card (n₁ ⊕ n₂) = card n' + card n := by simp [← card_congr σ, add_comm]
-  have h_even := two_dvd_of_rank_difference h_card h_rank
-  replace ha (i : I) : a₁ i * a₂ i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂) :=
-    (spaceChar_mul_spaceChar_eq_iff card_sum h_even).1 (ha i)
-  replace ha' (i : I) : a₁' i * a₂' i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂) :=
-    (spaceChar_mul_spaceChar_eq_iff card_sum h_even).1 (ha' i)
-  have hb (i : I) : b₁ i * b₁' i = b₂ i * b₂' i := by
-    rw [(spaceChar_mul_spaceChar_eq_iff h_card h_even).1 (hb₁ i),
-      (spaceChar_mul_spaceChar_eq_iff h_card h_even).1 (hb₂ i)]
-  have h𝔪 (i : I) : Nonempty (𝔪 i).places := by
-    obtain ⟨h_places, -⟩ := h_tame i
-    exact h_places
-  -- One character `ν₀` relates both pairs: `b₂ * ν₀ = b₁` on `A` and `b₁' * ν₀ = b₂'` on `A'`.
-  let ν₀ (i : I) : AutChar E := b₁ i / b₂ i
-  have hν₀ (i : I) : b₂ i * ν₀ i = b₁ i := mul_div_cancel (b₂ i) (b₁ i)
-  have hν₀' (i : I) : b₁' i * ν₀ i = b₂' i := by
-    rw [← mul_div_assoc, mul_comm, hb, mul_div_cancel_left]
+  have ⟨h_signs, h_rank, h_few_neg, hμ, h_tame, h₁, h₂, _, _, _, _, hb₁, _⟩ := h_square
+  obtain ⟨ν₀, ha, ha', hν₀, hν₀'⟩ := square_char_relations σ h_square
+  have h𝔪 (i : I) : Nonempty (𝔪 i).places := (h_tame i).1
   -- Apply the exchange identity to the Fock vector `rowSumPolyVector P₁' P₂'`.
   have hv : IsSchwartzVector (rowSumPolyVector P₁' P₂' : PairFock E s (s₁ ⊕ᵥ s₂)) :=
     isSchwartzVector_polyVector _
