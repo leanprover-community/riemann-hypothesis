@@ -3,6 +3,7 @@ module
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
 import TauCeti.RepresentationTheory.Character.TraceIdentities
+import TauCeti.RepresentationTheory.Continuous.LimitOfTraces
 import TauCeti.Topology.Algebra.ApproximatingMonoid
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 
@@ -298,31 +299,6 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
   obtain ⟨r, hr, htrace⟩ := TauCeti.exists_gl_trace_eq_of_trace_identities h_identities
   exact ⟨r, (isTraceNondeg_iff_isSemisimpleRepresentation r).2 hr, htrace⟩
 
-/-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
-on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are
-Cauchy along `F`: the approximating sums converge along `F`, and they tend to the first component
-uniformly on `N`. -/
-private lemma cauchy_map_fst_of_tendsto {s : Set.Ioi (0 : ℝ) → ℕ}
-    {c : (η : Set.Ioi (0 : ℝ)) → Fin (s η) → K}
-    {N : Submonoid (K × ((η : Set.Ioi (0 : ℝ)) × Fin (s η) → K))}
-    (h_apx : IsApproximatingMonoid s c N) (F : Filter N) [F.NeBot]
-    {a : (η : Set.Ioi (0 : ℝ)) × Fin (s η) → K}
-    (h_tendsto : ∀ x : (η : Set.Ioi (0 : ℝ)) × Fin (s η),
-      F.Tendsto (fun p : N ↦ p.val.snd x) (nhds (a x))) :
-    Cauchy (F.map fun p : N ↦ p.val.fst) := by
-  -- For each `η` the approximating sums converge along `F`: their differences tend to `0`.
-  -- A uniform limit of such families is again Cauchy.
-  have sum_diff (η : Set.Ioi (0 : ℝ)) :
-      Tendsto (fun q : N × N ↦
-          ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
-        (F ×ˢ F) (nhds 0) :=
-    ((cauchy_map_iff_tendsto F _).mp
-      (tendsto_finsetSum _ fun i _ ↦ (h_tendsto _).const_mul _).cauchy_map).right
-  refine (cauchy_map_iff_tendsto F fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
-  exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
-    (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
-      (.of_forall sum_diff) tendsto_const_nhds
-
 /-- A limit of traces is a trace. Let `N` be a closed submonoid of pairs `(t, φ)` on which
 `∑ i, c η i * φ (η, i)` tends to `t` uniformly as `η → 0` (`IsApproximatingMonoid s c N`). For each
 `g` let `F g` be a nontrivial filter on `N` along which `t` eventually lies in the complete set `L`
@@ -343,30 +319,12 @@ lemma GaloisRep.exists_continuous_isTraceNondeg_of_tendsto_trace [TopologicalSpa
       Continuous R ∧ IsTraceNondeg R ∧
       ∀ g : G,
         ((R g).val.trace, fun x : (η : Set.Ioi (0 : ℝ)) × Fin (s η) ↦ (r x g).val.trace) ∈ N := by
-  -- Along `F g` the first components have a limit `T g`. The approximation passes to the limit,
-  -- so `T` is continuous and obeys the trace identities: it is a trace.
-  have h_lim (g : G) : ∃ t : K, (F g).Tendsto (fun p : N ↦ p.val.fst) (nhds t) :=
-    (hL _ (cauchy_map_fst_of_tendsto h_apx (F g) (h_tendsto g))
-      (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
-  choose T hT using h_lim
-  -- The limit system at `g`, as a point of the closed monoid `N`.
-  let point (g : G) : N := ⟨(T g, fun x ↦ (r x g).val.trace), h_apx.isClosed_carrier.mem_of_tendsto
-    (.prodMk_nhds (hT g) (tendsto_pi_nhds.2 (h_tendsto g))) (by simp)⟩
-  have T_cont : Continuous T := by
-    have sum_cont (η : Set.Ioi (0 : ℝ)) :
-        Continuous fun g : G ↦ ∑ i : Fin (s η), c η i * (r ⟨η, i⟩ g).val.trace := by fun_prop
-    exact (h_apx.tendstoUniformly.comp point).continuous (.of_forall sum_cont)
-  -- A polynomial `D` that vanishes on all traces vanishes on their limit `T`.
-  have T_identities (D : MvPolynomial G K)
-      (hD : ∀ x : G →* GL n K, eval (fun g : G ↦ (x g).val.trace) D = 0) : eval T D = 0 := by
-    have h_lim : Tendsto (fun η : Set.Ioi (0 : ℝ) ↦
-        ∑ i : Fin (s η), c η i * D.eval fun g : G ↦ (r ⟨η, i⟩ g).val.trace) atBot
-          (nhds (D.eval T)) :=
-      (h_apx.tendstoUniformly_eval D ![point]).tendsto_at 0
-    simpa [hD, eq_comm] using h_lim
-  obtain ⟨R, hR, trace_R⟩ := exists_rep_of_trace_identities T_identities
-  obtain rfl : (fun g ↦ (R g).val.trace) = T := funext trace_R
-  exact ⟨R, hR.continuous_of_trace T_cont, hR, fun g ↦ (point g).prop⟩
+  obtain ⟨R, hR_cont, hR_ss, hR_mem⟩ := TauCeti.exists_continuous_gl_of_tendsto_trace
+    ⟨h_apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 h_apx.2⟩
+    (fun g ↦ (F g).map Subtype.val) (fun g ↦ eventually_map.2 (.of_forall Subtype.prop)) hL
+    (fun g ↦ eventually_map.2 (h_mem g)) (fun x ↦ by have := hr_cont x; fun_prop)
+    (fun g x ↦ tendsto_map'_iff.2 (h_tendsto g x))
+  exact ⟨R, hR_cont, (isTraceNondeg_iff_isSemisimpleRepresentation R).2 hR_ss, hR_mem⟩
 
 end New
 
