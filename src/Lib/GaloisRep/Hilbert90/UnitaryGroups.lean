@@ -69,16 +69,6 @@ namespace New
 variable {O n : Type*} [CommRing O] [Fintype n] [DecidableEq n] [StarRing O] {τ : O →+* O} {p : ℕ}
 
 omit [StarRing O] in
-/-- Let `g` be a ring endomorphism of `O` and `s` a polynomial such that `Q` divides
-`(Q.map g).comp s`. Then `q ↦ (q.map g).comp s` passes to a ring endomorphism `θ` of `O[X]/Q`. -/
-lemma exists_adjoinRoot_map_comp {Q : O[X]} (g : O →+* O) (s : O[X]) (hs : Q ∣ (Q.map g).comp s) :
-    ∃ θ : AdjoinRoot Q →+* AdjoinRoot Q, ∀ q : O[X],
-      θ (AdjoinRoot.mk Q q) = AdjoinRoot.mk Q ((q.map g).comp s) := by
-  have h_le : span {Q} ≤ (span {Q}).comap (s.compRingHom.comp (mapRingHom g)) := by
-    simpa [mem_span_singleton] using hs
-  exact ⟨quotientMap _ _ h_le, fun q ↦ quotientMap_mk⟩
-
-omit [StarRing O] in
 /-- If `w` inverts `1 + m X` modulo `Q`, that is `a * Q + w * (1 + m X) = 1`, and `k ≤ 1`, then at
 a root `B` of `Q` in an `O`-algebra `A`, any `C` with `C * (1 + m B) ^ k = (-1) ^ k * B` is the
 value of `X * (-w) ^ k` at `B`. -/
@@ -168,7 +158,9 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
       rw [charpoly_map, charpoly_transpose]
     have h_dvd := Y.charpoly_dvd_charpoly_aeval_comp (X * (-w) ^ k)
     rwa [h_val, h_char] at h_dvd
-  obtain ⟨ρ, hρ⟩ := exists_adjoinRoot_map_comp (starRingEnd O) (X * (-w) ^ k) hQ_dvd
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : AdjoinRoot Q →+* AdjoinRoot Q,
+      ∀ q, ρ (mk Q q) = mk Q ((q.map (starRingEnd O)).comp (X * (-w) ^ k)) :=
+    ⟨AdjoinRoot.liftMap hQ_dvd, AdjoinRoot.liftMap_mk hQ_dvd⟩
   have hw : mk Q w * (1 + AdjoinRoot.of Q m * root Q) = 1 := by
     simpa [smul_eq_C_mul] using congrArg (mk Q) hw₀
   have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) := by simp [hθ, ← mk_C]
@@ -326,9 +318,8 @@ lemma exists_isTwistedRoot_of_charpoly_eq (hO : IsProfiniteRing O) {m c : O}
     simpa using hY_unit
   obtain ⟨a, w, hw₀⟩ : ∃ a w : O[X], a * Q + w * (1 + m • X) = 1 := h_coprime
   have hQ_monic : Q.Monic := hQ ▸ Y.charpoly_monic
-  obtain ⟨θ, hθ⟩ :
-      ∃ θ : AdjoinRoot Q →+* AdjoinRoot Q, ∀ q : O[X], θ (mk Q q) = mk Q (q.map τ) := by
-    simpa using exists_adjoinRoot_map_comp (Q := Q) τ X (by rw [comp_X, hQτ])
+  let θ := AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)
+  have hθ : ∀ q, θ (mk Q q) = mk Q (q.map τ) := AdjoinRoot.map_mk (dvd_of_eq hQτ.symm)
   obtain ⟨ρ, hρ, h_comm, hρ_sq⟩ :=
     exists_adjoinRoot_involution_commute hτ hm_star hm hQ hk hY_rel hw₀ hθ
   have h_prof : IsProfiniteRing (AdjoinRoot Q) :=
