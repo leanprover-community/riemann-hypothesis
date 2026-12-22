@@ -305,6 +305,28 @@ lemma IsLiftSetting.exists_isCommonRootPower (hc : IsLiftSetting O c ϑ) {i : O.
       (D.exists_r_eq_three_pow.imp fun _ ↦ h_card.trans) h_primitive h_tamePart
   · exact hc.exists_isCommonRootPower_of_eq_X_sub_one h_card h_eq h_tamePart
 
+/-- Because `q₂` divides `j * ord(y)` (`IsCommonRootPower.dvd_of_pow_eq_one`) while `q₂` never
+divides `j * (ℓ ^ b * t)` for `1 ≤ j ≤ D.m` and `1 ≤ t ≤ 4 * D.r + 2`, no power `y ^ (ℓ ^ a * t)`
+has `ℓ`-power order. Hence `τ y ^ (ℓ ^ a * t) - 1` is an `ℓ`-adic unit for any injective map `τ`
+into `ℚ̄_ℓ` sending a root `ξ` of `scaledTypePoly O c i` to a root of unity. -/
+private lemma IsCommonRootPower.norm_pow_sub_one_eq_one {i : O.ChosenIndex} {j e : ℕ}
+    {y : AlgebraicClosure (ResField (O.chosenPlace i))} (hy : IsCommonRootPower ℓ O c i j e y)
+    (hr : card r ≤ D.r) (hj : j ∈ Set.Icc 1 D.m)
+    {τ : AlgebraicClosure (ResField (O.chosenPlace i)) →* PadicAlgCl ℓ}
+    (hτ : Function.Injective τ) {ξ : AlgebraicClosure (ResField (O.chosenPlace i))}
+    (hξ : ξ ∈ (scaledTypePoly O c i).aroots (AlgebraicClosure (ResField (O.chosenPlace i))))
+    (h_ord : IsOfFinOrder (τ ξ)) {a t : ℕ} (ht : t ∈ Set.Icc 1 (4 * card r + 2)) :
+    ‖τ y ^ (ℓ ^ a * t) - 1‖ = 1 := by
+  have ht_le : t ∈ Set.Icc 1 (4 * D.r + 2) := ⟨ht.1, by grw [ht.2, hr]⟩
+  have h_ne (u : ℕ) : y ^ (ℓ ^ (a + u) * t) ≠ 1 :=
+    fun hu ↦ not_q₂_dvd_mul_pow_mul hj ht_le (a + u) (hy.dvd_of_pow_eq_one _ hu)
+  have hτy : τ y = τ ξ ^ e := by rw [← map_pow, hy.pow_eq ξ hξ]
+  have h_norm : ‖τ ξ ^ (e * ℓ ^ a * t) - τ ξ ^ 0‖ = 1 := by
+    refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
+    simpa only [pow_add, pow_mul, pow_right_comm, map_pow, hτy, map_one, pow_zero,
+      one_pow] using hu
+  simpa only [hτy, pow_mul, pow_zero] using h_norm
+
 end
 
 variable [PadicIso ℓ]
@@ -649,18 +671,6 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
           sub_self]
     simpa only [SubmonoidClass.coe_pow, map_pow, Units.val_pow_eq_pow_val, Algebra.smul_def,
       mul_one, aeval_sub, aeval_X, aeval_C, sub_eq_zero] using h_aeval
-  -- `y ^ (ℓ ^ a * t)` does not have `ℓ`-power order, as `q₂` does not divide `j * ℓ ^ b * t`
-  have h_unit (a t : ℕ) (ht : t ∈ Set.Icc 1 (4 * card r + 2)) :
-      ‖τ y ^ (ℓ ^ a * t) - 1‖ = 1 := by
-    have ht_le : t ∈ Set.Icc 1 (4 * D.r + 2) := ⟨ht.1, by grw [ht.2, hc.rank_le.1]⟩
-    have h_ne (u : ℕ) : y ^ (ℓ ^ (a + u) * t) ≠ 1 :=
-      fun hu ↦ not_q₂_dvd_mul_pow_mul hj ht_le (a + u) (hy.dvd_of_pow_eq_one _ hu)
-    have hτy : τ y = τ ξ ^ e := by rw [← map_pow, hy.pow_eq ξ hξ]
-    have h_norm : ‖τ ξ ^ (e * ℓ ^ a * t) - τ ξ ^ 0‖ = 1 := by
-      refine norm_pow_sub_pow_eq_one h_ord _ _ fun u hu ↦ h_ne u (hτ ?_)
-      simpa only [pow_add, pow_mul, pow_right_comm, map_pow, hτy, map_one, pow_zero,
-        one_pow] using hu
-    simpa only [hτy, pow_mul, pow_zero] using h_norm
   have h_inertia : (↑(s ^ e) : AbsGal D) ∈
       inertiaAbove (placesAboveM D \ placesDividing D.E ℓ) :=
     ⟨w, ⟨hwM, hwℓ⟩, A, hA, (s ^ e).prop⟩
@@ -670,7 +680,8 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
         hR.exists_map_pow_eq_one_and_ellVal_det_le hc hvM hvℓ
       span_eq_top := h_large.mono fun 𝒪 h𝒪 u hu ↦ (h𝒪 u hu).1
       exists_scalar_cyclotomicChar := h_large.mono fun 𝒪 h𝒪 u hu ↦ (h𝒪 u hu).2
-      exists_scalar_inertia := ⟨↑(s ^ e), h_inertia, τ y, h_scalar, h_unit⟩ }
+      exists_scalar_inertia := ⟨↑(s ^ e), h_inertia, τ y, h_scalar,
+        fun _ _ ht ↦ hy.norm_pow_sub_one_eq_one hc.rank_le.1 hj hτ hξ h_ord ht⟩ }
 
 /-- Let `ϑ` be a twist, that is, a tame Hecke character with tame part `ϑ.tamePart` non-trivial on
 its set of places `ϑ.Q`, and let `ϑ.invAvatar` be the `ℓ`-adic avatar of `ϑ⁻¹`, the Galois character
