@@ -177,11 +177,13 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
 
 variable [Fintype J] [LinearOrder J] {ν : ℕ} {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ}
   {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t} {ty : J →o {k : Fin t // 0 < k.val}}
+  (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+include h_tri
 
 section EvenPartBound
 
-variable (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c) (he : e.val ≠ 0)
-include h_tri he
+variable (he : e.val ≠ 0)
+include he
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`), and let
@@ -265,8 +267,8 @@ unramified off `ℓ`, the `w j` and their conjugates, that vanishes on `shaLocal
 If `z` agrees at `τ i` and `(conjGal (τ i))⁻¹`
 for `i < j`, and at `φ i` and `(conjGal (φ i))⁻¹` for those `i < j` with `ty i = e`, then
 `ℓ ^ h • z` agrees at `τ j` and `(conjGal (τ j))⁻¹`. -/
-private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
-    {j : J} (hj : (ty j).val = e) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+private lemma pow_smul_apply_eq_of_isPrimeTriangle {j : J} (hj : (ty j).val = e)
+    {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz : z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
     (hzL : ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
     (h_prev : ∀ i < j, z (τ i) = z (conjGal (τ i))⁻¹ ∧
@@ -293,7 +295,6 @@ private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w
 triangle, and their conjugates, and vanishes at every tame generator `τ j` and its conjugate
 inverse `(conjGal (τ j))⁻¹`, is unramified off `ℓ`. -/
 private lemma mem_selmerModule_of_tame_pair_eq_zero
-    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz_sel : z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
     (hz_tame : ∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) :
@@ -313,7 +314,6 @@ vanishing on `shaLocalSet ℓ E e` and at every `τ j` and `(conjGal (τ j))⁻�
 `ℓ`, and that `z (φ j) = z (conjGal (φ j))⁻¹`
 when `ty j = e`. Then the length of `S` modulo its `ℓ ^ h`-torsion is at most `length O shaOdd`. -/
 private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
-    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hS_sel : ∀ z ∈ S,
       z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
@@ -357,8 +357,7 @@ at `τ i`, `τ' i` for `i < j` and at `φ i`, `φ' i` for `i < j` in `I`, then `
 `τ j`, `τ' j` for `j ∈ I`; (b) the length of `Z / Z₀`, plus the length modulo `ℓ ^ h`-torsion of any
 submodule of `Z₀` that vanishes at all `τ j`, `τ' j` and agrees at `φ j`, `φ' j` for `j ∈ I`, is at
 most `b`. -/
-lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
-    {Z : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
+lemma hasTriangleCost_tateTwist {Z : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hZ_sel : Z ≤ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
     (hZ_g₀ : ∀ z ∈ Z, z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ) →
       (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
