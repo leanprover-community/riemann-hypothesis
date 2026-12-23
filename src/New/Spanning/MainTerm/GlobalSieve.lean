@@ -379,7 +379,7 @@ noncomputable def decayConst : ℝ :=
     𝔰.scaledVolumeRatio * (|S.realM v| ^ (2 * 𝔰.ϱ + 1) / (S.M * S.N)) ^ (𝔰.k - 𝔰.n ^ 7)
 
 lemma decayConst_nonneg : 0 ≤ S.decayConst := by
-  have ratio_pos : 0 < 𝔰.scaledVolumeRatio := by simp [Shape.scaledVolumeRatio, pi_pos]
+  have ratio_pos : 0 < 𝔰.scaledVolumeRatio := 𝔰.scaledVolumeRatio_pos
   unfold decayConst
   positivity
 
@@ -401,7 +401,7 @@ lemma boundsDecay_prod [S.IsAdmissible] :
   intro a c hc X hX₀ hXT
   have hb : 1 ≤ S.b := S.one_le_b
   have MN_pos : 0 < S.M * S.N := by simp [Nat.pos_iff_ne_zero, Nat.Prime.ne_zero, S.N_prime.ne_zero]
-  have ratio_pos : 0 < 𝔰.scaledVolumeRatio := by simp [Shape.scaledVolumeRatio, pi_pos]
+  have ratio_pos : 0 < 𝔰.scaledVolumeRatio := 𝔰.scaledVolumeRatio_pos
   let x (v : InfinitePlace E) : ℝ := S.realM v ^ (2 * 𝔰.ϱ + 1) / (S.M * S.N)
   let B : ℝ := (S.b ^ 23) ^ (2 * 𝔰.ϱ + 1)
   have abs_x (v : InfinitePlace E) : |x v| = |S.realM v| ^ (2 * 𝔰.ϱ + 1) / (S.M * S.N) := by

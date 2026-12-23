@@ -521,10 +521,6 @@ abbrev realShellBound (𝔰 : Shape) (ρ L : ℝ) (s : ℕ) (t : ℝ) : ℝ :=
   𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
     t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s
 
-/-- The shape constant `𝔰.scaledVolumeRatio` is positive. -/
-private lemma scaledVolumeRatio_pos (𝔰 : Shape) : 0 < 𝔰.scaledVolumeRatio :=
-  mul_pos (div_pos (volU_pos 𝔰.k) (volU_pos 𝔰.r)) (pow_pos pi_pos _)
-
 /-- For a cut Bessel function `F` (`hF`) with box radius `ρ` and exponent `s`, gauge `hF.gauge hL`
 of size `L ≥ ρ`, `1 ≤ t`, and `r` with `s = 10 ^ 8 * 𝔰.n ^ 4 + r`, multiplying the dyadic-shell
 bound `.ofReal M * .ofReal t⁻¹ ^ r * (hF.gauge hL).loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) *

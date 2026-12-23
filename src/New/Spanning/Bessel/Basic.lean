@@ -854,6 +854,10 @@ lemma Shape.openCellConst_pos (𝔰 : Shape) : 0 < 𝔰.openCellConst := by
 /-- The constant Θ = π^{(2ϱ+1)k}·vol U(k)/vol U(r), with k = |κ| and r the rank of G₁. -/
 def Shape.scaledVolumeRatio : ℝ := volU 𝔰.k / volU 𝔰.r * π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k)
 
+/-- The constant Θ = `𝔰.scaledVolumeRatio` is positive. -/
+lemma Shape.scaledVolumeRatio_pos (𝔰 : Shape) : 0 < 𝔰.scaledVolumeRatio :=
+  mul_pos (div_pos (volU_pos _) (volU_pos _)) (pow_pos pi_pos _)
+
 variable {𝔰} (y : 𝔰.G₁) {I : Type} [Fintype I] [DecidableEq I] (W : 𝔰.G₁ → EuclideanSpace ℂ I)
 
 /-! ### The scaled length and the bounds at a real place -/

@@ -242,8 +242,7 @@ at most `D.b ^ (4 r ^ 2)`, where `r = D.shape.r` is the rank of G₁. -/
 lemma weylDimensionPoly_mul_scaledVolumeRatio_le (v : D.Φ)
     (h_abs : ∀ i : D.RowIndex, |D.paramW v i| ≤ ↑(3 * D.a)) :
     weylDimensionPoly (D.paramW v) * D.shape.scaledVolumeRatio ≤ D.b ^ (4 * D.shape.r ^ 2) := by
-  have h_nonneg : 0 ≤ D.shape.scaledVolumeRatio :=
-    mul_nonneg (div_pos (volU_pos _) (volU_pos _)).le (by positivity)
+  have h_nonneg : 0 ≤ D.shape.scaledVolumeRatio := D.shape.scaledVolumeRatio_pos.le
   grw [D.weylDimensionPoly_paramW_le v h_abs, D.scaledVolumeRatio_le,
     show D.shape.r = D.r from D.card_rowIndex, ← pow_add]
   exact le_of_eq (by ring)
