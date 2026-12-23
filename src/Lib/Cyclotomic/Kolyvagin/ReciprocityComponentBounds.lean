@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.Data.Nat.GCD.Prime
 import Mathlib.RingTheory.ZMod.Torsion
 import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
 public import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
@@ -806,10 +807,6 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   rw [h_twice, ← h_unit.dvd_mul_left, h_euler_mod]
   exact ⟨w, mul_right_comm ..⟩
 
-private lemma ne_zero_of_coprime {a : ℕ} (hla : l.Coprime a) : a ≠ 0 := by
-  rintro rfl
-  exact L.out.ne_one ((Nat.coprime_zero_right l).1 hla)
-
 /-- Artin's law for the Jacobi sums. Let `σ` be a Frobenius at `B` above a prime `p ≡ 1` modulo
 `N l ^ ν`, and let `a ≡ 1 mod N` be prime to `l`. Then for `z ∈ component l e ψ ν` the
 Stickelberger sum of the `floorDiff a (u / (N l ^ ν))` kills `2 (a ^ e - 1) z σ` in `O / l ^ ν`. -/
@@ -897,7 +894,7 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
     sum_floorDiff_mul_eq_zero hla ha hp hB hσ hz
   have hX_q : (X : QuotSpan (l ^ ν : O)) =
       ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * b := by
-    simp [hX, Nat.pos_of_ne_zero (ne_zero_of_coprime hla)]
+    simp [hX, Nat.pos_of_ne_zero (hla.ne_zero_of_prime L.out)]
   have h_zero : 2 * (X : QuotSpan (l ^ ν : O)) * X * z σ = 0 := by
     linear_combination k * b * h_law_t +
       2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * b * z σ * hk + 2 * X * z σ * hX_q
@@ -1256,7 +1253,7 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   have h_totient : IsUnit (φ (N * l) : O) := isUnit_totient_mul (by lia)
   obtain ⟨a, ha, hla, h_pow, h_pow_succ⟩ :=
     exists_modEq_one_coprime_isUnit_pow_sub_one (O := O) he_ne_zero hl
-  have ha_ne_zero : NeZero a := ⟨ne_zero_of_coprime hla⟩
+  have ha_ne_zero : NeZero a := ⟨hla.ne_zero_of_prime L.out⟩
   -- At `γ` the dual character has the value `a ^ (e + 1)`.
   obtain ⟨P, hP⟩ := exists_place_above ⟨l, L.out⟩
   obtain ⟨γ, -, hγ⟩ := exists_inertia_cyclotomicPowDirichlet_eq (ψ := ψ) hla ha hP (e + 1)

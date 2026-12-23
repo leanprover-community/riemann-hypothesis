@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Data.Nat.GCD.Prime
 public import New.Derivatives.FormalGroup.Resolution
 public import New.Derivatives.Vacuum.IntegralVacuum
 import Lib.CM.Integrality.IsogenyIntegrality
@@ -146,11 +147,6 @@ lemma mem_integralAfter_of_nsmul_mem {δ : 𝓞 P.K} {ν : ℕ} (hν : p.Coprime
 
 variable [Fact p.Prime]
 
-/-- A natural number coprime to a prime `p` is nonzero. -/
-lemma ne_zero_of_prime_coprime {k : ℕ} (hk : p.Coprime k) : k ≠ 0 := by
-  rintro rfl
-  simp [(Fact.out : p.Prime).ne_one] at hk
-
 /-- If the `w i` lie in the lattice `𝔞₀` (their finite images are integral) and `ν` is prime to
 `p`, the finite images of the vectors `w i / ν` of `Eⁿ` are integral at all places above `p`. -/
 lemma finiteImage_resolutionVectors_mem [DecidableEq n] {I : Type} {w : I → P.E s}
@@ -159,7 +155,7 @@ lemma finiteImage_resolutionVectors_mem [DecidableEq n] {I : Type} {w : I → P.
       integralAfter (1 : 𝓞 P.K) fun u : FinPlace (P.E s) ↦ ↑p ∈ u.asIdeal := by
   refine mem_integralAfter_of_nsmul_mem hν fun c ↦ ?_
   have h_mul : ν • resolutionVectors w ν j = Pi.single j.2 (w j.1) := by
-    simp [resolutionVectors, ← Pi.single_smul', mul_div_cancel₀, ne_zero_of_prime_coprime hν]
+    simp [resolutionVectors, ← Pi.single_smul', mul_div_cancel₀, hν.ne_zero_of_prime Fact.out]
   rw [← map_nsmul, h_mul]
   by_cases hc : c = j.2
   · simpa [finiteImage, hc] using hw j.1
@@ -317,7 +313,7 @@ lemma exists_intVacuum_eq_sum_of_isThetaFunction [V.IsStd] {b : ℕ} (hb : p.Cop
     ∃ (J : Type) (_ : Fintype J) (y : J → n → 𝔸f (P.E s)) (a : J → embValRing),
       (∀ j : J, b • y j ∈ stdLattice (P.E s) n) ∧
       intVacuum V = ∑ j : J, a j • V.ϱ (finVec (y j)) F := by
-  have hbb_ne : b * b ≠ 0 := mul_self_ne_zero.2 (ne_zero_of_prime_coprime hb)
+  have hbb_ne : b * b ≠ 0 := mul_self_ne_zero.2 (hb.ne_zero_of_prime Fact.out)
   -- Fourier inversion gives points `pt i` in `b⁻¹ 𝔞₀ⁿ`, periods `period j` and coefficients
   -- `coeff i`: each `coeff i • vacuum` is the sum over the periods of translates of `F` by `-pt i`,
   -- and `∑ coeff i • (translate of the vacuum by pt i)` is `M • F`, with `M` a power of `b * b`.
@@ -364,7 +360,7 @@ lemma exists_isVacuumExpansion {P : Parameters} {s : ℕ} {n : Type} (p : ℕ) [
   obtain ⟨b, hb, I, _, w, hw⟩ : ∃ b : ℕ, p.Coprime b ∧
       ∃ (I : Type) (_ : Fintype I) (w : I → P.E s), IsTightFrame w 1 (b * b) :=
     exists_coprime_isTightFrame_sq P s p
-  have hb_ne : b ≠ 0 := ne_zero_of_prime_coprime hb
+  have hb_ne : b ≠ 0 := hb.ne_zero_of_prime Fact.out
   have hb_norm : (b : 𝓞 P.K) * conj ((b : 𝓞 P.K) : ℂ) = (b * b : ℕ) := by simp
   -- All factors of `F` are `θ`, the monomial with exponents `(1, 0, 0)`.
   obtain ⟨F, hF, hF_theta⟩ : ∃ F : 𝒮 V,
@@ -497,7 +493,7 @@ private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_rho
   rw [← h_eq]
   exact mem_thetaMultiples_of_jetSeries_eq_prod hδ_ne hN hk
     (fun i ↦ mul_neg_sum_mul_conj_mem_cmCurve_lattice (hγ i.2)
-      (h_exp.isTightFrame.finiteImage_mem i.1) (ne_zero_of_prime_coprime h_exp.coprime) h_dvd)
+      (h_exp.isTightFrame.finiteImage_mem i.1) (h_exp.coprime.ne_zero_of_prime Fact.out) h_dvd)
     (h_exp.jetSeries_eq_prod γ (conj δ))
 
 /-- Given a vacuum expansion `h_exp` of `intVacuum V` along a tight frame `w` of length `b²`
@@ -577,11 +573,11 @@ lemma exists_jetSeries_map_eq_thetaProd_pow_mul [V.IsStd] {δ : 𝓞 P.K} {N : �
   have hw_int : ∀ i : I, finiteImage w i ∈ Ô (P.E s) := h_exp.isTightFrame.finiteImage_mem
   -- `resolutionThetaMultiples V w b δ N k` consists of the vectors for which the claim holds with
   -- the resolution `w / (b k)`.
-  have hb_ne : b ≠ 0 := ne_zero_of_prime_coprime hb
+  have hb_ne : b ≠ 0 := hb.ne_zero_of_prime Fact.out
   obtain ⟨m, hm, hf_mem⟩ : ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
       f ∈ resolutionThetaMultiples V w b δ N k :=
     h_exp.exists_coprime_mem_thetaMultiples_standardData hδ_ne hN hf
-  have hm_ne : m ≠ 0 := ne_zero_of_prime_coprime hm
+  have hm_ne : m ≠ 0 := hm.ne_zero_of_prime Fact.out
   -- Membership of `f` in `resolutionThetaMultiples V w b δ N m` is the asserted factorization for
   -- the resolution `w / (b m)`.
   exact ⟨I × n, inferInstance, resolutionVectors w (b * m), fun _ ↦ m * m,
