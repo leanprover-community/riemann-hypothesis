@@ -32,8 +32,7 @@ Notions from other files:
   `New.Floors.Size.GaugesDifferLe.on_whole_space_of_hasShortDual`: the recursion down the quotients.
 * `New.Floors.Size.GaugesDifferLe.hasMatrixSize_sub_one`: a bound on the whole space bounds the
   matrix `(x - 1) / r`.
-* `New.Floors.Size.leadingMinor_mem_ofSize`, `New.Floors.Size.head_products_mem_ofSize`: the leading
-  minors have bounded size.
+* `New.Floors.Size.head_products_mem_ofSize`: the products p₀ ⋯ p_(l-1) have bounded size.
 * `New.Floors.Size.dual_mem_vecsOfSize`, `New.Floors.Size.hasMatrixSize_of_isHead`: short duals over
   a head, and bounds for the sizes of g and w_p⁻¹ g.
 
@@ -58,38 +57,6 @@ variable {c i j : ℕ} [IsHermitianUnit T.splitGram] {s g x : T.G} {a : Fin 𝔰
   {r : Aˣ} {S : Size T}
 
 namespace Size
-
-/-- Let the isometries `ξ` and `ξ'` change each frame vector of index below `l` by a combination of
-the earlier ones (`partialUnitriangularGroup l`). If all entries of `ξ g` and `ξ' γ⁻¹ g` have size 1
-(size i: in `S.ofSize i`), then the leading minors of order `j ≤ l` of `T.frameGram γ`, the matrix
-of the products ⟨f_a, γ f_b⟩ of the `𝔰.n = ϱ + 1` frame vectors f_a, have size `9 * 𝔰.n`. -/
-theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ partialUnitriangularGroup l)
-    (hξ' : ξ' ∈ partialUnitriangularGroup l)
-    (hg : S.HasMatrixSize 1 (↑(ξ * g) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hγg : S.HasMatrixSize 1 (↑(ξ' * (γ⁻¹ * g)) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    {j : Fin (𝔰.n + 1)} (hj : j.val ≤ l) :
-    leadingMinor (T.frameGram γ) j ∈ S.ofSize (9 * 𝔰.n) := by
-  -- The element `x = (ξ g) (ξ' γ⁻¹ g)⁻¹ = ξ γ ξ'⁻¹` has size 7, and `T.frameGram x` has the same
-  -- leading minors of order at most `l` as `T.frameGram γ`.
-  let x : T.G := ξ * g * (ξ' * (γ⁻¹ * g))⁻¹
-  let X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := x
-  have h_size : S.HasMatrixSize 7 X := hg.mul hγg.inv
-  have h_minor : leadingMinor (T.frameGram γ) j = leadingMinor (T.frameGram X) j := by
-    have hx : ξ⁻¹ * x * ξ' = γ := by simp [x, mul_assoc]
-    rw [← leadingMinor_frameGram_partialUnitriangularGroup_mul hξ hξ' x hj, hx]
-  have h_all : S.HasMatrixSize 9 (T.splitGram * X) := hasMatrixSize_splitGram.mul h_size
-  rw [h_minor, leadingMinor]
-  obtain ⟨_ | j, _⟩ := j
-  · rw [det_isEmpty]
-    exact (S.zero_one_mem_ofSize _).right
-  -- All rows of the minor but the last belong to vectors `e_a`, `a < ϱ`.
-  have hj_le : j ≤ 𝔰.ϱ := by lia
-  refine mem_ofSize_mono (i := 9 * (j + 1)) ?_ (by lia)
-  refine det_mem_ofSize_of_last_row _ hj_le (fun a b ↦ ?_) fun b ↦ h_all _ _
-  -- In `J x`, with `J = T.splitGram`, the row of `e_a` is the row of `e*_a` in `x`.
-  rw [submatrix_apply, submatrix_apply, frameGram, submatrix_apply]
-  erw [besselFrame_castSucc (a.castLE hj_le), splitGram_mul_apply_inl]
-  exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
 /-- For a form `T` of shape `𝔰` over `A`, a size structure `S : Size T`, a size `c : ℕ`, matrices
@@ -326,19 +293,26 @@ lemma head_prod_mul_dual_mem_ofSize
   rw [← det_Z]
   exact mem_ofSize_mono (det_mem_ofSize Z a.is_lt Z_size)
 
-/-- The leading minors at a Weyl element have bounded size. Let `K` be a set of isometries whose
+/-- The products p₀ ⋯ p_(l-1) have bounded size. Let `K` be a set of isometries whose
 matrices have size 1, and let j ≤ ϱ. Let η w_p⁻¹ g ∈ K for some η ∈ R^(j), and let s ∈ R^(j) with s
-g ∈ K. Then the products p₀ ⋯ p_(l-1), l ≤ j, which are the leading minors of `T.frameGram w_p`,
-have size 9 n, where n = `𝔰.n` = ϱ + 1. -/
+g ∈ K. Then the products p₀ ⋯ p_(l-1), l ≤ j, have size 9 n, where n = `𝔰.n` = ϱ + 1.
+They are the leading minors of `T.frameGram w_p` (`TauCeti.frameMinor_splitWeylElement`). -/
 lemma head_products_mem_ofSize (hj : j ≤ 𝔰.ϱ)
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
     (hs_near : s ∈ partialUnitriangularGroup j ∧ s * g ∈ K) :
     ∀ l : ℕ, l ≤ j → (↑(∏ a ∈ Finset.range l, p a) : A) ∈ S.ofSize (9 * 𝔰.n) := by
   intro l hl
-  obtain ⟨η, hη, hηK⟩ := h_near
   obtain ⟨hs, hsK⟩ := hs_near
-  rw [← leadingMinor_frameGram_weylElem (T := T) hj p (j := ⟨l, by lia⟩) hl]
-  exact leadingMinor_mem_ofSize hs hη (hK hsK) (hK hηK) hl
+  obtain _ | l := l
+  · simpa using (S.zero_one_mem_ofSize _).right
+  -- The entry of s at (e*_a, e*_a), a = l, is 1, so this is the bound by Cramer's rule at i = e*_a.
+  let a : Fin 𝔰.ϱ := ⟨l, by lia⟩
+  have h_one : (s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (eStar a) (eStar a) = 1 := by
+    rw [partialUnitriangularGroup_apply_eStar (a := a) hs hl _ fun b hb ↦ by simpa using hb.ne',
+      one_apply_eq]
+  have h_cramer := head_prod_mul_dual_mem_ofSize (a := a) hK h_near hs hsK hl (eStar a)
+  rw [h_one, mul_one] at h_cramer
+  exact mem_ofSize_mono h_cramer
 
 /-- A bound for s e*_a, by Cramer's rule. Let `K` be a set of isometries whose matrices have size 1,
 and let a < min j ϱ. Let η w_p⁻¹ g ∈ K for some η ∈ R^(j), and let s ∈ R^(j) with s g ∈ K. Let `p`

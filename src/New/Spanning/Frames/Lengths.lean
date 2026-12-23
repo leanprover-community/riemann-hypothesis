@@ -492,22 +492,6 @@ lemma neg_mem_ofSize (h : α ∈ S.ofSize i) : -α ∈ S.ofSize i :=
 lemma star_mem_ofSize (h : α ∈ S.ofSize i) : star α ∈ S.ofSize i :=
   S.neg_mem_iff_and_star_mem_iff.right.mpr h
 
-/-- A sign does not change the size. -/
-lemma neg_one_pow_mul_mem_ofSize (h : α ∈ S.ofSize i) (k : ℕ) : (-1) ^ k * α ∈ S.ofSize i := by
-  obtain h_pow | h_pow := neg_one_pow_eq_or A k
-  · rwa [h_pow, one_mul]
-  · rw [h_pow, neg_one_mul]
-    exact neg_mem_ofSize h
-
-/-- A sum of at most ϱ + 1 terms of size i has size i + 1. -/
-lemma sum_fin_mem_ofSize {f : Fin j → A} (hj : j ≤ 𝔰.ϱ + 1) (hf : ∀ a : Fin j, f a ∈ S.ofSize i) :
-    ∑ a : Fin j, f a ∈ S.ofSize (i + 1) := by
-  -- the rank `𝔰.r` is the number of basis indices
-  have h_card : Fintype.card (Fin j) ≤ 𝔰.r + 1 := by
-    simp only [Fintype.card_sum, Fintype.card_fin]
-    omega
-  exact S.sum_mem_ofSize h_card hf
-
 /-- The difference of two numbers of size i has size i + 1. -/
 lemma sub_mem_ofSize (hα : α ∈ S.ofSize i) (hβ : β ∈ S.ofSize i) : α - β ∈ S.ofSize (i + 1) :=
   S.toGramSize.sub_mem hα hβ
@@ -623,27 +607,6 @@ lemma det_mem_ofSize (Z : Matrix (Fin j) (Fin j) A) (hj : j ≤ 𝔰.ϱ) (hZ : S
     omega
   simpa only [Size.ofSize_toGramSize, Fintype.card_fin, Nat.mul_comm j] using
     S.toGramSize.det_mem (M := Z) (i := 7) hdim (S.toGramSize.mem_matsOfSize.mpr hZ)
-
-/-- For the sizes `S`: let `Z` be a square matrix of order `j + 1`, where `j ≤ 𝔰.ϱ` and ϱ is the
-number of hyperbolic planes. If the last row `Z (last j)` has size 9 and the other rows have size 7,
-then `Z.det` has size `9 * (j + 1)`. -/
-lemma det_mem_ofSize_of_last_row (Z : Matrix (Fin (j + 1)) (Fin (j + 1)) A) (hj : j ≤ 𝔰.ϱ)
-    (h_rows : S.HasMatrixSize 7 (Z.submatrix castSucc id)) (h_last : Z (last j) ∈ S.vecsOfSize 9) :
-    Z.det ∈ S.ofSize (9 * (j + 1)) := by
-  -- Expand along the last row: each term has size 9 + 8 j, and the sum costs one more.
-  have h_minor (b : Fin (j + 1)) : S.HasMatrixSize 7 (Z.submatrix castSucc b.succAbove) :=
-    fun a c ↦ h_rows a (b.succAbove c)
-  have h_term (b : Fin (j + 1)) : (-1) ^ ((last j).val + b.val) * Z (last j) b *
-      (Z.submatrix (last j).succAbove b.succAbove).det ∈ S.ofSize (9 + 8 * j) := by
-    rw [succAbove_last]
-    exact S.mul_mem_ofSize (neg_one_pow_mul_mem_ofSize (h_last b) _)
-      (det_mem_ofSize _ hj (h_minor b))
-  -- For j = 0 there is one term and the bound has no room for a sum.
-  obtain _ | j := j
-  · rw [det_eq_elem_of_card_eq_one (Fintype.card_fin _) (last 0)]
-    exact h_last (last 0)
-  · rw [det_succ_row Z (last (j + 1))]
-    exact mem_ofSize_mono (sum_fin_mem_ofSize (Nat.succ_le_succ hj) h_term) (by omega)
 
 /-- Let the Gram matrix J = `T.splitGram` be hermitian and invertible (`IsHermitianUnit`), and let X
 be the adjoint of Y for J, that is, J X = Yᴴ J. Sizes are those of `S`, and a vector has size i if

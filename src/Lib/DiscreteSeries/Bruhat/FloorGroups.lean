@@ -902,30 +902,6 @@ lemma _root_.New.Filling.leadingMinor_frameGram_besselU_mul {γ u u' : T.G} (hu 
     (mem_partialUnitriangularGroup_of_mem_besselU hu)
     (mem_partialUnitriangularGroup_of_mem_besselU hu') γ le_rfl
 
-/-- Let `l ≤ ϱ`, and let `w_p = weylElem l p` be the isometry with `e_a ↦ p a • e*_a` and
-`e*_a ↦ e_a / conj (p a)` for `a < l`, fixing the other basis vectors. For `j ≤ l`, the leading
-principal minor of order `j` of `frameGram w_p` equals `p 0 * ⋯ * p (j - 1)`. Here `frameGram w_p`
-is the matrix of the products `h(f_a, w_p f_b)`, and `f = (e_0, …, e_{ϱ-1}, z)` is the frame. -/
-lemma leadingMinor_frameGram_weylElem {l : ℕ} (hl : l ≤ 𝔰.ϱ) (p : ℕ → Aˣ) {j : Fin (𝔰.n + 1)}
-    (hj : j.val ≤ l) :
-    leadingMinor (T.frameGram (weylElem l p : T.G).val.val) j =
-      (∏ a ∈ Finset.range j, p a).val := by
-  -- `w_p` sends `e_b` to `p b` times `e*_b`, so the block is diagonal.
-  have h_frame (a : Fin j) : 𝔰.besselFrame (a.castLE j.is_le) = inl ⟨a, by lia⟩ :=
-    besselFrame_castSucc ⟨a, by lia⟩
-  have h_block : (T.frameGram (weylElem l p : T.G).val.val).submatrix (Fin.castLE j.is_le)
-      (Fin.castLE j.is_le) = diagonal fun a : Fin j ↦ (p a).val := by
-    ext a b
-    simp only [frameGram, submatrix_apply, h_frame]
-    rw [splitGram_mul_apply_inl]
-    let k : Fin 𝔰.ϱ := ⟨b, by lia⟩
-    rw [weylElem, weylOn_apply_of_swapped _ (k := inl k)
-      ⟨show b.val < l by lia, k.is_lt, (p _).isUnit⟩]
-    simp only [oppositeIndex, level, floorOf, elim_inl, Fin.is_lt, ↓reduceIte, diagonal_apply,
-      inr.injEq, Fin.ext_iff]
-    by_cases a = b <;> simp_all [k, Fin.ext_iff]
-  rw [leadingMinor, h_block, det_diagonal, Units.coe_prod, Finset.prod_range]
-
 /-! ### Action on coordinates of vectors -/
 
 /-- An index has level at most `ϱ` or is some `e*_b`, of floor `b`. -/
