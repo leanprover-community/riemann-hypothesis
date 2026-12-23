@@ -1,9 +1,6 @@
 module
 
-import TauCeti.RingTheory.Valuation.ValuationSubring
-
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.Chebotarev
@@ -11,7 +8,8 @@ import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.General.NumberTheory.SUnitsAndClassNumber
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CharacterExtension
+import TauCeti.RingTheory.Valuation.Discrete.DiscreteLog
 
 /-!
 # Auxiliary primes, anticyclotomic characters, slopes and ties
@@ -122,7 +120,7 @@ section AnticyclotomicChar
 
 namespace New.Selmer
 
-open NeZero Nat Subgroup QuotientGroup MonoidHom Valued Multiplicative
+open NeZero Nat Subgroup Valued Multiplicative
 open scoped Pointwise
 
 section LocalLog
@@ -130,48 +128,24 @@ section LocalLog
 variable {E : Type*} [Field E]
 
 /-- A discrete logarithm at `P`: let `P.q = 1 + q * k` and let the residue of the local unit `u`
-generate the units of the residue field. Then some character of `E_Pˣ` to `ℤ/q` sends `u` to the
-generator `1` and is trivial on every `t` with `t ≡ 1` or `t ^ k ≡ 1` modulo `P`. -/
+generate the units of the residue field. Then some continuous character of `E_Pˣ` to `ℤ/q` sends
+`u` to the generator `1` and is trivial on every `t` with `t ≡ 1` or `t ^ k ≡ 1` modulo `P`. -/
 lemma exists_discreteLog [NumberField E] {P : FinPlace E} {q k : ℕ} (hk : P.q = 1 + q * k)
     {u : (LocField P)ˣ} (hu : u ∈ (LocInt P).unitGroup)
     (h_gen : ∀ z : (IsLocalRing.ResidueField (LocInt P))ˣ,
       z ∈ zpowers ((LocInt P).unitGroupToResidueFieldUnits ⟨u, hu⟩)) :
     ∃ lg : (LocField P)ˣ →* Multiplicative (ZMod q),
+      Continuous lg ∧
       lg u = ofAdd 1 ∧
       (∀ t : (LocField P)ˣ, v (t.val - 1) < 1 → lg t = 1) ∧
       ∀ t : (LocField P)ˣ, v ((t ^ k).val - 1) < 1 → lg t = 1 := by
-  set g : (IsLocalRing.ResidueField (LocInt P))ˣ := (LocInt P).unitGroupToResidueFieldUnits ⟨u, hu⟩
-  -- Divide by the uniformiser power before taking the residue.
-  have hπ : v.ord (uniformizer P).val = 1 := by simp [Valuation.ord_def]
-  -- Use the residue field of LocInt P, in which the generator g was specified.
-  let unitPartResidue : (LocField P)ˣ →* (IsLocalRing.ResidueField (LocInt P))ˣ :=
-    v.unitPartResidue (uniformizer P) hπ
-  have h_residue_one (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) :
-      unitPartResidue t = 1 := by
-    have ht_unit : v t.val = 1 := by simpa using v.map_one_add_of_lt ht
-    have hu' := (v.mem_unitGroup_iff _ t).2 ht_unit
-    exact (v.unitPartResidue_coe _ _ ⟨t, hu'⟩).trans
-      (Units.ext ((Valuation.residue_eq_residue_iff_sub_lt_one _).mpr ht))
-  have h_order : orderOf g = q * k := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers h_gen, card_units, ← tsub_eq_of_eq_add_rev hk,
-      ← card_ResField P]
-    rfl
-  have h_order_dvd : q ∣ orderOf g := by simp [h_order]
-  obtain ⟨log, h_log⟩ := exists_zmod_log_of_dvd_orderOf h_gen h_order_dvd
-  -- The local logarithm applies the character sending g to one to the reduced unit part.
-  let lg : (LocField P)ˣ →* Multiplicative (ZMod q) := log.comp unitPartResidue
-  have hu_res : unitPartResidue u = g := v.unitPartResidue_coe _ _ ⟨u, hu⟩
-  have hlg_u : lg u = ofAdd 1 := by simp [lg, hu_res, h_log]
-  refine ⟨lg, hlg_u, fun t ht ↦ by simp [lg, h_residue_one t ht], fun t ht ↦ ?_⟩
-  -- The reduced unit part is a power of g whose k-th power is one.
-  obtain ⟨e, he⟩ : ∃ e : ℤ, g ^ e = unitPartResidue t := h_gen (unitPartResidue t)
-  have h_residue_pow : unitPartResidue t ^ k = 1 := by simpa using h_residue_one _ ht
-  have h_dvd : (q * k : ℤ) ∣ e * k := by
-    simpa [← he, ← zpow_natCast, ← zpow_mul, ← orderOf_dvd_iff_zpow_eq_one, h_order]
-      using h_residue_pow
-  have hk_ne : k ≠ 0 := fun h ↦ P.one_lt_q.ne' (by simpa [h] using hk)
-  have hq_dvd : (q : ℤ) ∣ e := Int.dvd_of_mul_dvd_mul_right (Int.natCast_ne_zero.2 hk_ne) h_dvd
-  simpa [lg, ← he, h_log, ← orderOf_dvd_iff_zpow_eq_one] using hq_dvd
+  -- `t ≡ 1` modulo `P` says that `t` is a principal unit
+  have h_mem (t : (LocField P)ˣ) (ht : v (t.val - 1) < 1) : t ∈ (LocInt P).principalUnitGroup :=
+    (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.1 ht
+  obtain ⟨lg, hlg_cont, hlg_u, hlg⟩ := TauCeti.exists_continuous_discreteLog
+    ((card_ResField P).trans hk) ⟨_, v_uniformizer P⟩ hu h_gen
+  exact ⟨lg, hlg_cont, hlg_u, fun t ht ↦ hlg t (pow_mem (h_mem t ht) k),
+    fun t ht ↦ hlg t (h_mem _ ht)⟩
 
 /-- Let `σ` be a Frobenius at a place above `P`, with `P.q = 1 + n * k`. If `σ` fixes an `n`-th root
 of a `T`-unit `u`, where `P ∉ T`, then `u ^ k ≡ 1` modulo `P`. -/
@@ -201,28 +175,15 @@ lemma exists_ideleClassChar_of_local [NumberField E]
       Continuous θ ∧
       (∀ x : Eˣ, θ (principalIdele x) = 1) ∧
       ∀ a ∈ idelesUnitOff T, θ a = lg (ideleAt P a) := by
-  -- the `T`-ideles map onto the idele classes with kernel the `T`-units, so `lg` at `P` descends
-  let cls : (𝔸f E)ˣ →* (𝔸f E)ˣ ⧸ principalIdele.range := mk' principalIdele.range
-  let π : idelesUnitOff T →* (𝔸f E)ˣ ⧸ principalIdele.range := cls.domRestrict (idelesUnitOff T)
-  have hπ : Function.Surjective π :=
-    range_eq_top.mp (comap_injective (mk'_surjective _) (by simpa [π, cls] using h_gen))
-  let lgT : idelesUnitOff T →* C := (lg.comp (ideleAt P)).domRestrict (idelesUnitOff T)
-  have h_ker : π.ker ≤ lgT.ker := by
-    rintro ⟨a, ha⟩ h1
-    obtain ⟨x, rfl⟩ : a ∈ principalIdele.range := (eq_one_iff a).mp h1
-    exact hlg_unit x (principalIdele_mem_idelesUnitOff.mp ha)
-  let η : (𝔸f E)ˣ ⧸ principalIdele.range →* C := π.liftOfSurjective hπ ⟨lgT, h_ker⟩
-  let θ : (𝔸f E)ˣ →* C := η.comp cls
-  have hθ_rat (x : Eˣ) : θ (principalIdele x) = 1 := by
-    simp [θ, show cls (principalIdele x) = 1 from (eq_one_iff _).mpr ⟨x, rfl⟩]
-  have hθ (a : (𝔸f E)ˣ) (ha : a ∈ idelesUnitOff T) : θ a = lg (ideleAt P a) := by
-    change η (π ⟨a, ha⟩) = lgT ⟨a, ha⟩
-    exact π.liftOfRightInverse_comp_apply _ (Function.rightInverse_surjInv hπ) ⟨lgT, h_ker⟩ ⟨a, ha⟩
-  -- `θ` agrees with `lg` at `P` on the open group of `T`-ideles
-  have hθ_cont_on : ContinuousOn θ (SetLike.coe (idelesUnitOff T)) :=
-    (hlg_cont.comp_continuousOn (by fun_prop)).congr hθ
-  exact ⟨θ, continuous_of_continuousAt_one _
-    (hθ_cont_on.continuousAt ((isOpen_idelesUnitOff T).mem_nhds (one_mem _))), hθ_rat, hθ⟩
+  -- the `T`-ideles are the finite ideles that Tau Ceti calls `T`-integral
+  have hT : idelesUnitOff T =
+      IsDedekindDomain.FiniteAdeleRing.sIntegralUnits (NumberField.RingOfIntegers E) E T := by
+    ext
+    simp
+  simp only [← principalIdele_mem_idelesUnitOff, hT] at h_gen hlg_unit ⊢
+  exact TauCeti.exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits
+    (ψ := lg.comp (ideleAt P)) (by rwa [sup_comm])
+    (hlg_cont.comp (continuous_ideleAt P)).continuousOn hlg_unit
 
 end LocalLog
 
@@ -293,7 +254,7 @@ lemma exists_anticyclotomicChar_of_frob_fixes_roots [NumberField.IsCMField E] {q
   obtain ⟨u₀, hu₀⟩ := hA.exists_isTameUnit
   have hu₀_unit := hu₀.valuation_eq_one
   obtain ⟨hu₀_mem, hu₀_art, hu₀_gen⟩ := hu₀
-  obtain ⟨lg, hlg_u₀, hlg_one, hlg_pow⟩ := exists_discreteLog hk hu₀_mem hu₀_gen
+  obtain ⟨lg, hlg_cont, hlg_u₀, hlg_one, hlg_pow⟩ := exists_discreteLog hk hu₀_mem hu₀_gen
   have hlg_gen (u : Additive (T.unit E)) (hu : u ∈ s) :
       lg (ideleAt P (principalIdele u.toMul)) = 1 := by
     obtain ⟨y, hy, hy_fix⟩ := h_fix u hu
@@ -305,9 +266,6 @@ lemma exists_anticyclotomicChar_of_frob_fixes_roots [NumberField.IsCMField E] {q
     exact Submodule.span_le.2 hlg_gen
   have hlg_unit (x : Eˣ) (hx : x ∈ T.unit E) : lg (ideleAt P (principalIdele x)) = 1 :=
     Submodule.eq_top_iff'.1 h_ker (Additive.ofMul ⟨x, hx⟩)
-  -- `lg.ker` is open, as it contains all powers with exponent its finite index
-  have hlg_open := isOpen_of_forall_pow_mem index_ne_zero_of_finite lg.ker.pow_index_mem
-  have hlg_cont : Continuous lg := lg.continuous_of_isOpen_ker hlg_open
   obtain ⟨θ, hθ_cont, hθ_rat, hθ⟩ := exists_ideleClassChar_of_local h_gen hlg_cont hlg_unit
   -- the tame generator is the Artin symbol of `u₀` at `P`
   have h_art : artinMap Gal(Ω/E) (locIdele P u₀) = hA.tameGenerator.val := by
