@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
@@ -124,7 +125,7 @@ omit [DecidableEq n] in
 lemma HasLeftInv.of_ne_zero {x : n → R} (h_ne : x ≠ 0) : HasLeftInv (replicateCol Unit x) := by
   classical
   obtain ⟨i, hi⟩ : ∃ i : n, x i ≠ 0 := Function.ne_iff.1 h_ne
-  exact ⟨single () i (x i)⁻¹, by aesop⟩
+  exact hasLeftInv_replicateCol_iff.mpr hi.isUnit.isUnimodular_pi
 
 omit [DecidableEq n] in
 /-- A subspace `L` of `n → R` has a basis written as the columns of an `n × d` matrix `x`, where `d`

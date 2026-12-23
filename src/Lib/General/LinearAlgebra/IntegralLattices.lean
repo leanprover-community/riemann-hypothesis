@@ -3,8 +3,10 @@ module
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Matrix.Swap
+public import Mathlib.LinearAlgebra.Unimodular
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -472,6 +474,12 @@ variable {R n k : Type*} [DecidableEq k] [CommRing R] [Fintype n]
 
 /-- The n × k matrix X over R has a left inverse over R. -/
 abbrev HasLeftInv : Prop := ∃ L : Matrix k n R, L * X = 1
+
+/-- A column matrix has a left inverse exactly when the coordinate vector is unimodular.
+A left inverse is the linear functional taking that vector to one. -/
+lemma hasLeftInv_replicateCol_iff {x : n → R} :
+    HasLeftInv (replicateCol Unit x) ↔ Module.IsUnimodular R x :=
+  TauCeti.mem_unimodularFrames_iff_isUnimodular
 
 /-- A matrix with a left inverse acts injectively on column vectors. -/
 lemma HasLeftInv.injective_mulVec [Fintype k] {X : Matrix n k R} (hX : HasLeftInv X) :
