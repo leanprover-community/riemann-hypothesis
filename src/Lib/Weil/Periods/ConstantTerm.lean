@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.CoordinateSubspace
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.Algebra.Order.Star.Int
 import TauCeti.Topology.Algebra.Group.Units
@@ -152,10 +153,10 @@ whose rows of non-positive weight vanish is a combination of this frame: in stan
 `x⁻¹ B` is `D.kAdelic = x⁻¹ k` times the rows of `B` of positive weight. -/
 lemma kAdelic_mul_submatrix (B : Matrix n m (𝔸 E)) (h : HasDegreeGe wt 0 1 B) :
     D.kAdelic * B.submatrix val id = U.x⁻¹.val * B := by
-  -- `B` is the inclusion of the indices of positive weight times its rows there.
+  have h_rows : ∀ i j, ¬0 < wt i → B i j = 0 := fun i j hi ↦
+    h i j (Int.lt_add_one_of_le (by simpa using hi))
   have hB : B = inclMatrix _ (val : {i // 0 < wt i} → n) * B.submatrix val id :=
-    (eq_inclMatrix_mul_iff (.subtype _)).2 fun i hi j ↦
-      h i j (Int.lt_add_one_of_le (by simpa using hi))
+    (Matrix.submatrix_one_subtype_mul_submatrix h_rows).symm
   rw [kAdelic, hD, map_inclMatrix]
   exact (Matrix.mul_assoc _ _ _).trans (congrArg _ hB.symm)
 
