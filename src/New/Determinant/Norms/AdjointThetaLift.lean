@@ -168,10 +168,10 @@ the rank of `W`, and `α`, `β` are the values `New.AutChar.frobValue` at `w` of
 `O.charW` of `W` and `O.charV` of `V`, respectively. -/
 lemma DescentPair.hasHeckePolynomial_thetaLift [Nonempty r]
     {l : NumberField.InfinitePlace E → r → ℤ}
-    (hfit : O.FitsParams l) {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) {p : ℂ → ℂ} {y : O.W.Form (typeKernel l O.signs)}
-    (hy : HasHeckePolynomial (O.W.formRep (typeKernel l O.signs)) hw p y) :
-    HasHeckePolynomial (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ)) hw
+    (hfit : O.FitsParams l) {w : FinPlace E} (hw : O.IsSplitOffLevel w) {p : ℂ → ℂ}
+    {y : O.W.Form (typeKernel l O.signs)}
+    (hy : HasHeckePolynomial (O.W.formRep (typeKernel l O.signs)) hw.isSplit p y) :
+    HasHeckePolynomial (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ)) hw.isSplit
       (fun X : ℂ ↦
         SiegelWeil.qPochhammer w.q O.rankDiff (O.charW.frobValue r w * X) *
           p (w.q ^ O.rankDiff * O.charW.frobValue r w / O.charV.frobValue n w * X))
@@ -179,21 +179,21 @@ lemma DescentPair.hasHeckePolynomial_thetaLift [Nonempty r]
   -- At `w` both characters are unramified and the datum is the vacuum, so
   -- `SiegelWeil.hasHeckePolynomial_formLift` transfers the Hecke polynomial.
   obtain ⟨h_self_off, h_star_off⟩ : w ∉ O.places ∧ star w ∉ O.places := by
-    simpa [conjClosure, not_or] using hw_off
+    simpa [conjClosure, not_or] using hw.notMem_conjClosure
   have hW_unram : CharUnramifiedAt O.charW.baseChange.finPart w :=
     AutChar.HasWeight.charUnramifiedAt rfl rfl
   have hV_unram : CharUnramifiedAt O.charV.baseChange.finPart w :=
     AutChar.HasWeight.charUnramifiedAt (O.tame_eq_one w h_self_off)
       (O.tame_eq_one (star w) h_star_off)
   have h_disjoint : Disjoint (O.levelModulus 2).places.conjClosure {w} := by
-    simpa [Rows.places_levelModulus] using hw_off
+    simpa [Rows.places_levelModulus] using hw.notMem_conjClosure
   have h_vac : (O.W.hom (stdSpace E n)).projOn {w}
     (O.fockDatum (highestVector O.columnCount O.paramV)) =
       O.fockDatum (highestVector O.columnCount O.paramV) := by
     simp [blockDatum, projOn_schrodingerOp_vacElem _ h_disjoint]
   exact (hasHeckePolynomial_toAlgForm_iff _ O.isHCParam_paramV).mpr
     (SiegelWeil.hasHeckePolynomial_formLift (Nat.add_sub_cancel' O.rank_lt.le).symm hW_unram
-      hV_unram hw h_vac
+      hV_unram hw.isSplit h_vac
       hfit.isArrow_fockDatum hy)
 
 variable {P : Parameters} (D : Data P) (ϑ : D.TameChar)
@@ -885,12 +885,13 @@ theorem hasLiftHeckePolynomial_singleLift (ϑ : D.TameChar) {j : D.LiftIndex}
     (hy : y ∈ D.eigenPart (D.spaceW j) p) :
     (D.descentPair ϑ j).HasLiftHeckePolynomial (D.singleLift ϑ j y) fun (w : FinPlace D.E) (i : ℕ) ↦
       p (w, i) := by
-  intro w hw hw_off
+  intro w hw
+  have hw_off : w ∉ (D.descentPair ϑ j).places.conjClosure := hw.notMem_conjClosure
   -- The chosen places are among the places of the pair.
   have h_off : w ∉ (Set.range D.chosenPlace).conjClosure := by simp_all [descentPair, levelPlaces]
   rw [D.singleLift_apply]
-  exact (D.descentPair ϑ j).hasHeckePolynomial_thetaLift (D.fitsParams_descentPair ϑ j) hw hw_off
-    (D.hasHeckePolynomial_of_mem_eigenPart _ hy ⟨hw, h_off⟩)
+  exact (D.descentPair ϑ j).hasHeckePolynomial_thetaLift (D.fitsParams_descentPair ϑ j) hw
+    (D.hasHeckePolynomial_of_mem_eigenPart _ hy ⟨hw.isSplit, h_off⟩)
 
 /-- Let `ϑ` be a tame character, let `1 ≤ j ≤ m`, and let `w` be a split place such that `w` and
 `w̄` are neither chosen places nor places of the twist. The Hecke polynomial operator
@@ -899,17 +900,17 @@ kills the lift `D.singleLift ϑ j y` of every form `y` of level `J_M` on `W_j`. 
 of `w` and `α` is the Frobenius value at `w` of the character `(D.descentPair ϑ j).charW`, the
 character of the pair on the side of `W_j`. -/
 theorem heckePolyOnForms_liftHeckeRoot_singleLift_eq_zero (ϑ : D.TameChar) {j : D.LiftIndex}
-    {w : FinPlace D.E} (hw : star w ≠ w) (hw_off : w ∉ (D.descentPair ϑ j).places.conjClosure)
+    {w : FinPlace D.E} (hw : (D.descentPair ϑ j).IsSplitOffLevel w)
     (y : D.principalForms (D.spaceW j)) :
-    (D.descentPair ϑ j).heckePolyOnForms hw hw_off ((D.descentPair ϑ j).liftHeckeRoot w)
+    (D.descentPair ϑ j).heckePolyOnForms hw ((D.descentPair ϑ j).liftHeckeRoot w)
       (D.singleLift ϑ j y) = 0 := by
   -- The forms with an eigensystem span, and the lift of such a form is killed.
   let heckeCompLift : D.principalForms (D.spaceW j) →ₗ[ℂ] (D.descentPair ϑ j).FormV :=
-    (D.descentPair ϑ j).heckePolyOnForms hw hw_off ((D.descentPair ϑ j).liftHeckeRoot w) ∘ₗ
+    (D.descentPair ϑ j).heckePolyOnForms hw ((D.descentPair ϑ j).liftHeckeRoot w) ∘ₗ
       D.singleLift ϑ j
   have h_eigen (p : FinPlace D.E × ℕ → ℂ) :
       D.eigenPart (D.spaceW j) p ≤ LinearMap.ker heckeCompLift :=
-    fun x hx ↦ heckePolyOnForms_liftHeckeRoot_eq_zero hw hw_off
+    fun x hx ↦ heckePolyOnForms_liftHeckeRoot_eq_zero hw
       (D.hasLiftHeckePolynomial_singleLift ϑ hx)
   exact (D.iSup_eigenPart_eq_top (D.spaceW j)).ge.trans (iSup_le h_eigen) Submodule.mem_top
 

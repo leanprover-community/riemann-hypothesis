@@ -550,12 +550,12 @@ variable [WeilData E]
 polynomials of a lift of the eigensystem `z`: at such places `y` is spherical, and its Hecke
 polynomial is `∏_{l < t} (1 - q ^ l ν T)` times a rescaled Hecke polynomial of rank `card r` with
 eigenvalues `z w`, where `t = card n - card r` and `ν = O.charW.frobValue r w`. Then the operator
-`O.heckePolyOnForms hw hw_level T = ∑_i (-T) ^ i q ^ (i (i - 1) / 2) T_{w,i}` annihilates `y` at
+`O.heckePolyOnForms hw T = ∑_i (-T) ^ i q ^ (i (i - 1) / 2) T_{w,i}` annihilates `y` at
 `T = O.liftHeckeRoot w = (ν q ^ (t - 1))⁻¹`, the zero of the factor with `l = t - 1`. -/
 lemma DescentPair.heckePolyOnForms_liftHeckeRoot_eq_zero {O : DescentPair E r n} {w : FinPlace E}
-    (hw : star w ≠ w) (hw_level : w ∉ O.places.conjClosure) [DecidableEq n] {y : O.FormV}
-    {z : FinPlace E → ℕ → ℂ} (h_lifts : O.HasLiftHeckePolynomial y z) :
-    O.heckePolyOnForms hw hw_level (O.liftHeckeRoot w) y = 0 := by
+    (hw : O.IsSplitOffLevel w) [DecidableEq n] {y : O.FormV} {z : FinPlace E → ℕ → ℂ}
+    (h_lifts : O.HasLiftHeckePolynomial y z) :
+    O.heckePolyOnForms hw (O.liftHeckeRoot w) y = 0 := by
   -- `O.heckePolyOnForms` acts on `y` by the value of its Hecke polynomial, and `O.liftHeckeRoot w`
   -- is the zero of the last factor `1 - q ^ k * ν * X` of `SiegelWeil.qPochhammer`, where
   -- `O.rankDiff = k + 1`.
@@ -570,7 +570,7 @@ lemma DescentPair.heckePolyOnForms_liftHeckeRoot_eq_zero {O : DescentPair E r n}
     rw [liftHeckeRoot, rankDiff, hk, add_assoc, Nat.add_sub_cancel_left, Nat.add_sub_cancel,
       ← mul_assoc, mul_comm ((w.q : ℂ) ^ k),
       mul_inv_cancel₀ (mul_ne_zero (O.charW.frobValue_ne_zero r w) (pow_ne_zero k hq)), sub_self]
-  rw [O.heckePolyOnForms_eq_smul _ _ (h_lifts w hw hw_level), h_zero, zero_mul, zero_smul]
+  rw [O.heckePolyOnForms_eq_smul _ (h_lifts w hw), h_zero, zero_mul, zero_smul]
 
 end DescentPairHecke
 

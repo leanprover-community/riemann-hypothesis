@@ -329,21 +329,21 @@ polynomial of the normalised representation of `x` has the root `1`. -/
 lemma exists_heckePolyOnForms_eq_zero {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
     [DecidableEq n] {O : DescentPair D.E r n}
     (B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp) D.chosenGroupOrder) :
-    ∃ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure),
+    ∃ (w : FinPlace D.E) (hw : O.IsSplitOffLevel w),
       ∀ (x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)) (v : O.FormV),
       v.toSmoothForm ∈ x.val ⊓ B.formsOfLevel ![] →
       v.toSmoothForm ≠ 0 →
       IsWeakLift O x →
-      O.heckePolyOnForms hw hS (O.liftHeckeRoot w) v = 0 := by
-  obtain ⟨w, ⟨-, -, hℓ, h_eigen⟩, hw, hS⟩ :
-      ∃ w : FinPlace D.E, B.IsOffLevel (ℓ := ℓ) ![] w ∧ w.IsSplit ∧ w ∉ O.places.conjClosure :=
+      O.heckePolyOnForms hw (O.liftHeckeRoot w) v = 0 := by
+  obtain ⟨w, ⟨-, -, hℓ, h_eigen⟩, hw⟩ :
+      ∃ w : FinPlace D.E, B.IsOffLevel (ℓ := ℓ) ![] w ∧ O.IsSplitOffLevel w :=
     ((B.eventually_isOffLevel (L := ![])).and_frequently
-      (frequently_isSplit_notMem_places O)).exists
-  refine ⟨w, hw, hS, fun x v hv hv₀ h_weak ↦ ?_⟩
+      (frequently_isSplitOffLevel O)).exists
+  refine ⟨w, hw, fun x v hv hv₀ h_weak ↦ ?_⟩
   have h_hecke : HasHeckePolyAt (toSmoothForm v :
-    Gf D.E n → WeylIndex n (O.columnCount, O.detExp).1 → ℂ) w hw
+    Gf D.E n → WeylIndex n (O.columnCount, O.detExp).1 → ℂ) w hw.isSplit
       (x.heckePolyAt w) :=
-    hasHeckePolyAt_of_mem_eigenformsAt (h_eigen x ⟨v.toSmoothForm, hv, hv₀⟩ hv) hw
+    hasHeckePolyAt_of_mem_eigenformsAt (h_eigen x ⟨v.toSmoothForm, hv, hv₀⟩ hv) hw.isSplit
   -- The numbers `O.charW.frobValue r w * q ^ i`, `i < O.rankDiff`, are roots of the Hecke
   -- polynomial of `v` at `w`. The last of them is `(O.liftHeckeRoot w)⁻¹`, so the reversed
   -- polynomial, by which `O.heckePolyOnForms` acts, vanishes at `O.liftHeckeRoot w`.
@@ -356,7 +356,7 @@ lemma exists_heckePolyOnForms_eq_zero {r n : Type} [Fintype r] [DecidableEq r] [
     rw [h_poly, IsRoot.def, eval_heckePoly w t h_root_ne] at h_root
     rw [DescentPair.liftHeckeRoot]
     exact (mul_eq_zero.1 h_root).resolve_left (pow_ne_zero _ h_root_ne)
-  rw [O.heckePolyOnForms_eq_smul hw hS (hasHeckePolynomial_of_heckeSplit h_fix ht), h_eval,
+  rw [O.heckePolyOnForms_eq_smul hw (hasHeckePolynomial_of_heckeSplit h_fix ht), h_eval,
     zero_smul]
 
 /-- Let `typeProjection O c` be the action on forms of the idempotent of the tuple of types `c`,
@@ -375,25 +375,25 @@ lemma typeProjection_sub_starProjection_mem {r n : Type} [Fintype r] [DecidableE
     (hZ_type : Z ∈ (typeProjection O c).invtSubmodule)
     (h_le : (typeProjection O c).range ≤ (O.groupAlgAction E).range)
     (hy : O.IsOrthogonalToFalseLifts E Zᗮ y)
-    {w : FinPlace D.E} {hw : star w ≠ w} {hS : w ∉ O.places.conjClosure}
+    {w : FinPlace D.E} {hw : O.IsSplitOffLevel w}
     (h_kill : ∀ x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp),
       ∀ v ∈ (typeProjection O c).range,
-      IsNonzeroIn v x → v ∉ M → O.heckePolyOnForms hw hS (O.liftHeckeRoot w) v = 0) :
+      IsNonzeroIn v x → v ∉ M → O.heckePolyOnForms hw (O.liftHeckeRoot w) v = 0) :
     typeProjection O c (y - Z.starProjection y) ∈ M := by
   -- Let `U` be the part of the range orthogonal to `Z`, and `K` the forms in `U` that the Hecke
   -- polynomial kills, which are false lifts. Then `U ⊓ Kᗮ ≤ M`, and the form lies in `U ⊓ Kᗮ`.
   let U : Submodule ℂ O.FormV := (typeProjection O c).range ⊓ Zᗮ
-  let K : Submodule ℂ O.FormV := U ⊓ (O.heckePolyOnForms hw hS (O.liftHeckeRoot w)).ker
-  have hU : O.IsHeckeStable U := fun u hu hu_off ξ ↦
-    Sublattice.inf_mem (range_typeProjection_mem_invtSubmodule u hu hu_off ξ)
-      (orthogonal_mem_invtSubmodule_heckePolyOnForms hZ_hecke u hu hu_off ξ)
-  have hK : O.IsHeckeStable K := fun u hu hu_off ξ ↦ by
-    refine Sublattice.inf_mem (hU u hu hu_off ξ) fun v ↦ ?_
+  let K : Submodule ℂ O.FormV := U ⊓ (O.heckePolyOnForms hw (O.liftHeckeRoot w)).ker
+  have hU : O.IsHeckeStable U := fun u hu ξ ↦
+    Sublattice.inf_mem (range_typeProjection_mem_invtSubmodule u hu ξ)
+      (orthogonal_mem_invtSubmodule_heckePolyOnForms hZ_hecke u hu ξ)
+  have hK : O.IsHeckeStable K := fun u hu ξ ↦ by
+    refine Sublattice.inf_mem (hU u hu ξ) fun v ↦ ?_
     -- The operators at `u` and `w` commute.
     simp +contextual [O.heckePolyOnForms_comm hw]
   have h_inf_le : U ⊓ Kᗮ ≤ M := by
-    refine le_of_isotypic_mem (fun u hu hu_off j ↦ Sublattice.inf_mem (hU u hu hu_off (j : ℕ))
-      (orthogonal_mem_invtSubmodule_heckePolyOnForms hK u hu hu_off (j : ℕ))) ?_
+    refine le_of_isotypic_mem (fun u hu j ↦ Sublattice.inf_mem (hU u hu (j : ℕ))
+      (orthogonal_mem_invtSubmodule_heckePolyOnForms hK u hu (j : ℕ))) ?_
     rintro x v ⟨⟨hv_range, hv_orth⟩, hv_perp⟩ ⟨hx_mem, hx_ne⟩
     -- An isotypic `v` outside `M` would lie in `K`, so be orthogonal to itself.
     by_contra hM
@@ -406,9 +406,9 @@ lemma typeProjection_sub_starProjection_mem {r n : Type} [Fintype r] [DecidableE
   rintro u ⟨⟨hu_range, hu_orth⟩, hu_ker⟩
   -- `typeProjection O c` is symmetric and fixes `u`; both `y` and its projection to `Z` are
   -- orthogonal to the false lifts at `w`, among which is `u`.
-  have h_test : y - Z.starProjection y ∈ (O.falseLiftsAt hw hS E Zᗮ)ᗮ :=
-    sub_mem (hy w hw hS) (orthogonal_le inf_le_right (by simp))
-  have hu_false : u ∈ O.falseLiftsAt hw hS E Zᗮ := ⟨⟨h_le hu_range, hu_ker⟩, hu_orth⟩
+  have h_test : y - Z.starProjection y ∈ (O.falseLiftsAt hw E Zᗮ)ᗮ :=
+    sub_mem (hy w hw) (orthogonal_le inf_le_right (by simp))
+  have hu_false : u ∈ O.falseLiftsAt hw E Zᗮ := ⟨⟨h_le hu_range, hu_ker⟩, hu_orth⟩
   rw [← isSymmetric_typeProjection, typeProjection_eq_self_of_mem_range hu_range, h_test u hu_false]
 
 /-- A lift generator of `Z`: a form in `Z`, in the range of an apt projection inside the image of
@@ -449,11 +449,11 @@ lemma span_mem_invtSubmodule_heckePolyOnForms {r n : Type} [Fintype r] [Decidabl
     [DecidableEq n] {O : DescentPair D.E r n}
     {S : Set O.FormV} (hS : ∀ y ∈ S, ∃ z : FinPlace D.E → ℕ → ℂ, O.HasLiftHeckePolynomial y z) :
     O.IsHeckeStable (span ℂ S) := by
-  intro w hw hw_off ξ
+  intro w hw ξ
   refine span_le.2 fun y hy ↦ ?_
   obtain ⟨z, hz⟩ : ∃ z : FinPlace D.E → ℕ → ℂ, O.HasLiftHeckePolynomial y z := hS y hy
-  change O.heckePolyOnForms hw hw_off ξ y ∈ span ℂ S
-  rw [O.heckePolyOnForms_eq_smul hw hw_off (hz w hw hw_off) ξ]
+  change O.heckePolyOnForms hw ξ y ∈ span ℂ S
+  rw [O.heckePolyOnForms_eq_smul hw (hz w hw) ξ]
   exact smul_mem _ _ (subset_span hy)
 
 /-- Let `v` be a lift generator (`IsLiftGenerator`) for the pair of hermitian spaces `O`: a form in
@@ -489,8 +489,8 @@ lemma IsLiftGenerator.typeProjection_eq_zero_or_mem_range {ϑ : D.Twist} {r n : 
       rintro y rfl
       exact ⟨z, hz⟩
     have h_line : span ℂ {v} ≤ (typeProjection O c).ker := by
-      refine le_of_isotypic_mem (fun w hw hS j ↦
-        span_mem_invtSubmodule_heckePolyOnForms h_lifts w hw hS (j : ℕ)) ?_
+      refine le_of_isotypic_mem (fun w hw j ↦
+        span_mem_invtSubmodule_heckePolyOnForms h_lifts w hw (j : ℕ)) ?_
       rintro x y hy ⟨hy_mem, hy_ne⟩
       obtain ⟨a, rfl⟩ : ∃ a : ℂ, a • v = y := mem_span_singleton.1 hy
       rw [map_smul] at hy_mem hy_ne
@@ -595,7 +595,7 @@ lemma typeProjection_sub_starProjection_mem_of_isOrthogonalToFalseLifts (ϑ : D.
       ∀ v ∈ (typeProjection O c).range, v.toSmoothForm ∈ B.formsOfLevel ![] := by
     obtain ⟨_, B, h_base, -⟩ := exists_baseLevel hc h_aux
     exact ⟨B, h_base⟩
-  obtain ⟨w, hw, hS, h_kill⟩ := exists_heckePolyOnForms_eq_zero B
+  obtain ⟨w, hw, h_kill⟩ := exists_heckePolyOnForms_eq_zero B
   exact typeProjection_sub_starProjection_mem hZ_hecke hZ_type h_le hy fun x v hv hx hM ↦
     h_kill x v ⟨hx.mem, h_base v hv⟩ hx.ne_zero (h_weak x v hv hx hM)
 

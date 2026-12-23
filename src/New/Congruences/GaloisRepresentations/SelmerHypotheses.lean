@@ -589,14 +589,14 @@ Hecke polynomial `∑_{i ≤ card n} (-x) ^ i q ^ (i (i - 1) / 2) T_{w,i}`, with
 `T_{w,i}` the Hecke operators at `w`. -/
 lemma range_typeProjection_mem_invtSubmodule [DecidableEq n] :
     O.IsHeckeStable (typeProjection O c).range := by
-  intro w hw hw_places x
+  intro w hw x
   -- It suffices that the action of each group element `g` on forms commutes with the Hecke
   -- polynomial. Up to a scalar it is translation by an element that is trivial at `w` and `star w`;
   -- this commutes with the translations by elements `u` supported there, which is enough by
   -- `map_heckePolyOp`.
   refine O.range_groupAlgAction_mem_invtSubmodule fun g ↦ LinearMap.ext fun y ↦ Subtype.ext ?_
   have h_off : ↑(liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) ∈ trivialOn n {w} := by
-    grind [liftResidue, mem_trivialOn, mem_supportedOn]
+    grind [liftResidue, mem_trivialOn, mem_supportedOn, hw.notMem_conjClosure]
   have h_comm (u : Gf D.E n) (hu : u ∈ supportedOn n {w}) :
       Commute u ↑(liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) :=
     commute_supportedOn_trivialOn hu h_off
@@ -610,8 +610,8 @@ end Labels
 
 /-- Infinitely many places of `E` are split and are, with their conjugates, outside the places of
 the descent pair `O`. -/
-lemma frequently_isSplit_notMem_places (O : DescentPair D.E r n) :
-    ∃ᶠ w : FinPlace D.E in Filter.cofinite, w.IsSplit ∧ w ∉ O.places.conjClosure := by
+lemma frequently_isSplitOffLevel (O : DescentPair D.E r n) :
+    ∃ᶠ w : FinPlace D.E in Filter.cofinite, O.IsSplitOffLevel w := by
   classical
   -- Places of prime norm are split and infinite in number; finitely many lie in
   -- `O.places.conjClosure`.

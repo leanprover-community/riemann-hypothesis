@@ -84,29 +84,25 @@ killed by the hyperplane sums, and the descent kills the forms of `Z` in the ima
 `New.DescentPair.IsAnnihilatedAt.of_mem_falseLiftsAt`. -/
 structure New.DescentPair.IsAnnihilatedAt {E r n : Type} [Field E] [CMType E] [Fintype r]
     [DecidableEq r] [Fintype n] [DecidableEq n] [WeilData E] (O : DescentPair E r n)
-    (w : FinPlace E) (Ξ : O.FormV) : Prop where
-  /-- The place `w` is split over the maximal real subfield. -/
-  star_ne : star w ≠ w
-  /-- Neither `w` nor its conjugate is a place of the level. -/
-  notMem_places : w ∉ O.places.conjClosure
+    (w : FinPlace E) (Ξ : O.FormV) : Prop extends O.IsSplitOffLevel w where
   /-- The Hecke polynomial at `w`, taken at the number `O.liftHeckeRoot w`, kills `Ξ`. -/
-  heckePoly_eq_zero : O.heckePolyOnForms star_ne notMem_places (O.liftHeckeRoot w) Ξ = 0
+  heckePoly_eq_zero : O.heckePolyOnForms toIsSplitOffLevel (O.liftHeckeRoot w) Ξ = 0
   /-- The theta descent of `Ξ` to `W` is zero. -/
   descent_eq_zero : O.normalizedDescent Ξ = 0
   /-- The hyperplane sums at the chosen places kill `Ξ`. -/
   hyperplaneSums : O.HyperplaneSumsAnnihilate Ξ
 
 open scoped Classical in
-/-- The forms in `O.falseLiftsAt hw hS e₀ Z` are annihilated at `w`, when the hyperplane sums kill
+/-- The forms in `O.falseLiftsAt hw e₀ Z` are annihilated at `w`, when the hyperplane sums kill
 the image of `e₀` and the descent kills the forms of `Z` in that image. -/
 lemma New.DescentPair.IsAnnihilatedAt.of_mem_falseLiftsAt {E r n : Type} [Field E] [CMType E]
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] [WeilData E] {O : DescentPair E r n}
     {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV}
     (h_sums : ∀ y ∈ (O.groupAlgAction e₀).range, O.HyperplaneSumsAnnihilate y)
     (h_desc : ∀ y ∈ (O.groupAlgAction e₀).range, y ∈ Z → O.normalizedDescent y = 0)
-    {w : FinPlace E} {hw : star w ≠ w} {hS : w ∉ O.places.conjClosure} {Ξ : O.FormV}
-    (hΞ : Ξ ∈ O.falseLiftsAt hw hS e₀ Z) : O.IsAnnihilatedAt w Ξ :=
-  ⟨hw, hS, hΞ.1.2, h_desc _ hΞ.1.1 hΞ.2, h_sums _ hΞ.1.1⟩
+    {w : FinPlace E} {hw : O.IsSplitOffLevel w} {Ξ : O.FormV}
+    (hΞ : Ξ ∈ O.falseLiftsAt hw e₀ Z) : O.IsAnnihilatedAt w Ξ :=
+  ⟨hw, hΞ.1.2, h_desc _ hΞ.1.1 hΞ.2, h_sums _ hΞ.1.1⟩
 
 section MemberOrthogonality
 
@@ -172,13 +168,14 @@ omit [WeilData E] in
 `Ξ`, then the Hecke polynomial at `conj z` kills the conjugate matrix coefficient of `Ξ` at any
 vector `ζ`: taking the conjugate coefficient is a conjugate-linear map on forms that commutes with
 the Hecke operators. -/
-lemma heckePolyOp_star_algFormCoeff_eq_zero {Ξ : O.FormV} {w : FinPlace E} {hw : star w ≠ w}
-    {hw_off : w ∉ O.places.conjClosure} {z : ℂ} (h_hecke : O.heckePolyOnForms hw hw_off z Ξ = 0)
+lemma heckePolyOp_star_algFormCoeff_eq_zero {Ξ : O.FormV} {w : FinPlace E}
+    {hw : O.IsSplitOffLevel w} {z : ℂ} (h_hecke : O.heckePolyOnForms hw z Ξ = 0)
     (ζ : WeylIndex n O.columnCount → ℂ) :
-    heckePolyOp (finRightRep E 1) hw (conj z) (star (algFormCoeff 1 (gramForm ζ) Ξ.val)) = 0 := by
+    heckePolyOp (finRightRep E 1) hw.isSplit (conj z)
+      (star (algFormCoeff 1 (gramForm ζ) Ξ.val)) = 0 := by
   let L : AlgForm (E := E) n O.columnCount O.detExp →ₗ⋆[ℂ] G E 1 → ℂ :=
     (starLinearEquiv ℂ).toLinearMap ∘ₛₗ algFormCoeff 1 (gramForm ζ)
-  calc _ = L (heckePolyOp (algFormRep O.columnCount O.detExp) hw z Ξ.val) :=
+  calc _ = L (heckePolyOp (algFormRep O.columnCount O.detExp) hw.isSplit z Ξ.val) :=
       (map_heckePolyOp L _ (by simp [L, funext_iff, algFormCoeff_algFormRep])).symm
     _ = L 0 := congrArg L (congrArg Subtype.val h_hecke)
     _ = 0 := map_zero L
@@ -239,15 +236,15 @@ lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r →
     descentsVanish_of_hyperplaneSumsAnnihilate _ h_ramified h_ann.hyperplaneSums
       (lift_polyVector_blockDatum_eq_zero h_fits h_ann.descent_eq_zero)
   have h_sph : y₀ ∈ sphericalAt (finRightRep E 1) w :=
-    star_algFormCoeff_mem_sphericalAt h_ann.notMem_places ζ₀
+    star_algFormCoeff_mem_sphericalAt h_ann.notMem_conjClosure ζ₀
   have h_norm : ‖conj (O.liftHeckeRoot w)‖ = (√w.q ^ card r * w.q ^ (card n - card r - 1))⁻¹ := by
     simp [liftHeckeRoot, frobValue]
-  have hy_hecke : heckePolyOp (finRightRep E 1) h_ann.star_ne (conj (O.liftHeckeRoot w)) y₀ = 0 :=
+  have hy_hecke : heckePolyOp (finRightRep E 1) h_ann.isSplit (conj (O.liftHeckeRoot w)) y₀ = 0 :=
     heckePolyOp_star_algFormCoeff_eq_zero h_ann.heckePoly_eq_zero ζ₀
   have h_top : DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
       O.places.conjClosureᶜ y₀ :=
     descentsVanish_add_planes O.isConjDisjoint_places h_bottom (removePlanes N O.W)
-      (isAutomorphic_star_algFormCoeff _ Ξ) h_ann.star_ne h_ann.notMem_places
+      (isAutomorphic_star_algFormCoeff _ Ξ) h_ann.isSplit h_ann.notMem_conjClosure
       (HasWeight.charUnramifiedAt rfl rfl) h_sph h_norm hy_hecke h_rank
   exact descentsVanish_of_highestVector Ξ h_top ζ
 

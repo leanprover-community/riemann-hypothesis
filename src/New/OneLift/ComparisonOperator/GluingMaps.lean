@@ -861,9 +861,9 @@ representative `h° = c.out`, of the pairing of `Ξ ((h, h°) 𝗀)` with the pr
 `y` and `θ° (g, h°)` is `0`. Here `θ°`, the conjugate of `kernelVector`, is the theta kernel of
 `W_j, V°` of weight `μ⁻` (`colsMinus`), any datum `Ψ` modulo `ϖ²` (`ϖ = D.piM`) and any character
 `b`, and `𝗀 = L.point` is the matrix of a lattice `L` between `ϖ 𝒪ⁿ` and `𝒪ⁿ`. -/
-lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ w}
-    {hS : w ∉ (D.descentPair ϑ j).places.conjClosure} {Ξ : (D.descentPair ϑ j).FormV}
-    (hΞ : Ξ ∈ (D.descentPair ϑ j).falseLiftsAt hw hS D.e₀ (D.goodLift ϑ j).rangeᗮ)
+lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E}
+    {hw : (D.descentPair ϑ j).IsSplitOffLevel w} {Ξ : (D.descentPair ϑ j).FormV}
+    (hΞ : Ξ ∈ (D.descentPair ϑ j).falseLiftsAt hw D.e₀ (D.goodLift ϑ j).rangeᗮ)
     (L : DividedLattice (D.descentPair ϑ j)) (h : Gf D.E (FirstFactorIndex j))
     (y : WeylIndex (FirstFactorIndex j) (D.descentPair ϑ j).colsPlus → ℂ) (b : AutChar D.E)
     (Ψ : Matrix D.SecondFactorIndex D.RowIndex (D.descentPair ϑ j).chosenModulusSq.ResidueRing → ℂ)
@@ -901,9 +901,9 @@ in the image of `D.e₀` that is killed by the Hecke polynomial operator at `w` 
 the lifts of good forms. The adjoint of the gluing map `glue j ϑ` takes `Ξ` to a tuple of forms on
 `V°`, one for each choice `i`, given by values at the classes `c`. Each of them has pairing `0` with
 the theta kernel `θ° (g, ·)` of `W_j, V°` at every `g` in `U(W_j)`. -/
-lemma thetaKernelPairing_adjoint_glue_eq_zero {w : FinPlace D.E} {hw : star w ≠ w}
-    {hS : w ∉ (D.descentPair ϑ j).places.conjClosure} {Ξ : (D.descentPair ϑ j).FormV}
-    (hΞ : Ξ ∈ (D.descentPair ϑ j).falseLiftsAt hw hS D.e₀ (D.goodLift ϑ j).rangeᗮ)
+lemma thetaKernelPairing_adjoint_glue_eq_zero {w : FinPlace D.E}
+    {hw : (D.descentPair ϑ j).IsSplitOffLevel w} {Ξ : (D.descentPair ϑ j).FormV}
+    (hΞ : Ξ ∈ (D.descentPair ϑ j).falseLiftsAt hw D.e₀ (D.goodLift ϑ j).rangeᗮ)
     (i : ChoiceIndex j) (g : G D.E (D.signsW j)) :
     thetaKernelPairing j (fun c : D.SecondFactorClasses ↦ (glue j ϑ).adjoint Ξ (i, c)) g = 0 := by
   classical
@@ -1006,7 +1006,7 @@ the Hecke polynomial operator and are orthogonal to the lifts. -/
 theorem isOrthogonalToFalseLifts_glue_periodLift (y : D.goodForms (D.spaceW j)) :
     IsOrthogonalToFalseLifts (D.descentPair ϑ j) D.e₀ (D.goodLift ϑ j).rangeᗮ
       (glue j ϑ (periodLift j y)) := by
-  intro w _ _ φ hφ
+  intro w _ φ hφ
   -- `⟨φ, glue Θ° y⟩ = ⟨glue* φ, Θ° y⟩` is an integral against the products of the period of `φ`
   -- with the kernels `θ° (g, ·)`, and these vanish.
   rw [← adjoint_inner_left, inner_periodLift]

@@ -412,16 +412,16 @@ polynomial operator at `w` is one at the conjugate place. -/
 lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P} {r n : Type}
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
     {Z : Submodule ℂ O.FormV} (hZ_stable : O.IsHeckeStable Z) : O.IsHeckeStable Zᗮ := by
-  intro w hw hS X
+  intro w hw X
   -- The adjoint of a Hecke operator at `w` is a Hecke operator at `star w`, and it preserves `Z`.
   rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
   refine fun y hy ↦ (mem_orthogonal Z _).2 fun z hz ↦ ?_
-  have hS' : star w ∉ O.places.conjClosure := star_notMem_conjClosure hS
-  have h_adj : inner ℂ (O.heckePolyOnForms hw hS X y) z =
-      inner ℂ y (O.heckePolyOnForms (star_injective.ne hw) hS' (star X) z) :=
-    innerAt_heckePolyOnForms (.refl ℂ) y z hw hS X
+  have hw_star : O.IsSplitOffLevel (star w) := hw.star
+  have h_adj : inner ℂ (O.heckePolyOnForms hw X y) z =
+      inner ℂ y (O.heckePolyOnForms hw_star (star X) z) :=
+    innerAt_heckePolyOnForms (.refl ℂ) y z hw X
   rw [inner_eq_zero_symm, h_adj, inner_eq_zero_symm]
-  exact (mem_orthogonal Z y).1 hy _ (hZ_stable (star w) (star_injective.ne hw) hS' (star X) hz)
+  exact (mem_orthogonal Z y).1 hy _ (hZ_stable (star w) hw_star (star X) hz)
 
 /-- Every form `y : O.FormV`, viewed as a smooth form on the definite space `stdSpace D.E n`, is
 fixed by `stdLevel D.E n ⊓ Gf.trivialOn n S` whenever `(S : Set (FinPlace D.E)) = O.places`. -/
@@ -447,8 +447,8 @@ their conjugates. If every form of `Z` that, viewed as a smooth form on V, is no
 an isotypic space lies in `N`, then `Z ≤ N`. -/
 lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] [DecidableEq r]
     [Fintype n] [DecidableEq n] {O : DescentPair D.E r n} {Z N : Submodule ℂ O.FormV}
-    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure)
-      (j : Fin (Fintype.card n + 1)), Z ∈ (O.heckePolyOnForms (w := w) hw hS (j : ℕ)).invtSubmodule)
+    (hZ_stable : ∀ (w : FinPlace D.E) (hw : O.IsSplitOffLevel w) (j : Fin (Fintype.card n + 1)),
+      Z ∈ (O.heckePolyOnForms hw (j : ℕ)).invtSubmodule)
     (h_iso : ∀ x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp), ∀ v : O.FormV, v ∈ Z →
       v.toSmoothForm ∈ x.val ∧ v.toSmoothForm ≠ 0 → v ∈ N) : Z ≤ N := by
   classical
@@ -467,9 +467,9 @@ lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] 
   have h_stable (w : FinPlace D.E) (hw : star w ≠ w) (h_out : w ∉ S) (h_out' : star w ∉ S)
       (i : ℕ) : ∀ f ∈ Z', heckeSplit τ (w := w) hw i f ∈ Z' := by
     rintro _ ⟨y, hy, rfl⟩
-    have h_off : w ∉ O.places.conjClosure := hS ▸ fun h ↦ h.elim h_out h_out'
+    have hw_off : O.IsSplitOffLevel w := ⟨hw, hS ▸ fun h ↦ h.elim h_out h_out'⟩
     have h_poly (j : Fin (Fintype.card n + 1)) : heckePolyOp τ hw (j : ℕ) (toSmoothForm y) ∈ Z' :=
-      ⟨O.heckePolyOnForms hw h_off (j : ℕ) y, hZ_stable w hw h_off j hy, rfl⟩
+      ⟨O.heckePolyOnForms hw_off (j : ℕ) y, hZ_stable w hw_off j hy, rfl⟩
     -- The operators sending `toSmoothForm y` into `Z'` form a subspace containing the sampled
     -- Hecke polynomial operators, hence also every `heckeSplit`.
     exact heckeSplit_mem_of_heckePolyOp (Z'.comap (.applyₗ (toSmoothForm y))) h_poly i

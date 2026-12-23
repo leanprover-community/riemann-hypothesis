@@ -118,9 +118,8 @@ structure IsSplitOffLevel (w : FinPlace D.E) : Prop where
 `M`, then the same holds of the conjugate `star w`. -/
 protected lemma IsSplitOffLevel.star {D : Data P} {w : FinPlace D.E}
     (hw : D.IsSplitOffLevel w) : D.IsSplitOffLevel (star w) where
-  isSplit h_eq := hw.isSplit (star_injective h_eq)
-  notMem_conjClosure h_mem := hw.notMem_conjClosure <| by
-    simpa only [Set.mem_union, Set.mem_preimage, star_star, or_comm] using h_mem
+  isSplit := hw.isSplit.star
+  notMem_conjClosure := star_notMem_conjClosure hw.notMem_conjClosure
 
 /-- The group `G^M` of the elements of the finite adelic unitary group `G_f` that have component
 `1` at the chosen places above `M`. -/

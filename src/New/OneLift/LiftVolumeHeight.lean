@@ -231,9 +231,9 @@ lemma isOrthogonalToFalseLifts_comparisonOp {P : Parameters} {D : Data P} {j : D
       (Rows.twistFactor j ϑ)⁻¹) • glue j ϑ (periodLift j y) := by
     rw [← hy, comparisonOp, LinearMap.smul_apply, LinearMap.comp_apply, adjoint_glue_goodLift,
       map_smul, smul_smul]
-  intro w hw hS
+  intro w hw
   rw [h_op]
-  exact Submodule.smul_mem _ _ (isOrthogonalToFalseLifts_glue_periodLift j ϑ y w hw hS)
+  exact Submodule.smul_mem _ _ (isOrthogonalToFalseLifts_glue_periodLift j ϑ y w hw)
 
 variable {P : Parameters} {D : Data P}
 
@@ -602,12 +602,12 @@ that cuts out the good forms and are killed by the Hecke polynomial `heckePolyOn
 `liftHeckeRoot w`, a power of the norm of `w` times a power of the value of the Weil data's
 character at `w`. -/
 lemma range_goodLift_le_range_inf_ker {j : D.LiftIndex} {ϑ : D.Twist} {w : FinPlace D.E}
-    (hw : star w ≠ w) (hS : w ∉ (D.descentPair ϑ j).places.conjClosure) :
+    (hw : (D.descentPair ϑ j).IsSplitOffLevel w) :
     (D.goodLift ϑ j).range ≤ ((D.descentPair ϑ j).groupAlgAction D.e₀).range ⊓
-      ((D.descentPair ϑ j).heckePolyOnForms hw hS ((D.descentPair ϑ j).liftHeckeRoot w)).ker := by
+      ((D.descentPair ϑ j).heckePolyOnForms hw ((D.descentPair ϑ j).liftHeckeRoot w)).ker := by
   refine D.range_goodLift_le fun eigensystem y hy c hc h_mem ↦ ?_
-  exact ⟨D.range_tupleIdem_le hc h_mem, D.heckePolyOnForms_liftHeckeRoot_singleLift_eq_zero ϑ hw hS
-    y⟩
+  exact ⟨D.range_tupleIdem_le hc h_mem,
+    D.heckePolyOnForms_liftHeckeRoot_singleLift_eq_zero ϑ hw y⟩
 
 /-- Let `y` be a form on `V_j` that is orthogonal to the false lifts. Then the orthogonal projection
 of `y` to the lifts has norm (`normSqAt`) at most that of `y`, at every automorphism `σ` of `ℂ`. -/
@@ -616,9 +616,9 @@ lemma normSqAt_starProjection_range_goodLift_le {j : D.LiftIndex} {ϑ : D.Twist}
     (hy : (D.descentPair ϑ j).IsOrthogonalToFalseLifts D.e₀ (D.goodLift ϑ j).rangeᗮ y)
     (σ : ℂ ≃+* ℂ) :
     normSqAt ((D.goodLift ϑ j).range.starProjection y) σ ≤ normSqAt y σ := by
-  obtain ⟨w, hw, hw_off⟩ := (frequently_isSplit_notMem_places (D.descentPair ϑ j)).exists
-  exact normSqAt_starProjection_le _ hw hw_off D.isCentralProj_e₀
-    (range_goodLift_le_range_inf_ker hw hw_off) hy σ
+  obtain ⟨w, hw⟩ := (frequently_isSplitOffLevel (D.descentPair ϑ j)).exists
+  exact normSqAt_starProjection_le _ hw D.isCentralProj_e₀
+    (range_goodLift_le_range_inf_ker hw) hy σ
 
 /-- For operators `U_ϑ` on the forms on `V_j`, the operator `pr U_ϑ` on the lifts (the range of
 `D.goodLift ϑ j`), with `pr` the orthogonal projection to them. -/

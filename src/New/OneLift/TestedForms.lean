@@ -315,12 +315,6 @@ lemma DescentPair.exists_invariant_pairing_eq_innerAt {E r n : Type} [Field E] [
   exact ⟨(stdLevelIndex O.levelGroup : ℂ) • smoothPairing _ _, fun _ _ ↦ rfl,
     fun _ _ _ ↦ by simp only [LinearMap.smul_apply, smoothPairing_formTranslation]⟩
 
-/-- The complement of a conjugation-closed set of places is itself closed under conjugation. -/
-lemma star_notMem_conjClosure {E : Type} [Field E] [CMType E]
-    {S : Set (FinPlace E)} {w : FinPlace E} (hw : w ∉ S.conjClosure) :
-    star w ∉ S.conjClosure := by
-  simpa [Set.conjClosure, and_comm] using hw
-
 /-- Let w ≠ w̄ be a finite place such that w and w̄ are off the level, that is, outside the places
 of M and Q and their conjugates. The operator H_w(X) = `O.heckePolyOnForms` on forms on V is the
 polynomial ∑ (−X)^i q^{i(i−1)/2} T_{w,i} in the Hecke operators at w, q the norm of w. Its adjoint
@@ -328,15 +322,13 @@ for the σ-conjugate pairing `New.LevelPlaces.LevelForm.innerAt` is H_{w̄}(X'),
 X' = σ⁻¹(conj(σX)). -/
 lemma LevelPlaces.LevelForm.innerAt_heckePolyOnForms {E r n : Type} [Field E] [CMType E]
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
-    (σ : ℂ ≃+* ℂ) (φ φ' : O.FormV) {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) (X : ℂ) :
-    innerAt σ (O.heckePolyOnForms hw hw_off X φ) φ' =
-      innerAt σ φ
-        (O.heckePolyOnForms (star_injective.ne hw) (star_notMem_conjClosure hw_off)
-          (σ.symm (star (σ X))) φ') := by
+    (σ : ℂ ≃+* ℂ) (φ φ' : O.FormV) {w : FinPlace E} (hw : O.IsSplitOffLevel w) (X : ℂ) :
+    innerAt σ (O.heckePolyOnForms hw X φ) φ' =
+      innerAt σ φ (O.heckePolyOnForms hw.star (σ.symm (star (σ X))) φ') := by
   obtain ⟨B, hB_eq, hB_inv⟩ := O.exists_invariant_pairing_eq_innerAt σ
   rw [hB_eq, hB_eq]
-  exact heckePolyOp_adjoint hw B (mem_sphericalAt φ hw_off) (mem_sphericalAt φ' hw_off) hB_inv X
+  exact heckePolyOp_adjoint hw.isSplit B (mem_sphericalAt φ hw.notMem_conjClosure)
+    (mem_sphericalAt φ' hw.notMem_conjClosure) hB_inv X
 
 /-!
 ## False lifts, denominators of lifts and the norm bound for projections
@@ -360,17 +352,15 @@ noncomputable abbrev groupAlgAction (e₀ : MonoidAlgebra ℂ (O.ChosenGL r)) : 
 killed by the Hecke polynomial operator `H_w`, at the value `O.liftHeckeRoot w`, and lie in `Z`. In
 use `Z` is the orthogonal complement of a space of lifts, or the kernel of the descent
 `O.normalizedDescent`. -/
-noncomputable abbrev falseLiftsAt [WeilData E] {w : FinPlace E} (hw : star w ≠ w)
-    (hS : w ∉ O.places.conjClosure) (e₀ : MonoidAlgebra ℂ (O.ChosenGL r))
-    (Z : Submodule ℂ O.FormV) : Submodule ℂ O.FormV :=
-  (O.groupAlgAction e₀).range ⊓ (O.heckePolyOnForms hw hS (O.liftHeckeRoot w)).ker ⊓ Z
+noncomputable abbrev falseLiftsAt [WeilData E] {w : FinPlace E} (hw : O.IsSplitOffLevel w)
+    (e₀ : MonoidAlgebra ℂ (O.ChosenGL r)) (Z : Submodule ℂ O.FormV) : Submodule ℂ O.FormV :=
+  (O.groupAlgAction e₀).range ⊓ (O.heckePolyOnForms hw (O.liftHeckeRoot w)).ker ⊓ Z
 
-/-- The form `y` on `V` is orthogonal to the false lifts `O.falseLiftsAt hw hS e₀ Z` for every split
+/-- The form `y` on `V` is orthogonal to the false lifts `O.falseLiftsAt hw e₀ Z` for every split
 place `w` off the level. -/
 def IsOrthogonalToFalseLifts [WeilData E] (e₀ : MonoidAlgebra ℂ (O.ChosenGL r))
     (Z : Submodule ℂ O.FormV) (y : O.FormV) : Prop :=
-  ∀ (w : FinPlace E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure),
-    y ∈ (O.falseLiftsAt hw hS e₀ Z)ᗮ
+  ∀ (w : FinPlace E) (hw : O.IsSplitOffLevel w), y ∈ (O.falseLiftsAt hw e₀ Z)ᗮ
 
 open scoped Classical in
 /-- The form Ξ is integral above l (at every embedding ℂ → ℂ_l, all values of Ξ have gauge at
@@ -482,11 +472,12 @@ lemma range_groupAlgAction_mem_invtSubmodule {e₀ : MonoidAlgebra ℂ (O.Chosen
 /-- The Hecke polynomial operators `New.DescentPair.heckePolyOnForms` at two split places w and u
 off the level commute: H_w(X) H_u(Y) y = H_u(Y) H_w(X) y for all complex X, Y and all forms y on V.
 The places may be equal or conjugate. -/
-lemma heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure)
-    {u : FinPlace E} (hu : star u ≠ u) (hu_off : u ∉ O.places.conjClosure) (X Y : ℂ) (y : O.FormV) :
-    O.heckePolyOnForms hw hw_off X (O.heckePolyOnForms hu hu_off Y y) =
-      O.heckePolyOnForms hu hu_off Y (O.heckePolyOnForms hw hw_off X y) :=
-  Subtype.ext (heckePolyOp_comm hw hu X Y (y.mem_sphericalAt hw_off))
+lemma heckePolyOnForms_comm {w : FinPlace E} (hw : O.IsSplitOffLevel w) {u : FinPlace E}
+    (hu : O.IsSplitOffLevel u) (X Y : ℂ) (y : O.FormV) :
+    O.heckePolyOnForms hw X (O.heckePolyOnForms hu Y y) =
+      O.heckePolyOnForms hu Y (O.heckePolyOnForms hw X y) :=
+  Subtype.ext
+    (heckePolyOp_comm hw.isSplit hu.isSplit X Y (y.mem_sphericalAt hw.notMem_conjClosure))
 
 /-- A central idempotent e₀ of the group algebra of ∏_{w ∈ M} GL_r(k_w) acts on forms on V
 self-adjointly for the pairing `innerAt σ`, for every σ: ⟨e₀x, y⟩_σ = ⟨x, e₀y⟩_σ. -/
@@ -498,35 +489,31 @@ lemma innerAt_groupAlgAction {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)} (he : IsC
 
 /-- The Hecke polynomial operator H_w(X) at a split place w off the level is normal for the pairing
 `innerAt σ`: it has an adjoint `A'` with which it commutes. -/
-lemma exists_adjoint_heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) (X : ℂ) (σ : ℂ ≃+* ℂ) :
+lemma exists_adjoint_heckePolyOnForms_comm {w : FinPlace E} (hw : O.IsSplitOffLevel w) (X : ℂ)
+    (σ : ℂ ≃+* ℂ) :
     ∃ A' : End ℂ O.FormV,
-      (∀ x y : O.FormV, innerAt σ (O.heckePolyOnForms hw hw_off X x) y = innerAt σ x (A' y)) ∧
-      ∀ x : O.FormV,
-        O.heckePolyOnForms hw hw_off X (A' x) = A' (O.heckePolyOnForms hw hw_off X x) := by
-  have hw_star_off : star w ∉ O.places.conjClosure := star_notMem_conjClosure hw_off
-  exact ⟨O.heckePolyOnForms (star_injective.ne hw) hw_star_off (σ.symm (star (σ X))),
-    fun x y ↦ innerAt_heckePolyOnForms σ x y hw hw_off X,
-    O.heckePolyOnForms_comm hw hw_off (star_injective.ne hw) hw_star_off X _⟩
+      (∀ x y : O.FormV, innerAt σ (O.heckePolyOnForms hw X x) y = innerAt σ x (A' y)) ∧
+      ∀ x : O.FormV, O.heckePolyOnForms hw X (A' x) = A' (O.heckePolyOnForms hw X x) := by
+  have hw_star : O.IsSplitOffLevel (star w) := hw.star
+  exact ⟨O.heckePolyOnForms hw_star (σ.symm (star (σ X))),
+    fun x y ↦ innerAt_heckePolyOnForms σ x y hw X, O.heckePolyOnForms_comm hw hw_star X _⟩
 
 /-- The image of the Hecke polynomial operator H_w(X) is orthogonal to its kernel for the pairing
 `innerAt σ`. -/
-lemma innerAt_heckePolyOnForms_eq_zero {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) (X : ℂ) (σ : ℂ ≃+* ℂ) {z : O.FormV}
-    (hz : O.heckePolyOnForms hw hw_off X z = 0) (v : O.FormV) :
-    innerAt σ (O.heckePolyOnForms hw hw_off X v) z = 0 := by
-  obtain ⟨A', h_adj, h_comm⟩ := O.exists_adjoint_heckePolyOnForms_comm hw hw_off X σ
+lemma innerAt_heckePolyOnForms_eq_zero {w : FinPlace E} (hw : O.IsSplitOffLevel w) (X : ℂ)
+    (σ : ℂ ≃+* ℂ) {z : O.FormV} (hz : O.heckePolyOnForms hw X z = 0) (v : O.FormV) :
+    innerAt σ (O.heckePolyOnForms hw X v) z = 0 := by
+  obtain ⟨A', h_adj, h_comm⟩ := O.exists_adjoint_heckePolyOnForms_comm hw X σ
   have h_self : innerAt σ (A' z) (A' z) = 0 := by
     simp [← h_adj, h_comm, hz]
   rw [h_adj, eq_zero_of_innerAt_self σ (A' z) h_self, map_zero]
 
 /-- A form orthogonal to the image of the Hecke polynomial operator H_w(X) lies in its kernel. -/
-lemma orthogonal_range_heckePolyOnForms_le_ker {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) (X : ℂ) :
-    (O.heckePolyOnForms hw hw_off X).rangeᗮ ≤ (O.heckePolyOnForms hw hw_off X).ker := by
+lemma orthogonal_range_heckePolyOnForms_le_ker {w : FinPlace E} (hw : O.IsSplitOffLevel w)
+    (X : ℂ) : (O.heckePolyOnForms hw X).rangeᗮ ≤ (O.heckePolyOnForms hw X).ker := by
   intro u hu
-  obtain ⟨A', h_adj, h_comm⟩ := O.exists_adjoint_heckePolyOnForms_comm hw hw_off X 1
-  have h_orth : innerAt 1 u (O.heckePolyOnForms hw hw_off X (A' u)) = 0 :=
+  obtain ⟨A', h_adj, h_comm⟩ := O.exists_adjoint_heckePolyOnForms_comm hw X 1
+  have h_orth : innerAt 1 u (O.heckePolyOnForms hw X (A' u)) = 0 :=
     inner_left_of_mem_orthogonal (mem_range_self _ (A' u)) hu
   exact eq_zero_of_innerAt_self 1 _ (by rw [h_adj, ← h_comm, h_orth])
 
@@ -559,41 +546,41 @@ X_* = `O.liftHeckeRoot w`, built from the norm of w and a character of the Weil 
 for e₀ and Z^⊥ is a form in Z^⊥ and in the image of e₀ that such an operator kills. If y is
 orthogonal to all false lifts, then for every such w it lies in the sum of Z, the kernel of e₀ and
 the image of H_w(X_*). -/
-lemma mem_sup_ker_sup_range_of_isOrthogonalToFalseLifts {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
-    {Z : Submodule ℂ O.FormV} (he : IsCentralProj e₀) {y : O.FormV}
-      (hy : O.IsOrthogonalToFalseLifts e₀ Zᗮ y) :
+lemma mem_sup_ker_sup_range_of_isOrthogonalToFalseLifts {w : FinPlace E}
+    (hw : O.IsSplitOffLevel w) {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV}
+    (he : IsCentralProj e₀) {y : O.FormV} (hy : O.IsOrthogonalToFalseLifts e₀ Zᗮ y) :
     y ∈ Z ⊔
-      ((O.groupAlgAction e₀).ker ⊔ (O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w)).range) := by
+      ((O.groupAlgAction e₀).ker ⊔ (O.heckePolyOnForms hw (O.liftHeckeRoot w)).range) := by
   -- As e₀ is self-adjoint and A = H_w(X_*) is normal, a form orthogonal to ker e₀ + range A lies in
   -- range e₀ ∩ ker A; if it is also orthogonal to Z, it is a false lift.
-  set A : End ℂ O.FormV := O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w)
+  set A : End ℂ O.FormV := O.heckePolyOnForms hw (O.liftHeckeRoot w)
   have h_symm : (O.groupAlgAction e₀).IsSymmetric := O.innerAt_groupAlgAction he 1
-  have h_le : (Z ⊔ ((O.groupAlgAction e₀).ker ⊔ A.range))ᗮ ≤ O.falseLiftsAt hw hw_off e₀ Zᗮ := by
+  have h_le : (Z ⊔ ((O.groupAlgAction e₀).ker ⊔ A.range))ᗮ ≤
+      O.falseLiftsAt hw e₀ Zᗮ := by
     intro u hu
     obtain ⟨huZ, hu_e, hu_range⟩ : u ∈ Zᗮ ∧ u ∈ (O.groupAlgAction e₀).range ∧ u ∈ A.rangeᗮ := by
       simpa only [← inf_orthogonal, ← h_symm.orthogonal_range, orthogonal_orthogonal, mem_inf]
         using hu
-    exact ⟨⟨hu_e, O.orthogonal_range_heckePolyOnForms_le_ker hw hw_off _ hu_range⟩, huZ⟩
+    exact ⟨⟨hu_e, O.orthogonal_range_heckePolyOnForms_le_ker hw _ hu_range⟩, huZ⟩
   rw [← orthogonal_orthogonal (Z ⊔ _)]
-  exact orthogonal_le h_le (hy w hw hw_off)
+  exact orthogonal_le h_le (hy w hw)
 
 omit [WeilData E] in
-/-- For a central idempotent `e₀` and `A = O.heckePolyOnForms hw hw_off c`, every element of
+/-- For a central idempotent `e₀` and `A = O.heckePolyOnForms hw c`, every element of
 `(O.groupAlgAction e₀).ker ⊔ A.range` is orthogonal (for `innerAt τ`, for any `τ : ℂ ≃+* ℂ`) to
 every element of `(O.groupAlgAction e₀).range ⊓ A.ker`. -/
-private lemma innerAt_eq_zero_of_mem_ker_sup_range {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
-    (he : IsCentralProj e₀) (c : ℂ) (τ : ℂ ≃+* ℂ) {x z' : O.FormV}
-    (hx : x ∈ (O.groupAlgAction e₀).ker ⊔ (O.heckePolyOnForms hw hw_off c).range)
-    (hz' : z' ∈ (O.groupAlgAction e₀).range ⊓ (O.heckePolyOnForms hw hw_off c).ker) :
+private lemma innerAt_eq_zero_of_mem_ker_sup_range {w : FinPlace E} (hw : O.IsSplitOffLevel w)
+    {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)} (he : IsCentralProj e₀) (c : ℂ)
+    (τ : ℂ ≃+* ℂ) {x z' : O.FormV}
+    (hx : x ∈ (O.groupAlgAction e₀).ker ⊔ (O.heckePolyOnForms hw c).range)
+    (hz' : z' ∈ (O.groupAlgAction e₀).range ⊓ (O.heckePolyOnForms hw c).ker) :
     innerAt τ x z' = 0 := by
   obtain ⟨⟨u, rfl⟩, hAz⟩ := hz'
   obtain ⟨k, hk : O.groupAlgAction e₀ k = 0, _, ⟨v, rfl⟩, rfl⟩ := mem_sup.mp hx
   have h_ker : innerAt τ k (O.groupAlgAction e₀ u) = 0 := by
     rw [← O.innerAt_groupAlgAction he, hk, LinearMap.map_zero₂]
-  have h_range : innerAt τ (O.heckePolyOnForms hw hw_off c v) (O.groupAlgAction e₀ u) = 0 :=
-    O.innerAt_heckePolyOnForms_eq_zero hw hw_off c τ hAz v
+  have h_range : innerAt τ (O.heckePolyOnForms hw c v) (O.groupAlgAction e₀ u) = 0 :=
+    O.innerAt_heckePolyOnForms_eq_zero hw c τ hAz v
   rw [LinearMap.map_add₂, h_ker, h_range, add_zero]
 
 /-- Let e₀ be a central idempotent of the group algebra of ∏_{v ∈ M} GL_r(k_v), M the chosen places
@@ -602,26 +589,24 @@ the image of e₀ killed by the Hecke polynomial operator H_w(X) = ∑ (−X)^i 
 the explicit number X = X_* = `O.liftHeckeRoot w`, for one place w ≠ w̄ off the level, q its norm.
 Let y be orthogonal to the false lifts. Then the orthogonal projection of y to Z (for σ = 1) has
 squared norm `normSqAt` at most that of y, at every σ. -/
-lemma normSqAt_starProjection_le {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
-    {Z : Submodule ℂ O.FormV} (he : IsCentralProj e₀)
-    (hZ : Z ≤ (O.groupAlgAction e₀).range ⊓
-      (O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w)).ker)
+lemma normSqAt_starProjection_le {w : FinPlace E} (hw : O.IsSplitOffLevel w)
+    {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV} (he : IsCentralProj e₀)
+    (hZ : Z ≤ (O.groupAlgAction e₀).range ⊓ (O.heckePolyOnForms hw (O.liftHeckeRoot w)).ker)
     {y : O.FormV} (hy : O.IsOrthogonalToFalseLifts e₀ Zᗮ y) (σ : ℂ ≃+* ℂ) :
     normSqAt (Z.starProjection y) σ ≤ normSqAt y σ := by
   -- Write y = z + x with z in Z and x in ker e₀ + range A, where A = H_w(X_*). This space is
   -- orthogonal to range e₀ ∩ ker A, so to Z, at every σ. Hence z is the projection of y, and
   -- Pythagoras applies at σ.
-  set A : End ℂ O.FormV := O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w)
+  set A : End ℂ O.FormV := O.heckePolyOnForms hw (O.liftHeckeRoot w)
   obtain ⟨z, hz, x, hx, rfl⟩ : ∃ z ∈ Z, ∃ x ∈ (O.groupAlgAction e₀).ker ⊔ A.range, z + x = y :=
-    mem_sup.mp (O.mem_sup_ker_sup_range_of_isOrthogonalToFalseLifts hw hw_off he hy)
+    mem_sup.mp (O.mem_sup_ker_sup_range_of_isOrthogonalToFalseLifts hw he hy)
   have h_proj : Z.starProjection (z + x) = z :=
     eq_starProjection_of_mem_of_inner_eq_zero hz fun z' hz' ↦ by
       rw [add_sub_cancel_left]
-      exact O.innerAt_eq_zero_of_mem_ker_sup_range hw hw_off he _ 1 hx (hZ hz')
+      exact O.innerAt_eq_zero_of_mem_ker_sup_range hw he _ 1 hx (hZ hz')
   rw [h_proj]
   exact O.normSqAt_le_add_of_innerAt_eq_zero
-    (O.innerAt_eq_zero_of_mem_ker_sup_range hw hw_off he _ σ hx (hZ hz))
+    (O.innerAt_eq_zero_of_mem_ker_sup_range hw he _ σ hx (hZ hz))
 
 end DescentPair
 

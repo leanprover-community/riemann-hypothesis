@@ -305,8 +305,8 @@ lemma neg_coeff_eq_of_hasLiftHeckePolynomial [DecidableEq n] (r_pos : 0 < Fintyp
     {V : DescentPair D.E r n} {y : V.FormV} {b : FinPlace D.E → ℕ → ℂ}
     (hy_lifts : V.HasLiftHeckePolynomial y b)
     (hy_ne : (y : Gf D.E n → WeylIndex n V.columnCount → ℂ) ≠ 0) {w : FinPlace D.E}
-    (hw_split : star w ≠ w) (hw_off : w ∉ V.places.conjClosure) {H : ℂ[X]}
-    (hH : HasHeckePolyAt (y : Gf D.E n → WeylIndex n V.columnCount → ℂ) w hw_split H) :
+    (hw : V.IsSplitOffLevel w) {H : ℂ[X]}
+    (hH : HasHeckePolyAt (y : Gf D.E n → WeylIndex n V.columnCount → ℂ) w hw.isSplit H) :
     -H.coeff (Fintype.card n - 1) =
       w.q ^ V.rankDiff * V.charW.frobValue r w / V.charV.frobValue n w * b w 1 +
         (∑ i ∈ Finset.range V.rankDiff, (w.q : ℂ) ^ i) * V.charW.frobValue r w := by
@@ -314,7 +314,7 @@ lemma neg_coeff_eq_of_hasLiftHeckePolynomial [DecidableEq n] (r_pos : 0 < Fintyp
   -- `y` is spherical at `w` with Hecke eigenvalues `s j`
   obtain ⟨y_sph, s, rfl : H = heckePoly w.q (card n) s, y_hecke⟩ := hH
   obtain ⟨-, poly_s⟩ := hasHeckePolynomial_of_heckeSplit y_sph y_hecke
-  obtain ⟨-, poly_lift⟩ := hy_lifts w hw_split hw_off
+  obtain ⟨-, poly_lift⟩ := hy_lifts w hw
   set ν : ℂ := V.charW.frobValue r w
   -- `y` is nonzero, so its Hecke polynomial at `w` is that of the lift of `b`
   have hecke_eq (X : ℂ) : heckePolyEval n w s X = qPochhammer w.q V.rankDiff (ν * X) *
@@ -387,7 +387,8 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
   have normalised_eq : (V.charW.frobValue r x.place)⁻¹ * -(H x.place).coeff (card n - 1) =
       heckeCoeff θ₀.val.1 ∅ x.place * heckeCoeff θ.val.1 ∅ x.place * b x.place 1 +
         ∑ e ∈ .range V.rankDiff, (x.place.q : ℂ) ^ e := by
-    rw [neg_coeff_eq_of_hasLiftHeckePolynomial hO.odd.1.pos hy_lifts hy_ne hw_split hw_off hx_poly,
+    rw [neg_coeff_eq_of_hasLiftHeckePolynomial hO.odd.1.pos hy_lifts hy_ne
+        ⟨hw_split, hw_off⟩ hx_poly,
       ← heckeCoeff_mul_heckeCoeff_eq_div_frobValue ha hμ n_even rfl rfl x.place]
     field
   rw [avatar_θ₀, avatar_θ, cyclotomicInv_frob x hℓ,

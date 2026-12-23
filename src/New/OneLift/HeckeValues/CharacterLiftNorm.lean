@@ -200,16 +200,16 @@ T)`. Here `N = card n`, and `α`, `β` are the values `New.AutChar.frobValue` at
 `charW`, `charV` of the descent datum `X.descentPair`, for the spaces of ranks `1` and `N`. -/
 lemma LValueData.hasLiftHeckePolynomial_trivialLift [WeilData E] :
     X.descentPair.HasLiftHeckePolynomial X.trivialLift 1 := by
-  intro w hw hw_off
+  intro w hw
   -- The constant `1` on `U(1)` has the polynomial `1 - Y`; transfer it along the theta lift.
-  have h_one : HasHeckePolynomial (X.descentPair.W.formRep (typeKernel 0 X.descentPair.signs)) hw
-      (qPochhammer w.q (card Unit)) X.constForm :=
-    hasHeckePolynomial_qPochhammer hw fun _ ↦ rfl
+  have h_one : HasHeckePolynomial (X.descentPair.W.formRep (typeKernel 0 X.descentPair.signs))
+      hw.isSplit (qPochhammer w.q (card Unit)) X.constForm :=
+    hasHeckePolynomial_qPochhammer hw.isSplit fun _ ↦ rfl
   have h_poly (Y : ℂ) :
       heckePolyEval Unit w ((1 : FinPlace E → ℕ → ℂ) w) Y = qPochhammer w.q (card Unit) Y := by
     simp [heckePolyEval, sub_eq_add_neg, sum_range_succ]
   obtain ⟨h_fixed, h_hecke⟩ :=
-    X.descentPair.hasHeckePolynomial_thetaLift X.fitsParams_descentPair hw hw_off h_one
+    X.descentPair.hasHeckePolynomial_thetaLift X.fitsParams_descentPair hw h_one
   have h_val : X.trivialLift.val.val = (stdLevelIndex X.chosenLevel : ℂ) •
       (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm).val.val :=
     congrArg (·.val.val) X.trivialLift_eq_smul_thetaLift

@@ -159,14 +159,14 @@ with space of algebraic forms `Y.descentPair.FormV` on `U(n)`. Translation `Y.ce
 scalar `z ∈ U(1)(𝔸_f)` commutes with the operator
 `heckePolyOnForms = ∑ i, (-X) ^ i q ^ (i (i - 1) / 2) T_{w,i}`, for any number `X` and any split
 place `w` of norm `q` such that `w` and its conjugate are off the level. -/
-lemma centralRep_heckePolyOnForms {w : FinPlace D.E}
-    (hw : star w ≠ w) (hS : w ∉ Y.descentPair.places.conjClosure) (X : ℂ)
-    (y : Y.descentPair.FormV) :
-    Y.centralRep z (Y.descentPair.heckePolyOnForms hw hS X y) =
-      Y.descentPair.heckePolyOnForms hw hS X (Y.centralRep z y) := by
+lemma centralRep_heckePolyOnForms {w : FinPlace D.E} (hw : Y.descentPair.IsSplitOffLevel w)
+    (X : ℂ) (y : Y.descentPair.FormV) :
+    Y.centralRep z (Y.descentPair.heckePolyOnForms hw X y) =
+      Y.descentPair.heckePolyOnForms hw X (Y.centralRep z y) := by
   -- `Y.centralRep z` is translation by a scalar matrix, which commutes with every translation.
-  have h_coe (x : Y.descentPair.FormV) : (Y.descentPair.heckePolyOnForms hw hS X x).val =
-      heckePolyOp (algFormRep Y.descentPair.columnCount Y.descentPair.detExp) hw X x.val := rfl
+  have h_coe (x : Y.descentPair.FormV) : (Y.descentPair.heckePolyOnForms hw X x).val =
+      heckePolyOp (algFormRep Y.descentPair.columnCount Y.descentPair.detExp) hw.isSplit X x.val :=
+    rfl
   refine Subtype.ext ?_
   rw [coe_centralRep_apply, h_coe, h_coe, coe_centralRep_apply]
   exact map_heckePolyOp (σ := RingHom.id ℂ) _ X fun g _ ↦
@@ -262,17 +262,17 @@ lemma isOrthogonalToFalseLifts_sum_normalizedCentralOp_inv
     (hΞ : Y.descentPair.IsOrthogonalToFalseLifts e Y.descentPair.normalizedDescent.ker Ξ) :
     Y.descentPair.IsOrthogonalToFalseLifts e (ℂ ∙ Y.trivialLift)ᗮ
       (∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c)⁻¹ Ξ) := by
-  rintro w hw hS y ⟨⟨hy_range, hy_hecke⟩, hy_orth⟩
+  rintro w hw y ⟨⟨hy_range, hy_hecke⟩, hy_orth⟩
   -- The scalars preserve the image of `e` and the kernel of the Hecke polynomial.
   have h_mem (z : Gf D.E Unit) :
       Y.normalizedCentralOp z y ∈ (Y.descentPair.groupAlgAction e).range ⊓
-        (Y.descentPair.heckePolyOnForms hw hS (Y.descentPair.liftHeckeRoot w)).ker := by
+        (Y.descentPair.heckePolyOnForms hw (Y.descentPair.liftHeckeRoot w)).ker := by
     refine smul_mem _ _ ⟨Y.centralRep_mem_range_groupAlgAction z hy_range, ?_⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, ← centralRep_heckePolyOnForms,
       LinearMap.mem_ker.1 hy_hecke, map_zero]
   -- So the sum of the translates of `y` lies in the space to which `Ξ` is orthogonal.
   have h_zero : inner ℂ (∑ c, Y.normalizedCentralOp (s c) y) Ξ = 0 :=
-    hΞ w hw hS _ ⟨sum_mem fun c _ ↦ h_mem (s c),
+    hΞ w hw _ ⟨sum_mem fun c _ ↦ h_mem (s c),
       Y.sum_normalizedCentralOp_mem_ker_normalizedDescent h_aut hs hy_orth⟩
   simpa [inner_sum, inner_normalizedCentralOp, ← sum_inner] using h_zero
 

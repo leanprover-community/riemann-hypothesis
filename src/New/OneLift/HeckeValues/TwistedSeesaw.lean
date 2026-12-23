@@ -684,7 +684,7 @@ theorem isTestForm_trivialLiftClassSum_pointForm {l : ℕ} [Fact l.Prime]
     dsimp only [weylGauge]
     rw [h_cast, h_col_fix]
     simp [pi_norm_le_iff_of_nonneg, norm_intCast_le_one]
-  refine ⟨fun v ↦ trivialLiftClassSum_mem hq hu (h_int v), fun w hw hS y hy ↦
+  refine ⟨fun v ↦ trivialLiftClassSum_mem hq hu (h_int v), fun w hw y hy ↦
     inner_eq_zero_symm.1 ?_⟩
   -- Pair the sum with a `y` in the image of the idempotent that the Hecke polynomial and the
   -- descent kill.
@@ -788,9 +788,9 @@ theorem exists_isTestForm_inner_kernelForm_eq {l : ℕ} [Fact l.Prime]
     trivialLiftClassSum hq u fun h₁ ↦ F h₁ h₂ h₃, fun g ↦ ?_,
     fun v ↦ trivialLiftClassSum_mem hq₂ hl fun h₂ ↦ trivialLiftClassSum_mem hq₃ hu fun h₃ ↦
       (h_test h₂ h₃).1 v,
-    fun w hw hS ↦ (restrictScalars_mem embValRing ..).1 <|
+    fun w hw ↦ (restrictScalars_mem embValRing ..).1 <|
       trivialLiftClassSum_mem hq₂ hl fun h₂ ↦ trivialLiftClassSum_mem hq₃ hu fun h₃ ↦
-        (h_test h₂ h₃).2 w hw hS⟩
+        (h_test h₂ h₃).2 w hw⟩
   -- Sum out the three blocks one after the other.
   refine .trans ?_ (smul_apply_trivialLiftClassSum hq₂ g fun h₂ i₂ ↦
     smul_apply_trivialLiftClassSum hq₃ g fun h₃ i₃ ↦

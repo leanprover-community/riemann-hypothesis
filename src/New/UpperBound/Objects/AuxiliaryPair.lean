@@ -37,6 +37,8 @@ are written Ξ.
 * `New.DescentPair`: the data of a descent pair; `New.DescentPair.FormV`: its forms on V, with the
   action `New.DescentPair.formAction` of ∏_M GL_r and the Hecke polynomial
   `New.DescentPair.heckePolyOnForms`.
+* `New.DescentPair.IsSplitOffLevel`: the split places w with w and w̄ off M and Q, where the Hecke
+  polynomials are taken.
 * `New.DescentPair.IsHeckeStable`: a subspace of forms on V is stable under the Hecke polynomials.
 * `New.DescentPair.fockPoly`, `New.DescentPair.blockDatum`, `New.DescentPair.conjKernel`,
   `New.DescentPair.normalizedDescent`: the Fock polynomial of a vector, the finite datum Ψ_bl ⊗ vac,
@@ -161,6 +163,12 @@ lemma firstBlockHom_conj_mem_descentResidueLevel (s : S.ChosenGL r)
 
 end
 
+/-- The complement of a conjugation-closed set of places is itself closed under conjugation. -/
+lemma star_notMem_conjClosure {E : Type} [Field E] [CMType E]
+    {S : Set (FinPlace E)} {w : FinPlace E} (hw : w ∉ S.conjClosure) :
+    star w ∉ S.conjClosure := by
+  simpa [Set.conjClosure, and_comm] using hw
+
 variable (E r n : Type) [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
 
 /-! ### Descent pairs and their forms on V -/
@@ -208,6 +216,24 @@ the basis vectors indexed by `incl`, and whose reductions modulo the places of Q
 of the other basis vectors. -/
 abbrev levelGroup : Subgroup (Gf E n) := levelOf O.placeAt
   (descentResidueLevel O.toLevelPlaces O.incl)
+
+/-- The finite place w is split and off the level of the descent pair: neither w nor its conjugate
+w̄ is a place of M or Q. The forms on V are spherical at such a place, so the Hecke polynomial
+operators there (`New.DescentPair.heckePolyOnForms`) preserve them.
+`New.Data.IsSplitOffLevel` is the same condition for the chosen places of `New.Data`. -/
+structure IsSplitOffLevel (w : FinPlace E) : Prop where
+  /-- The place `w` differs from its conjugate. -/
+  isSplit : w.IsSplit
+  /-- The place `w` is neither a place of M or Q nor the conjugate of one. -/
+  notMem_conjClosure : w ∉ O.places.conjClosure
+
+omit [DecidableEq n] in
+variable {O} in
+/-- If the place `w` is split and off the level, then so is its conjugate `star w`. -/
+protected lemma IsSplitOffLevel.star {w : FinPlace E} (hw : O.IsSplitOffLevel w) :
+    O.IsSplitOffLevel (star w) where
+  isSplit := hw.isSplit.star
+  notMem_conjClosure := star_notMem_conjClosure hw.notMem_conjClosure
 
 open scoped Classical in
 /-- The block datum Ψ_bl as a function of families X of residue matrices: it is the product over
@@ -400,35 +426,36 @@ def normalizedDescent : O.FormV →ₗ[ℂ] G E O.signs → ℂ where
 
 /-- For split w with w, w̄ off M and Q, the operator H_w(X) = ∑_{i≤n} (−X)^i q^{i(i−1)/2} T_{w,i} on
 the forms on V, with q the norm of w. -/
-def heckePolyOnForms {w : FinPlace E} (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ) :
+def heckePolyOnForms {w : FinPlace E} (hw : O.IsSplitOffLevel w) (X : ℂ) :
     Module.End ℂ O.FormV :=
-  (heckePolyOp (algFormRep O.columnCount O.detExp) hw X).restrict fun y hy ↦ by
+  (heckePolyOp (algFormRep O.columnCount O.detExp) hw.isSplit X).restrict fun y hy ↦ by
     -- `y` is spherical at `w`, so each `T_{w,j}` keeps its level and character.
     have h_sph : y ∈ sphericalAt (algFormRep O.columnCount O.detExp) w :=
-      LevelPlaces.LevelForm.mem_sphericalAt ⟨y, hy⟩ hS
+      LevelPlaces.LevelForm.mem_sphericalAt ⟨y, hy⟩ hw.notMem_conjClosure
     simp [heckePolyOp_apply, sum_mem, Submodule.smul_mem,
-      heckeSplit_mem_levelSpace hw _ h_sph levelOf_le_stdLevel hy]
+      heckeSplit_mem_levelSpace hw.isSplit _ h_sph levelOf_le_stdLevel hy]
 
 /-- A subspace Z of the forms on V is Hecke-stable if the Hecke polynomial operators H_w(X)
 (`New.DescentPair.heckePolyOnForms`) preserve it, for every complex number X and every split place w
 such that neither w nor w̄ is in M or Q. -/
 def IsHeckeStable (Z : Submodule ℂ O.FormV) : Prop :=
-  ∀ (w : FinPlace E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
-    Z ∈ (O.heckePolyOnForms hw hS X).invtSubmodule
+  ∀ (w : FinPlace E) (hw : O.IsSplitOffLevel w) (X : ℂ),
+    Z ∈ (O.heckePolyOnForms hw X).invtSubmodule
 
 omit [WeilData E] in
 /-- Let w be split with w, w̄ off M and Q. If a form y on V, viewed as a function on the finite
 points, is spherical at w and the Hecke polynomial at each T acts on it by p(T)
 (`New.HasHeckePolynomial`), then `New.DescentPair.heckePolyOnForms` at X sends y to p(X) • y. -/
-lemma heckePolyOnForms_eq_smul {w : FinPlace E} (hw : star w ≠ w)
-    (hS : w ∉ O.places.conjClosure) {y : O.FormV} {p : ℂ → ℂ}
-    (hy : HasHeckePolynomial (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ)) hw p
-      y.val.val) (X : ℂ) :
-    O.heckePolyOnForms hw hS X y = p X • y := by
+lemma heckePolyOnForms_eq_smul {w : FinPlace E} (hw : O.IsSplitOffLevel w) {y : O.FormV}
+    {p : ℂ → ℂ}
+    (hy : HasHeckePolynomial (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ))
+      hw.isSplit p y.val.val) (X : ℂ) :
+    O.heckePolyOnForms hw X y = p X • y := by
   obtain ⟨-, h_eigen⟩ := hy
   -- The inclusion of algebraic forms commutes with the Hecke operators.
-  have h_incl : (heckePolyOp (algFormRep O.columnCount O.detExp) hw X y.val).val =
-      heckePolyOp (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ)) hw X y.val.val :=
+  have h_incl : (heckePolyOp (algFormRep O.columnCount O.detExp) hw.isSplit X y.val).val =
+      heckePolyOp (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ)) hw.isSplit X
+        y.val.val :=
     map_heckePolyOp (Submodule.subtype _) X fun _ _ ↦ rfl
   exact Subtype.ext (Subtype.ext (h_incl.trans (h_eigen X)))
 
@@ -444,8 +471,8 @@ def liftHeckeRoot (w : FinPlace E) : ℂ := (O.charW.frobValue r w * w.q ^ (O.ra
 polynomial `New.heckePolyEval` with eigenvalues z(w), and ν, ν' are the `New.AutChar.frobValue` of
 the characters `O.charW`, `O.charV` in ranks r, n. -/
 def HasLiftHeckePolynomial (y : O.FormV) (z : FinPlace E → ℕ → ℂ) : Prop :=
-  ∀ (w : FinPlace E) (hw : star w ≠ w), w ∉ O.places.conjClosure →
-    HasHeckePolynomial (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ)) hw
+  ∀ (w : FinPlace E) (hw : O.IsSplitOffLevel w),
+    HasHeckePolynomial (rightRegular ℂ (Gf E n) (WeylIndex n O.columnCount → ℂ)) hw.isSplit
       (fun T : ℂ ↦ SiegelWeil.qPochhammer w.q O.rankDiff (O.charW.frobValue r w * T) *
         heckePolyEval r w (z w) (w.q ^ O.rankDiff * O.charW.frobValue r w / O.charV.frobValue n w *
           T))
