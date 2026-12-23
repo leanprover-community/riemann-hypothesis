@@ -594,18 +594,6 @@ open WithPiTopology
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- For any set `S` of exponents and any coefficients `λ_{e j}` in the valuation ring of `ℂ_p`, the
-family `λ_{e j} (X ^ p ^ e X) ^ p ^ j` over `e ∈ S` and `j ∈ ℕ` is summable in the topology of
-coefficientwise convergence. -/
-lemma summable_smul_X_pow_mul_X_pow (S : Set ℕ) (l : ℕ → ℕ → valRingCp p) :
-    Summable fun x : S × ℕ ↦
-      l x.1 x.2 • (X ^ p ^ (x.1 : ℕ) * X : (valRingCp p)⟦X⟧) ^ p ^ x.2 := by
-  have h_order (e : ℕ) :
-      ((p ^ e + 1 : ℕ) : ℕ∞) ≤ MvPowerSeries.order (X ^ p ^ e * X : (valRingCp p)⟦X⟧) := by
-    rw [← pow_succ]
-    exact MvPowerSeries.le_order_pow_of_constantCoeff_eq_zero _ constantCoeff_X
-  exact summable_smul_pow_pow (Fact.out : p.Prime).one_lt h_order S l
-
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) [PadicPlace p]
 
 open scoped Classical in

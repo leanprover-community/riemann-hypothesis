@@ -1,20 +1,16 @@
 module
 
-public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Lib.General.Algebra.AdicCompletion
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.RingTheory.MvPowerSeries.Dvd
-import TauCeti.RingTheory.MvPowerSeries.Order
 import Mathlib.Data.Nat.Log
 import Mathlib.RingTheory.PowerSeries.Expand
 
 /-!
 # Power series with prime power exponents, congruences and convergent sums
 
-This file studies power series supported in degrees `p ^ i` and congruences between power
-series modulo a constant `π`, with the facts on continuity and convergent sums that are needed to
-work with such congruences.
+This file studies power series supported in degrees `p ^ i`, writes products of two of them as
+convergent sums, and proves congruences modulo a constant `π`.
 
 ## Main definitions and results
 
@@ -25,10 +21,6 @@ work with such congruences.
   degrees `p ^ i + p ^ j`.
 * `New.dvd_sum_pow_sub_sum`: for a prime `p` the `p ^ j`-th powers are additive modulo a divisor of
   `p`.
-* `New.continuous_subst_of_constantCoeff_eq_zero`: substitution of finitely many series without
-  constant term is continuous.
-* `New.C_dvd_of_hasSum`: over the valuation ring of `ℂ_[p]` a convergent sum of power series
-  divisible by `π` is divisible by `π`.
 
 Power series carry the topology of coefficientwise convergence.
 
@@ -262,15 +254,13 @@ end New
 
 end PrimePowerSeries
 
-/-! ## Congruences and infinite sums of power series -/
+/-! ## Congruences of sums of powers -/
 
 section SeriesCongruences
 
-open MvPowerSeries WithPiTopology
-
 namespace New
 
-variable {R σ τ ι : Type*} [CommRing R]
+variable {R ι : Type*} [CommRing R]
 
 /-- If `π` divides the prime `p` in `R`, then `p ^ j`-th powers are additive modulo `π`. -/
 lemma dvd_sum_pow_sub_sum {p : ℕ} [Fact p.Prime] {π : R} (hπ : π ∣ (p : R)) (t : Finset ι)
@@ -281,67 +271,6 @@ lemma dvd_sum_pow_sub_sum {p : ℕ} [Fact p.Prime] {π : R} (hπ : π ∣ (p : R
     rwa [CharP.charP_iff_prime_eq_zero Fact.out, ← map_natCast (Ideal.Quotient.mk _),
       Ideal.Quotient.eq_zero_iff_dvd]
   simp only [map_pow, map_sum, sum_pow_char_pow]
-
-/-- Substitution of series `Z x` without constant term for finitely many variables `x` is continuous
-in the topology of coefficientwise convergence. -/
-lemma continuous_subst_of_constantCoeff_eq_zero [Finite σ] [TopologicalSpace R]
-    [IsTopologicalSemiring R] {Z : σ → MvPowerSeries τ R}
-    (hZ : ∀ x : σ, constantCoeff (Z x) = 0) :
-    Continuous fun F : MvPowerSeries σ R ↦ F.subst Z := by
-  -- Each coefficient of `F.subst Z` is a linear form in finitely many coefficients of `F`.
-  have h_fin (n : ℕ) : {d : σ →₀ ℕ | d.degree ≤ n}.Finite := Finsupp.finite_of_degree_le n
-  have h_coeff (m : τ →₀ ℕ) (F : MvPowerSeries σ R) : coeff m (F.subst Z) =
-      ∑ d ∈ (h_fin m.degree).toFinset, coeff d F * coeff m (d.prod fun x k ↦ Z x ^ k) := by
-    rw [coeff_subst (hasSubst_of_constantCoeff_zero hZ)]
-    refine finsum_eq_sum_of_support_subset _ fun d hd ↦ ?_
-    by_contra h_not_mem
-    have h_lt : m.degree < d.degree := by simpa using h_not_mem
-    have h_zero : coeff m (d.prod fun x k ↦ Z x ^ k) = 0 :=
-      coeff_of_lt_order ((Nat.cast_lt.2 h_lt).trans_le (degree_le_order_prod_pow hZ d))
-    exact hd (by simp only [h_zero, smul_zero])
-  refine continuous_pi fun m ↦ (continuous_congr (h_coeff m)).2 ?_
-  exact continuous_finsetSum _ fun d _ ↦ (continuous_coeff R d).mul continuous_const
-
-/-- A family of power series is summable, in the topology of coefficientwise convergence, if for
-each `n` only finitely many of its members have order at most `n`. -/
-lemma summable_of_finite_order_le [TopologicalSpace R] {f : ι → MvPowerSeries σ R}
-    (hf : ∀ n : ℕ, {i : ι | (f i).order ≤ n}.Finite) : Summable f :=
-  summable_iff_summable_coeff.2 fun d ↦
-    summable_of_hasFiniteSupport ((hf d.degree).subset fun _ hi ↦ order_le hi)
-
-/-- The family `l e j • G e ^ p ^ j`, indexed by `e ∈ S` and `j ∈ ℕ`, is summable if `1 < p` and
-each `G e` has order at least `p ^ e + 1`. -/
-lemma summable_smul_pow_pow [TopologicalSpace R] {p : ℕ} (hp : 1 < p) {G : ℕ → MvPowerSeries σ R}
-    (hG : ∀ e : ℕ, ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (G e).order) (S : Set ℕ) (l : ℕ → ℕ → R) :
-    Summable fun x : S × ℕ ↦ l x.1 x.2 • G x.1 ^ p ^ x.2 := by
-  -- The degree bound of each low-order term belongs to the finite interval [0, n].
-  refine summable_of_finite_order_le fun n ↦
-    ((Set.finite_Iic n).preimage (injective_restrictedDeg hp S).injOn).subset ?_
-  rintro ⟨⟨e, _⟩, j⟩ (hx : (l e j • G e ^ p ^ j).order ≤ n)
-  have bound : p ^ j • ((p ^ e + 1 : ℕ) : ℕ∞) ≤ n :=
-    (nsmul_le_nsmul_right (hG e) _).trans ((le_order_pow _).trans (le_order_smul.trans hx))
-  change (p ^ e + 1) * p ^ j ≤ n
-  rw [mul_comm]
-  exact ENat.natCast_le_natCast.mp (by simpa [mul_add] using bound)
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- In the valuation ring of `ℂ_[p]` the sum of a convergent family of multiples of `π` is a
-multiple of `π`. -/
-lemma dvd_of_hasSum {π a : valRingCp p} {f : ι → valRingCp p} (h_sum : HasSum f a)
-    (hf : ∀ i : ι, π ∣ f i) : π ∣ a := by
-  have h_closed : IsClosed {y : valRingCp p | π ∣ y} := by
-    simpa only [valRingCp.dvd_iff_norm_le] using
-      isClosed_le continuous_subtypeVal.norm continuous_const
-  exact h_closed.mem_of_tendsto h_sum (.of_forall fun t ↦ Finset.dvd_sum fun i _ ↦ hf i)
-
-/-- A convergent sum of power series over the valuation ring `valRingCp p` of `ℂ_[p]`, each
-divisible by the constant `π`, is divisible by `π`. -/
-lemma C_dvd_of_hasSum {π : valRingCp p} {F : MvPowerSeries σ (valRingCp p)}
-    {f : ι → MvPowerSeries σ (valRingCp p)} (h_sum : HasSum f F) (hf : ∀ i : ι, C π ∣ f i) :
-    C π ∣ F :=
-  (C_dvd_iff_dvd_coeff _ _).2 fun d ↦ dvd_of_hasSum (hasSum_iff_hasSum_coeff.1 h_sum d) fun i ↦
-    (C_dvd_iff_dvd_coeff _ _).1 (hf i) d
 
 end New
 

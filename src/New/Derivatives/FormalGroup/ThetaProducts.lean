@@ -28,9 +28,10 @@ a normal form for `∏ θ(u_j† z) ^ m j` times an integral series in the `y(u�
 
 * `New.Parameters.norm_pow_sub_conj_partner_le`: for `e` in `I_p°`, modulo `π_p`, the `p ^ e`-th
   power at a place `τ` is complex conjugation at its partner `-p ^ e τ`.
-* `New.Parameters.piPrimeInt_dvd_sum_linearSeries_sub_coupling`: at a non-split `p`, for a
-  resolution of the identity by vectors `u` integral above `p`, the sum
-  `∑ m j * (u_j† z) ^ p ^ e * (u_j† z)` is the coupling `Γ_e` modulo `π_p` for `e` in `I_p°`.
+* `New.Parameters.piPrimeInt_dvd_sum_subst_linearSeries_sub_couplingSum`: at a non-split `p`, for a
+  resolution of the identity by vectors `u` integral above `p` and a series `Ξ` that is
+  `∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` modulo `π_p`, summed over `e` in `I_p°` and all `j`,
+  the sum `∑ m j * Ξ(u_j† z)` is `∑ λ_{e j} Γ_e ^ p ^ j` modulo `π_p`.
 * `New.Parameters.exists_hasNormalForm`: at a non-split prime `p`, for a resolution of the identity
   by vectors `u` integral above `p`, the product `∏ θ(u_j† z) ^ m j` times an integral series in the
   `y(u† z)` has the normal form.
@@ -81,12 +82,12 @@ end LinearForm
 ## Partners of places and couplings
 
 The congruence for powers at partners compares two ring maps on generators of `𝓞 E`. It turns the
-identity `∑ m_j τ(u_{j,c}) (u_j† z) = z_(τ,c)` into the congruence for the coupling.
+identity `∑ m_j τ(u_{j,c}) (u_j† z) = z_(τ,c)` into the congruence for the couplings.
 -/
 
 section Partner
 
-open MvPowerSeries ComplexConjugate NumberField Finset
+open MvPowerSeries WithPiTopology ComplexConjugate NumberField Finset
 
 namespace New
 
@@ -235,18 +236,23 @@ lemma norm_daggerForms_le_one {n J : Type} {u : J → n → P.E s}
 
 variable (P s) in
 /-- Let `E = P.E s` be `K = ℚ(√-d)` (`d = P.d`) with a root of unity of order `q₁ = P.q₁ s`
-adjoined, `s` being the tower level, and let `e` be in `I_p° = partnerExponents P.d p`. Let the
-vectors `u_j` of `Eⁿ`, integral above `p` and each taken `m_j` times, be a resolution of the
-identity: `z = ∑ m_j (u_j† z) u_j`. Then `∑ m_j (u_j† z) ^ p ^ e * (u_j† z)` is the coupling
-`Γ_e = ∑ z_(τ,c) ^ p ^ e * z_(τ',c)` modulo `π_p`. -/
-lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling {n J : Type} [Fintype n] [Fintype J]
-    {u : J → n → P.E s} {m : J → ℕ} [DecidableEq n] {e : ℕ} (he : e ∈ partnerExponents P.d p)
+adjoined, `s` being the tower level. Let the vectors `u_j` of `Eⁿ`, integral above `p` and
+each taken `m_j` times, be a resolution of the identity: `z = ∑ m_j (u_j† z) u_j`. Let `Ξ` be a
+series in one variable that is `∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` modulo `π_p`, summed over `e`
+in `I_p° = partnerExponents P.d p` and all `j`, with `λ_{e j} = l e j`. Then
+`∑ m_j Ξ(u_j† z)` is `∑ λ_{e j} Γ_e ^ p ^ j` modulo `π_p`. Here
+`Γ_e = ∑ z_(τ,c) ^ p ^ e * z_(τ',c)` is the coupling of the places `τ` with their partners
+`τ' = P.partner s p e τ`. -/
+lemma piPrimeInt_dvd_sum_subst_linearSeries_sub_couplingSum {n J : Type} [Fintype n] [Fintype J]
+    {u : J → n → P.E s} {m : J → ℕ} [DecidableEq n] {l : ℕ → ℕ → valRingCp p}
+    {Ξ : PowerSeries (valRingCp p)}
+    (hΞ : PowerSeries.C (piPrimeInt P.d) ∣ Ξ - ∑' x : partnerExponents P.d p × ℕ,
+      l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2)
     (h_res : IsResolution u m) (hu : ∀ (j : J) (i : n), IsIntegralAbove p (u j i))
     {μ : J → P.Φ s × n → valRingCp p}
     (hμ : ∀ (j : J) (x : P.Φ s × n), (μ j x : ℂ_[p]) = daggerForms u j x) :
-    C (piPrimeInt P.d) ∣
-      ∑ j : J, m j * (linearSeries (μ j) ^ p ^ e * linearSeries (μ j)) -
-        coupling (P.partner s p) e := by
+    C (piPrimeInt P.d) ∣ ∑ j : J, m j • Ξ.subst (linearSeries (μ j)) -
+      couplingSum (partnerExponents P.d p) (P.partner s p) l := by
   -- `ν j (τ, c)` is the coordinate `c` of `u j` at `τ`.
   let ν (j : J) (x : P.Φ s × n) : valRingCp p :=
     ⟨ιₚ (Φ x.1 (u j x.2)), (hu j x.2).norm_le_one (ιₚ.comp _)⟩
@@ -255,13 +261,16 @@ lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling {n J : Type} [Fintype n] [Fin
     suffices ∑ j, (m j : valRingCp p) * ν j x * μ j y = if x = y then 1 else 0 by simp [this]
     ext
     simpa [ν, hμ, daggerForms, mul_assoc, apply_ite] using congrArg ιₚ (h_res x y)
-  have h_partner (j : J) (x : P.Φ s × n) :
+  have h_partner (e : ℕ) (he : e ∈ partnerExponents P.d p) (j : J) (x : P.Φ s × n) :
       piPrimeInt P.d ∣ μ j x ^ p ^ e - ν j (P.partner s p e x.1, x.2) := by
     rw [piPrimeInt_dvd_iff, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow, hμ]
     exact norm_conj_pow_sub_partner_le he x.1 (hu j x.2)
-  simpa [linearSeries, smul_eq_C_mul] using
-    MvPowerSeries.C_dvd_sum_sub_coupling_pow (pr := P.partner s p) (e := e)
-      (Fact.out : p.Prime) (piPrimeInt_dvd_natCast P.d) 0 h_res' h_partner
+  have hΞ' : PowerSeries.C (piPrimeInt P.d) ∣
+      Ξ - TauCeti.couplingExponent p (partnerExponents P.d p) l := by
+    simpa only [TauCeti.couplingExponent_eq_tsum, pow_mul, pow_succ] using hΞ
+  simpa only [linearSeries, smul_eq_C_mul] using
+    TauCeti.C_dvd_sum_subst_sub_couplingSum (pr := P.partner s p) (Fact.out : p.Prime)
+      (piPrimeInt_dvd_natCast P.d) hΞ' h_res' h_partner
 
 end Parameters
 
@@ -282,81 +291,6 @@ open MvPowerSeries WithPiTopology
 
 namespace New
 variable {p : ℕ} [Fact p.Prime]
-
-/-- Let `p` be a prime and `π ∣ p`, let `T = ∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` over `e ∈ S` and
-`j`, with `λ_{e j} = l e j`, and let `partner e` be a self-map of the set `Φ` of places with
-`Γ_e = coupling partner e = ∑ z_(τ,c) ^ p ^ e * z_(partner e τ,c)` summed over `(τ, c)` in `Φ × n`.
-If series `L_i` (indexed by `J`) without constant term and multiplicities `m_i` satisfy
-`∑ m_i L_i ^ p ^ e * L_i ≡ Γ_e` modulo `π` for `e ∈ S`, then `∑ m_i T(L_i)` is
-`couplingSum S partner l = ∑ λ_{e j} Γ_e ^ p ^ j` modulo `π`. -/
-private lemma dvd_sum_mul_subst_tsum_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n]
-    [Fintype J] {S : Set ℕ} {partner : ℕ → Φ → Φ} {l : ℕ → ℕ → valRingCp p} {π : valRingCp p}
-    (hπ : π ∣ p) {L : J → MvPowerSeries (Φ × n) (valRingCp p)}
-    (hL : ∀ i : J, constantCoeff (L i) = 0) {m : J → ℕ}
-    (hΓ : ∀ e ∈ S, C π ∣ ∑ i : J, m i * (L i ^ p ^ e * L i) - coupling partner e) :
-    C π ∣ ∑ i : J, m i *
-        PowerSeries.subst (L i)
-          (∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2 :
-            PowerSeries (valRingCp p)) -
-      couplingSum S partner l := by
-  have h_sum (i : J) :
-      HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (L i ^ p ^ (x.1 : ℕ) * L i) ^ p ^ x.2)
-        (PowerSeries.subst (L i)
-          (∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2 :
-            PowerSeries (valRingCp p))) := by
-    have h_subst : PowerSeries.HasSubst (L i) := .of_constantCoeff_zero (hL i)
-    -- Substitution is continuous, so it maps the sum term by term.
-    have h_cont : Continuous (PowerSeries.substAlgHom (R := valRingCp p) h_subst) := by
-      rw [PowerSeries.coe_substAlgHom]
-      exact continuous_subst_of_constantCoeff_eq_zero fun _ ↦ hL i
-    rw [← PowerSeries.coe_substAlgHom h_subst]
-    simpa only [Function.comp_def, map_smul, map_pow, map_mul, PowerSeries.substAlgHom_X] using
-      (summable_smul_X_pow_mul_X_pow S l).hasSum.map _ h_cont
-  -- Term by term: `p ^ j`-th powers are additive modulo `π`.
-  refine C_dvd_of_hasSum ((hasSum_sum fun i _ ↦ (h_sum i).mul_left _).sub hasSum_couplingSum) ?_
-  rintro ⟨⟨e, he⟩, j⟩
-  -- A sum with multiplicities is a sum over the pairs `(i, k)` with `k < m i`.
-  have h_add : C π ∣
-      (∑ i, m i * (L i ^ p ^ e * L i)) ^ p ^ j - ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j := by
-    simpa [Fintype.sum_sigma] using dvd_sum_pow_sub_sum (mod_cast map_dvd C hπ) .univ
-      (fun x : Σ i, Fin (m i) ↦ L x.1 ^ p ^ e * L x.1) j
-  have h_diff : C π ∣ ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j - coupling partner e ^ p ^ j := by
-    simpa only [sub_sub_sub_cancel_left] using
-      ((hΓ e he).trans (sub_dvd_pow_sub_pow _ _ (p ^ j))).sub h_add
-  -- The common factor `λ_{e j}` comes out of the sum.
-  simp only [smul_eq_C_mul, mul_left_comm _ (C (l e j)), ← Finset.mul_sum, ← mul_sub]
-  exact h_diff.mul_left _
-
-/-- Let `π ∣ p`, let `Ξ` be a series in one variable congruent to
-`∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` modulo `π`, the sum over `e ∈ S` and `j` with
-`λ_{e j} = l e j`, and let `partner e` be a self-map of the set `Φ` of places, with
-`Γ_e = coupling partner e = ∑ z_(τ,c) ^ p ^ e * z_(partner e τ,c)` summed over `(τ, c)` in `Φ × n`.
-If series `L_i` without constant term are such that `∑ m_i L_i ^ p ^ e * L_i` is `Γ_e` modulo `π`
-for `e ∈ S`, then the `Ξ(L_i)`, each taken `m_i` times, add up to
-`couplingSum S partner l = ∑ λ_{e j} Γ_e ^ p ^ j` modulo `π`. -/
-lemma dvd_sum_subst_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n] [Fintype J]
-    {S : Set ℕ} {partner : ℕ → Φ → Φ} {l : ℕ → ℕ → valRingCp p} {π : valRingCp p} (hπ : π ∣ p)
-    {Ξ : PowerSeries (valRingCp p)}
-    (hΞ : C π ∣ Ξ -
-      ∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2)
-    {L : J → MvPowerSeries (Φ × n) (valRingCp p)} (hL : ∀ i : J, constantCoeff (L i) = 0)
-    {m : J → ℕ} (hΓ : ∀ e ∈ S, C π ∣ ∑ i : J, m i * (L i ^ p ^ e * L i) - coupling partner e) :
-    C π ∣ ∑ i : J, m i • Ξ.subst (L i) - couplingSum S partner l := by
-  have h_subst (i : J) : PowerSeries.HasSubst (L i) := .of_constantCoeff_zero (hL i)
-  set T : PowerSeries (valRingCp p) :=
-    ∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2
-  have h_replace (i : J) : C π ∣ Ξ.subst (L i) - T.subst (L i) := by
-    obtain ⟨G, hG⟩ : C π ∣ Ξ - T := hΞ
-    exact ⟨PowerSeries.subst (L i) G, by rw [← PowerSeries.subst_sub (h_subst i), hG,
-      ← smul_eq_C_mul, ← smul_eq_C_mul, PowerSeries.subst_smul (h_subst i)]⟩
-  -- Term by term: `p ^ j`-th powers are additive modulo `π`.
-  have h_tsum_congr : C π ∣ ∑ i, m i * T.subst (L i) - couplingSum S partner l :=
-    dvd_sum_mul_subst_tsum_sub_couplingSum hπ hL hΓ
-  have h_sum_replace : C π ∣
-      ∑ i, (m i : MvPowerSeries (Φ × n) (valRingCp p)) * (Ξ.subst (L i) - T.subst (L i)) :=
-    Finset.dvd_sum fun i _ ↦ (h_replace i).mul_left _
-  simpa only [nsmul_eq_mul, mul_sub, Finset.sum_sub_distrib, sub_add_sub_cancel] using
-    h_sum_replace.add h_tsum_congr
 
 /-- For a series `g` without constant term, `exp (n g) = exp(g) ^ n`. -/
 lemma expSubst_nsmul {σ : Type} {g : MvPowerSeries σ ℂ_[p]} (hg : constantCoeff g = 0) (n : ℕ) :
@@ -476,8 +410,7 @@ lemma exists_hasNormalForm (P : Parameters) (s : ℕ) [PadicPlace p] (hp : chiK 
       ← P.cmCurve.rescale_thetaProd_eq_mul_expSubst hΞ_zero h_theta m]
   have h_congr : C (piPrimeInt P.d) ∣ ∑ j, m j • Ξ.subst (linearSeries (μ j)) -
       couplingSum (partnerExponents P.d p) (P.partner s p) l :=
-    dvd_sum_subst_sub_couplingSum (piPrimeInt_dvd_natCast P.d) hΞ hL fun e he ↦
-      P.piPrimeInt_dvd_sum_linearSeries_sub_coupling s he h_res hu fun _ _ ↦ rfl
+    P.piPrimeInt_dvd_sum_subst_linearSeries_sub_couplingSum s hΞ h_res hu fun _ _ ↦ rfl
   refine .of_dvd_sub (P.norm_pow_succ_div_mul_piPrimeInt hp hϖ).le ?_ h_congr h_prod
   simp [PowerSeries.constantCoeff_subst_eq_zero (hL _) Ξ hΞ_zero]
 
