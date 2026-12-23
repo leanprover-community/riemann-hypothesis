@@ -1,14 +1,13 @@
 module
 
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.GroupOf
+import TauCeti.RepresentationTheory.DiscreteSeries.Flag.Jacobian
+import TauCeti.RepresentationTheory.DiscreteSeries.Flag.Orbit
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
 public import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
-import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.General.Measure.IdempotentKernel
 
 /-!
@@ -37,9 +36,7 @@ Notions from other files:
 * `New.USign ε`: the unitary group `U(J)` of the diagonal matrix of signs `J = New.signMatrix ε`.
 * `New.twoRho l r`: the sum of the roots selected by `r` that are positive for `l`; its `i`-th entry
   is `#{j | r i j ∧ l j < l i} - #{j | r i j ∧ l i < l j}`.
-* `New.lowerLiePart ε 1 o 2⁻¹`: the projection `X ↦ N - J Nᴴ J` to the Lie algebra of `U(J)`, where
-  `N` is the part of `X` below the diagonal plus half its diagonal. `New.skewOfReal y` is the
-  skew-Hermitian matrix with real coordinates `y`; `New.skewCoords` reads them back (real plus
+* `New.skewOfReal`, `New.skewCoords`: real coordinates on skew-Hermitian matrices (real plus
   imaginary part over `√2` off the diagonal).
 * `New.maxCompactU ε`, `New.haarK ε`: the group `K` of the elements of `U(J)` that commute with `J`,
   and its Haar measure of mass one.
@@ -67,7 +64,7 @@ section OpenFlagOrbit
 
 open Matrix MeasureTheory Complex ComplexOrder Norms.L2Operator LinearMap Finset U
 
-variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ} {b c : Matrix n n ℂ}
+variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
 
 /-- The set `G B` of matrices `g * b` with `g` in `U(diag ε)` and `b` invertible and upper
 triangular for the order `o`: the preimage of an open orbit of `G` on flags. -/
@@ -82,276 +79,37 @@ def IsFlagDensity {E : Type*} [SMul ℝ E] (o : n → ℤ) (F : Matrix n n ℂ �
   ∀ (y : GL n ℂ) (b : Matrix n n ℂ), IsBorelMatrix o b →
     F (y * b) = ‖diagChar (twoRho o ⊤) b‖ ^ 2 • F y
 
-/-- Uniqueness of the factorisation. Let `o` be injective. If `g * b = g' * c` with `g`, `g'` in
-`U(diag ε)`, `b`, `c` triangular and all ratios `c i i / b i i` positive reals, then `g = g'`. -/
-lemma IsBorelMatrix.unitary_eq_of_mul_eq (ho : o.Injective) (ε : n → ℤˣ) {g g' : USign ε}
-    (hb : IsBorelMatrix o b) (hc : IsBorelMatrix o c) (h_eq : g * b = g' * c)
-    (h_pos : ∀ i : n, 0 < c i i / b i i) : g = g' := by
-  -- Write `g = g' * t`. Then `t = c * b⁻¹` is triangular and in the group, hence diagonal with
-  -- entries `exp (θ i * I)` of norm one; these are the positive numbers `c i i / b i i`.
-  obtain ⟨t, rfl⟩ : ∃ t : USign ε, g' * t = g := mul_left_surjective g' g
-  obtain rfl : t * b = c := by simpa [mul_assoc] using h_eq
-  have ht : IsBorelMatrix o t := by simpa [hb.right] using hc.mul hb.inv
-  obtain ⟨θ, hθ⟩ : ∃ θ : n → ℝ, (t : Matrix n n ℂ) = diagonal fun i : n ↦ cexp (θ i * I) :=
-    ht.exists_eq_diagonal_exp ho
-  have h_one (i : n) : cexp (θ i * I) = 1 := by
-    simpa [hθ, hb.diag_ne_zero ho] using eq_coe_norm_of_nonneg (h_pos i).le
-  exact Subtype.ext (Units.ext (by simp [hθ, h_one]))
+/-- `New.USign ε` agrees with `TauCeti.Fock.unitaryGroup ε`. -/
+private lemma uSign_eq_fock (ε : n → ℤˣ) : USign ε = TauCeti.Fock.unitaryGroup ε :=
+  congrArg unitaryGroupOf (TauCeti.Fock.signMatrix_eq_diagonal ε).symm
 
-/-- Let `o` be injective and `b` triangular. If `y` vanishes at all entries further below the
-diagonal than `(i, j)`, then conjugation by `b` multiplies the entry `(i, j)` of `y` by
-`b i i * b⁻¹ j j`. -/
-lemma IsBorelMatrix.mul_mul_inv_apply (ho : o.Injective) (hb : IsBorelMatrix o b)
-    {y : Matrix n n ℂ} {i j : n} (hy : ∀ k l : n, o i - o j < o k - o l → y k l = 0) :
-    (b * y * b⁻¹) i j = b i i * y i j * b⁻¹ j j := by
-  simp_rw [Matrix.mul_apply, sum_mul, ← sum_product']
-  refine sum_eq_single_of_mem (j, i) (by simp) fun ⟨l, k⟩ _ _ ↦ ?_
-  -- An outer factor vanishes unless `o i ≤ o k` and `o l ≤ o j`; in that case `y k l` vanishes.
-  have b_tri : o k < o i → b i k = 0 := fun h ↦ hb.left h
-  have inv_tri : o j < o l → b⁻¹ l j = 0 := fun h ↦ hb.inv.left h
-  have h_further : o i ≤ o k → o l ≤ o j → o i - o j < o k - o l := by grind [Function.Injective]
-  change b i k * y k l * b⁻¹ l j = 0
-  grind
-
-/-- Let `o` be injective and `J = diag ε`. The real coordinates (`skewCoords`: real plus imaginary
-part, divided by `√2` off the diagonal) of `J * (N - J Nᴴ J)`, where `N` is the part of `Z` below
-the diagonal plus half its diagonal, in terms of the entries of `Z` on and below the diagonal. -/
-lemma skewCoords_signMatrix_mul_lowerLiePart_apply (ho : o.Injective) (ε : n → ℤˣ)
-    (Z : Matrix n n ℂ) (i j : n) :
-    skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹ Z) i j =
-      if o j < o i then ε i * ((Z i j).re + (Z i j).im) / √2
-      else if o i < o j then ε j * ((Z j i).im - (Z j i).re) / √2
-      else ε i * (Z i i).im := by
-  -- With `N` the part of `Z` below the diagonal plus half its diagonal, the matrix is
-  -- `J * (N - J * Nᴴ * J) = J * N - Nᴴ * J`. In each case we compute its entry `(i, j)`.
-  have h_sign : (ε i * ε i : ℂ) = 1 := by exact_mod_cast Int.units_coe_mul_self (ε i)
-  rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-  · have h_ne : i ≠ j := ne_of_apply_ne o h_lt.ne
-    have h_entry : (signMatrix ε * lowerLiePart ε 1 o 2⁻¹ Z) i j = -(star (Z j i) * ε j) := by
-      simp [lowerLiePart, signMatrix, h_lt, h_lt.not_gt, h_ne.symm, h_ne, ← mul_assoc, h_sign]
-    simp [skewCoords, h_entry, h_lt, h_lt.not_gt, h_ne, field, neg_add_eq_sub]
-  · obtain rfl : i = j := ho h_eq
-    have h_entry : (signMatrix ε * lowerLiePart ε 1 o 2⁻¹ Z) i i = ε i * (Z i i).im * I := by
-      simp [lowerLiePart, signMatrix, mul_sub, ← mul_assoc, h_sign, im_eq_sub_conj, field]
-    simp [skewCoords, h_entry]
-  · have h_ne : i ≠ j := ne_of_apply_ne o h_gt.ne'
-    have h_entry : (signMatrix ε * lowerLiePart ε 1 o 2⁻¹ Z) i j = ε i * Z i j := by
-      simp [lowerLiePart, signMatrix, h_gt, h_gt.not_gt, h_ne.symm, h_ne]
-    simp [skewCoords, h_entry, h_gt, h_ne, mul_add]
-
-section
-
-omit [Fintype n]
-
-/-- Off the diagonal, the coordinate `y i j` is read off from the entry `(i, j)` of
-`skewOfReal y`. -/
-lemma re_add_im_skewOfReal_div (y : Matrix n n ℝ) {i j : n} (h_ne : i ≠ j) :
-    ((skewOfReal y i j).re + (skewOfReal y i j).im) / √2 = y i j := by
-  simp [skewOfReal, h_ne, ← add_div, div_div]
-
-/-- Off the diagonal, the coordinate `y i j` is read off from the entry `(j, i)` of
-`skewOfReal y`. -/
-lemma im_sub_re_skewOfReal_swap_div (y : Matrix n n ℝ) {i j : n} (h_ne : i ≠ j) :
-    ((skewOfReal y j i).im - (skewOfReal y j i).re) / √2 = y i j := by
-  simp [skewOfReal, h_ne.symm, ← sub_div, div_div]
-
-/-- The imaginary part of a diagonal entry of `skewOfReal y` equals `y i i`. -/
-lemma im_skewOfReal_diag (y : Matrix n n ℝ) (i : n) : (skewOfReal y i i).im = y i i := by
-  simp [skewOfReal]
-
-end
-
-omit [DecidableEq n] in
-/-- Let `o` be injective and `d` a vector with nonzero entries. The product over all pairs
-`(i, j)` of the ratio of `d` at the later index to `d` at the earlier index is
-`(∏ i, d i ^ (2ρ) i) ^ 2`, where `2ρ = twoRho o ⊤`. -/
-lemma prod_prod_ite_div_eq_prod_zpow_twoRho_sq (ho : o.Injective) {d : n → ℝ}
-    (hd : ∀ i : n, d i ≠ 0) :
-    (∏ i : n, ∏ j : n, if o i < o j then d j / d i else d i / d j) =
-      (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 := by
-  let r (i j : n) : ℝ := (if o j < o i then d i else 1) / if o i < o j then d i else 1
-  have h_row (i : n) : d i ^ twoRho o ⊤ i = ∏ j : n, r i j := by
-    simp [r, twoRho, zpow_sub₀ (hd i), prod_div_distrib, ← prod_filter]
-  have h_pair (i j : n) : (if o i < o j then d j / d i else d i / d j) = r i j * r j i := by
-    rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-    · simp [r, h_lt, h_lt.not_gt, div_eq_inv_mul]
-    · simp [r, hd, ho h_eq]
-    · simp [r, h_gt, h_gt.not_gt, div_eq_mul_inv]
-  calc _ = (∏ i : n, ∏ j : n, r i j) * ∏ i : n, ∏ j : n, r j i := by
-        simp only [h_pair, prod_mul_distrib]
-    _ = (∏ i : n, ∏ j : n, r i j) ^ 2 := by rw [sq, prod_comm (f := fun i j : n ↦ r j i)]
-    _ = (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 := by simp only [h_row]
-
-/-- Entry formula for the Jacobian matrix in `abs_det_lowerLiePart`: for an injective ordering `o`,
-a Borel matrix `b` with diagonal `d : n → ℝ`, signs `ε`, `ε'`, and pairs `(i, j)` and `q` with
-`|o q.1 - o q.2| ≤ |o i - o j|`, the `(i, j)` coordinate of the image of `Matrix.single q.1 q.2 1`
-vanishes unless `q = (i, j)`, and equals `ε j * (ε' j * d j / d i)` if `o i < o j` and
-`ε i * (ε' i * d i / d j)` otherwise. -/
-private lemma skewCoords_lowerLiePart_conj_single (ho : o.Injective) (ε : n → ℤˣ)
-    (hb : IsBorelMatrix o b) {d : n → ℝ} (hd : ∀ i : n, (d i : ℂ) = b i i) (ε' : n → ℤˣ)
-    (i j : n) (q : n × n) (h_dist : |o q.1 - o q.2| ≤ |o i - o j|) :
-    skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹
-      (b * (signMatrix ε' * skewOfReal (Matrix.single q.1 q.2 1)) * b⁻¹)) i j =
-      (if o i < o j then (ε j : ℝ) * (ε' j * d j / d i) else ε i * (ε' i * d i / d j)) *
-        Matrix.single q.1 q.2 1 i j := by
-  set Y : Matrix n n ℂ := skewOfReal (Matrix.single q.1 q.2 1)
-  set Z : Matrix n n ℂ := b * (signMatrix ε' * Y) * b⁻¹
-  have Z_apply (a c : n) (h_ac : |o q.1 - o q.2| ≤ o a - o c) :
-      Z a c = (ε' a * d a / d c : ℝ) * Y a c := by
-    have h_zero (k l : n) (h_further : o a - o c < o k - o l) : (signMatrix ε' * Y) k l = 0 := by
-      have h_ne : ¬(q.1 = k ∧ q.2 = l) ∧ ¬(q.1 = l ∧ q.2 = k) := by grind
-      simp [Y, signMatrix, skewOfReal, Matrix.single_apply, h_ne]
-    calc Z a c = b a a * (signMatrix ε' * Y) a c * b⁻¹ c c := hb.mul_mul_inv_apply ho h_zero
-      _ = _ := by simp [signMatrix, hb.inv_apply_diag ho, hd, field]
-  rw [skewCoords_signMatrix_mul_lowerLiePart_apply ho]
-  rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-  · rw [ite_eq_right h_lt.not_gt, ite_eq_left h_lt, ite_eq_left h_lt, Z_apply j i (by grind),
-      re_ofReal_mul, im_ofReal_mul,
-      ← im_sub_re_skewOfReal_swap_div (Matrix.single q.1 q.2 1) (ne_of_apply_ne o h_lt.ne)]
-    ring
-  · obtain rfl : i = j := ho h_eq
-    simp [Z_apply i i (by simpa using h_dist), Y, im_skewOfReal_diag, mul_assoc]
-  · rw [ite_eq_left h_gt, ite_eq_right h_gt.not_gt, Z_apply i j (by grind), re_ofReal_mul,
-      im_ofReal_mul, ← re_add_im_skewOfReal_div (Matrix.single q.1 q.2 1)
-        (ne_of_apply_ne o h_gt.ne')]
-    ring
-
-/-- The Jacobian. Let `o` be injective, `b` triangular with positive diagonal, `J = diag ε`,
-`J' = diag ε'`. Take a skew-Hermitian `Y` (real coordinates `New.skewOfReal`), conjugate `J' * Y` by
-`b`, and project to the Lie algebra of `U(J)` by `New.lowerLiePart ε 1 o 2⁻¹`, the map
-`X ↦ N - J Nᴴ J` with `N = lowerMask 1 o X` plus half the diagonal of `X`. Then multiply by `J` and
-read off coordinates by `New.skewCoords`. The determinant of this real linear map has absolute value
-`|∏ i, b i i ^ (2ρ) i| ^ 2`, where `(2ρ) i = #{j | o j < o i} - #{j | o i < o j}`. -/
-lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMatrix o b)
-    (h_pos : ∀ i : n, 0 < b i i) (ε' : n → ℤˣ) :
-    |(skewCoords ∘ₗ mulLeft ℝ (signMatrix ε) ∘ₗ lowerLiePart ε 1 o 2⁻¹ ∘ₗ
-        mulLeftRight ℝ (b, b⁻¹) ∘ₗ mulLeft ℝ (signMatrix ε') ∘ₗ skewOfReal).det| =
-      ‖diagChar (twoRho o ⊤) b‖ ^ 2 := by
-  -- Order the pairs `(i, j)` first by their distance `|o i - o j|` from the diagonal. Conjugation
-  -- by `b` multiplies an entry by `b i i / b j j` and adds only entries further below the diagonal,
-  -- so the matrix `T` of the map is triangular, and we multiply its diagonal entries.
-  let key (p : n × n) : ℤ ×ₗ ℤ ×ₗ ℤ := toLex (|o p.1 - o p.2|, toLex (o p.1, o p.2))
-  have key_inj : key.Injective := fun p q _ ↦ by simp_all [key, ho.eq_iff, Prod.ext_iff]
-  let pairOrder : LinearOrder (n × n) := .lift' key key_inj
-  have h_real (i : n) : ∃ d : ℝ, 0 < d ∧ (d : ℂ) = b i i := RCLike.pos_iff_exists_ofReal.1 (h_pos i)
-  choose d hd_pos hd using h_real
-  rw [← det_toMatrix (stdBasis ℝ n n)]
-  set T : Matrix (n × n) (n × n) ℝ := toMatrix (stdBasis ℝ n n) (stdBasis ℝ n n) _ with hT_def
-  -- Column `q` of `T` holds the coordinates of the image of `Matrix.single q.1 q.2 1`.
-  have T_apply (p q : n × n) :
-      T p q = skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹
-        (b * (signMatrix ε' * skewOfReal (Matrix.single q.1 q.2 1)) * b⁻¹)) p.1 p.2 := by
-    simp [hT_def, toMatrix_apply, stdBasis, single_eq_of_single_single]
-  -- The entries of `T` on and below its diagonal follow from `skewCoords_lowerLiePart_conj_single`.
-  have hT (i j : n) (q : n × n) (hq : q ≤ (i, j)) :
-      T (i, j) q =
-        (if o i < o j then (ε j : ℝ) * (ε' j * d j / d i) else ε i * (ε' i * d i / d j)) *
-          Matrix.single q.1 q.2 1 i j :=
-    (T_apply (i, j) q).trans
-      (skewCoords_lowerLiePart_conj_single ho ε hb hd ε' i j q (Prod.Lex.monotone_fst _ _ hq))
-  have h_tri : T.IsUpperTriangular := fun p q (hq : q < p) ↦ by
-    rw [hT p.1 p.2 q hq.le, single_apply_of_ne _ _ _ _ _ (Prod.ext_iff.not.1 hq.ne), mul_zero]
-  have h_abs (i j : n) : |T (i, j) (i, j)| = if o i < o j then d j / d i else d i / d j := by
-    simp [hT, apply_ite abs, abs_div, abs_mul, abs_unit_intCast, abs_of_pos (hd_pos _)]
-  calc |T.det| = ∏ i : n, ∏ j : n, if o i < o j then d j / d i else d i / d j := by
-        simp only [det_of_isUpperTriangular h_tri, abs_prod, Fintype.prod_prod_type, h_abs]
-    _ = (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 :=
-        prod_prod_ite_div_eq_prod_zpow_twoRho_sq ho fun i ↦ (hd_pos i).ne'
-    _ = ‖diagChar (twoRho o ⊤) b‖ ^ 2 := by simp [diagChar, ← hd, abs_of_pos (hd_pos _)]
-
-/-- For injective `o`, a point of the open orbit is `g * b` with `g` in `U(diag ε)` and `b`
-triangular with positive diagonal. -/
-lemma exists_mul_isBorelMatrix_of_mem_openOrbit (ho : o.Injective) (ε : n → ℤˣ) {y : Matrix n n ℂ}
-    (hy : y ∈ openOrbit ε o) :
-    ∃ g : USign ε, ∃ b : Matrix n n ℂ, IsBorelMatrix o b ∧ (∀ i : n, 0 < b i i) ∧ g * b = y := by
-  obtain ⟨g, b, hb, rfl⟩ := hy
-  -- Move the phases of the diagonal of `b` into `g`.
-  let t : USign ε := diagTorus ε fun i : n ↦
-    ⟨‖b i i‖ / b i i, by simp [Submonoid.unitSphere, hb.diag_ne_zero ho]⟩
-  have ht : IsBorelMatrix o t := ⟨blockTriangular_diagonal _, GeneralLinearGroup.det_ne_zero t.val⟩
-  refine ⟨g * t⁻¹, t * b, ht.mul hb, fun i ↦ ?_, by simp [mul_assoc]⟩
-  simp [t, diagTorus, hb.diag_ne_zero ho]
-
-/-- A chart at `1` for the factorisation. There is `ψ` with `ψ 1 = 0` and derivative the identity
-at `1` such that each matrix `x` near `1` is `exp (L (ψ x)) * b`, where
-`L = lowerLiePart ε 1 o 2⁻¹` takes values in the Lie algebra of `U(diag ε)` and `b` is triangular
-with positive diagonal. -/
-lemma exists_chart_exp_lowerLiePart_mul_borel (ε : n → ℤˣ) (o : n → ℤ) :
-    ∃ ψ : Matrix n n ℂ → Matrix n n ℂ,
-      HasFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 ∧ ψ 1 = 0 ∧
-      ∀ᶠ x : Matrix n n ℂ in nhds 1, ∃ b : Matrix n n ℂ, IsBorelMatrix o b ∧
-        (∀ i : n, 0 < b i i) ∧ x = NormedSpace.exp (lowerLiePart ε 1 o 2⁻¹ (ψ x)) * b := by
-  set L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := lowerLiePart ε 1 o 2⁻¹
-  have L_lower (Z : Matrix n n ℂ) : lowerMask 1 o (L Z) = lowerMask 1 o Z := by
-    simp [L, lowerLiePart, signMatrix]
-    grind
-  obtain ⟨ψ, ⟨ψ_deriv, ψ_one⟩, chart⟩ :=
-    exists_borel_chart 1 o L hasStrictFDerivAt_exp_zero NormedSpace.exp_zero (by simp) L_lower
-  have accretive : ∀ᶠ x : Matrix n n ℂ in nhds 1, (1 + ψ x).IsAccretive :=
-    ψ_deriv.continuousAt.const_add 1
-      (IsAccretive.setOf_mem_nhds (by simp [ψ_one, PosDef.one.isAccretive]))
-  refine ⟨ψ, ψ_deriv, ψ_one, (chart.and accretive).mono fun x ⟨hx, x_accretive⟩ ↦ ?_⟩
-  obtain ⟨tri, -, x_eq⟩ := hx (by simp)
-  refine ⟨1 + (1 - L) (ψ x), tri, fun i ↦ ?_, x_eq⟩
-  -- The diagonal of `1 + (1 - L) (ψ x)` is the real part of that of `1 + ψ x`.
-  simpa [L, lowerLiePart, lt_def, ← two_mul, signMatrix, mul_right_comm, ← Int.cast_mul]
-    using x_accretive.diag_pos
-
-/-- The set `openOrbit ε o = G B` is a neighbourhood of each of its points. -/
-lemma openOrbit_mem_nhds (ε : n → ℤˣ) {y : Matrix n n ℂ} (hy : y ∈ openOrbit ε o) :
-    openOrbit ε o ∈ nhds y := by
-  obtain ⟨g, c, hc, rfl⟩ := hy
-  obtain ⟨ψ, -, -, chart⟩ := exists_chart_exp_lowerLiePart_mul_borel ε o
-  -- Carry the chart at `1` to `g * c` by the map `A` that takes `g * c` to `1`.
-  let A : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := .mulLeftRight ℝ _ (g : Matrix n n ℂ)⁻¹ c⁻¹
-  have A_tendsto : Filter.Tendsto A (nhds (g * c)) (nhds 1) :=
-    A.cont.tendsto' (g * c) 1 (by simp [A, hc.2])
-  filter_upwards [A_tendsto.eventually chart] with x ⟨b, hb, _, A_x⟩
-  let u : USign ε := expU ⟨_, lowerLiePart_mem_unitaryLie ε 1 o 2⁻¹ (ψ (A x))⟩
-  refine ⟨g * u, b * c, hb.mul hc, ?_⟩
-  calc x = g * A x * c := by simp [A, mul_assoc, hc.2]
-    _ = (g * u : USign ε) * (b * c) := by
-      rw [A_x]
-      simp [u, mul_assoc]
-
-/-- Let `o` be injective and `y = Φ y * B y` for `y` in the open orbit, with `Φ y` in `U(diag ε)`
-and `B y` triangular with positive diagonal. Then at each point `y` of the orbit `Φ` has the
-derivative `Z ↦ Φ y * L ((Φ y)⁻¹ * Z * (B y)⁻¹)`, where `L = lowerLiePart ε 1 o 2⁻¹`. -/
-lemma hasFDerivAt_unitary_factor_of_mem_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
-    {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → Matrix n n ℂ}
-    (tri : ∀ y ∈ openOrbit ε o, IsBorelMatrix o (B y))
-    (pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < B y i i) (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y)
-    {y : Matrix n n ℂ} (hy : y ∈ openOrbit ε o) :
-    HasFDerivAt (fun x : Matrix n n ℂ ↦ (Φ x : Matrix n n ℂ))
-      ((Φ y : Matrix n n ℂ) • lowerLiePart ε 1 o 2⁻¹ ∘L
-        ContinuousLinearMap.mulLeftRight ℝ (Matrix n n ℂ) (Φ y : Matrix n n ℂ)⁻¹ (B y)⁻¹) y := by
-  obtain ⟨ψ, ψ_deriv, ψ_one, chart⟩ := exists_chart_exp_lowerLiePart_mul_borel ε o
-  set L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := lowerLiePart ε 1 o 2⁻¹
-  -- Carry the chart at `1` to `y` by the map `A` that takes `y` to `1`.
-  let A : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := .mulLeftRight ℝ _ (Φ y : Matrix n n ℂ)⁻¹ (B y)⁻¹
-  have A_y : A y = 1 := by simpa [A, (tri y hy).2] using (congrArg A (factor y hy)).symm
-  have near : ∀ᶠ x : Matrix n n ℂ in nhds y,
-      (Φ x : Matrix n n ℂ) = Φ y * NormedSpace.exp (L (ψ (A x))) := by
-    filter_upwards [(A.cont.tendsto' y 1 A_y).eventually chart, openOrbit_mem_nhds ε hy]
-      with x ⟨b, tri_b, pos_b, (A_x : A x = NormedSpace.exp (L (ψ (A x))) * b)⟩ hx
-    let u : USign ε := expU ⟨L (ψ (A x)), lowerLiePart_mem_unitaryLie ε 1 o 2⁻¹ (ψ (A x))⟩
-    have x_eq : Φ x * B x = (Φ y * u : USign ε) * (b * B y) := by
-      simpa [factor x hx, A, u, mul_assoc, (tri y hy).2]
-        using congrArg ((Φ y : Matrix n n ℂ) * · * B y) A_x
-    -- Both factorisations of `x` have positive diagonal, so they agree.
-    rw [(tri x hx).unitary_eq_of_mul_eq ho ε (tri_b.mul (tri y hy)) x_eq fun i ↦ ?_]
-    · simp [u]
-    · simp [tri_b.mul_apply_diag ho (tri y hy), pos_b, pos y hy, pos x hx]
-  -- So near `y` the map `Φ` is `Φ y * exp (L (ψ (A x)))`; differentiate.
-  have exp_deriv : HasFDerivAt (fun x : Matrix n n ℂ ↦ NormedSpace.exp (L (ψ x))) L (A y) := by
-    rw [A_y]
-    exact HasFDerivAt.comp 1 (g' := 1) (by simpa [ψ_one] using hasFDerivAt_exp_zero)
-      (L.hasFDerivAt.comp 1 ψ_deriv)
-  exact ((exp_deriv.comp y A.hasFDerivAt).const_mul (Φ y)).congr_of_eventuallyEq near
+/-- `New.openOrbit ε o` agrees with `TauCeti.DiscreteSeries.openFlagOrbit ε o`. -/
+private lemma openOrbit_eq_openFlagOrbit (ε : n → ℤˣ) (o : n → ℤ) :
+    openOrbit ε o = TauCeti.DiscreteSeries.openFlagOrbit ε o := by
+  ext y
+  rw [TauCeti.DiscreteSeries.mem_openFlagOrbit_iff]
+  constructor
+  · rintro ⟨g, b, ⟨hb_tri, hb_det⟩, rfl⟩
+    obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det b).2 (isUnit_iff_ne_zero.2 hb_det)
+    exact ⟨g.val, uSign_eq_fock ε ▸ g.property, u,
+      TauCeti.mem_blockTriangularGroup_iff.2 hb_tri, rfl⟩
+  · rintro ⟨g, hg, b, hb, rfl⟩
+    exact ⟨⟨g, uSign_eq_fock ε ▸ hg⟩, b,
+      ⟨TauCeti.mem_blockTriangularGroup_iff.1 hb, GeneralLinearGroup.det_ne_zero b⟩, rfl⟩
 
 /-- The set `openOrbit ε o` of products `g * b` is open in the space of complex matrices. -/
-lemma isOpen_openOrbit (ε : n → ℤˣ) (o : n → ℤ) : IsOpen (openOrbit ε o) :=
-  isOpen_iff_mem_nhds.2 fun _ hy ↦ openOrbit_mem_nhds ε hy
+lemma isOpen_openOrbit (ε : n → ℤˣ) (o : n → ℤ) : IsOpen (openOrbit ε o) := by
+  rw [openOrbit_eq_openFlagOrbit]
+  exact TauCeti.DiscreteSeries.isOpen_openFlagOrbit ε o
+
+/-- Real matrix coordinates `skewCoords` / `skewOfReal` as a linear equivalence on skew-Hermitian
+matrices. -/
+private noncomputable def skewCoordEquiv :
+    skewAdjoint.submodule ℝ (Matrix n n ℂ) ≃ₗ[ℝ] Matrix n n ℝ :=
+  .ofLinearMap (skewCoords.domRestrict _)
+    (skewOfReal.codRestrict _ fun y ↦ conjTranspose_skewOfReal y)
+    (LinearMap.ext fun y ↦ skewCoords_skewOfReal y)
+    (LinearMap.ext fun s ↦ Subtype.ext (skewOfReal_skewCoords s.property))
 
 /-- Let `o` be injective and `y = Φ y * B y` for `y` in the open orbit, with `Φ y` in `U(diag ε)`
 and `B y` triangular with positive diagonal. Let `c` map real matrices to `U(diag ε')`, be
@@ -360,50 +118,61 @@ differentiable at `y`, and let `x * c y` lie in the orbit. Then the Jacobian of 
 `logDerivU f y v = (f y)ᴴ * J * f' v` (`J` the sign matrix of the group of `f`, `f'` the derivative
 of `f` at `y`) in the real coordinates `skewCoords`) is `|∏ i, b i i ^ (2ρ) i| ^ 2` times that of
 `c`, where `b = B (x * c y)` and `2ρ = twoRho o ⊤`. -/
-lemma abs_det_logDerivU_unitary_factor (ho : o.Injective) {ε ε' : n → ℤˣ}
-    {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → Matrix n n ℂ}
-    (tri : ∀ y ∈ openOrbit ε o, IsBorelMatrix o (B y))
-    (pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < B y i i) (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y)
+private lemma abs_det_logDerivU_unitary_factor (ho : o.Injective) {ε ε' : n → ℤˣ}
+    {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → GL n ℂ}
+    (hB : ∀ y ∈ openOrbit ε o, B y ∈ TauCeti.blockTriangularGroup ℂ o)
+    (h_pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < (B y : Matrix n n ℂ) i i)
+    (h_factor : ∀ y ∈ openOrbit ε o, (((Φ y).val * B y : GL n ℂ) : Matrix n n ℂ) = y)
     (x : GL n ℂ) {c : Matrix n n ℝ → USign ε'} {y : Matrix n n ℝ} (c_diff : DifferentiableAtU c y)
     (hy : (x : Matrix n n ℂ) * c y ∈ openOrbit ε o) :
     |(skewCoords ∘ₗ logDerivU (fun z : Matrix n n ℝ ↦ Φ (x * c z)) y).det| =
       ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 * |(skewCoords ∘ₗ logDerivU c y).det| := by
-  -- Write `x * c y = u * b`, `J = signMatrix ε`, `J' = signMatrix ε'` and `dc` for the derivative
-  -- of `c`. The derivative of `Φ (x * c z)` is `u * L (u⁻¹ * x * dc * b⁻¹)`, and
-  -- `u⁻¹ * x * dc = b * J' * logDerivU c y` with `logDerivU c y` skew-Hermitian.
-  set L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := lowerLiePart ε 1 o 2⁻¹
-  let u : USign ε := Φ (x * c y)
-  let b : Matrix n n ℂ := B (x * c y)
-  let dc : Matrix n n ℝ →L[ℝ] Matrix n n ℂ := fderiv ℝ (fun z ↦ (c z : Matrix n n ℂ)) y
-  have deriv : HasFDerivAt (fun z : Matrix n n ℝ ↦ (Φ (x * c z) : Matrix n n ℂ))
-      (((u : Matrix n n ℂ) • L ∘L .mulLeftRight ℝ _ (u : Matrix n n ℂ)⁻¹ b⁻¹) ∘L
-        ((x : Matrix n n ℂ) • dc)) y :=
-    (hasFDerivAt_unitary_factor_of_mem_openOrbit ho ε tri pos factor hy).comp y
-      (f := fun z ↦ (x : Matrix n n ℂ) * c z) (c_diff.hasFDerivAt.const_mul _)
-  have x_eq : (x : Matrix n n ℂ) = u * b * (c y : Matrix n n ℂ)⁻¹ := by simp [u, b, factor _ hy]
-  have h_log (v : Matrix n n ℝ) : logDerivU (fun z : Matrix n n ℝ ↦ Φ (x * c z)) y v =
-      signMatrix ε * L (b * (signMatrix ε' * logDerivU c y v) * b⁻¹) :=
-    calc _ = (u : Matrix n n ℂ)ᴴ * signMatrix ε * u * L ((u : Matrix n n ℂ)⁻¹ * (x * dc v) * b⁻¹) :=
-        by simp [logDerivU, deriv.fderiv, u, mul_assoc]
-      _ = _ := by simp [show (u : Matrix n n ℂ)ᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 u.prop,
-          x_eq, dc, logDerivU, inv_coe_eq_mul_conjTranspose_mul (c y),
-        ← mul_assoc]
+  rw [openOrbit_eq_openFlagOrbit] at hB h_pos h_factor hy
+  have hJ (ε : n → ℤˣ) : signMatrix ε = TauCeti.Fock.signMatrix ε :=
+    (TauCeti.Fock.signMatrix_eq_diagonal ε).symm
+  let ℓ : Matrix n n ℝ →ₗ[ℝ] skewAdjoint.submodule ℝ (Matrix n n ℂ) :=
+    (logDerivU c y).codRestrict _ fun v ↦ conjTranspose_logDerivU c_diff v
   have h_comp : skewCoords ∘ₗ logDerivU (fun z : Matrix n n ℝ ↦ Φ (x * c z)) y =
-      (skewCoords ∘ₗ mulLeft ℝ (signMatrix ε) ∘ₗ L ∘ₗ mulLeftRight ℝ (b, b⁻¹) ∘ₗ
-        mulLeft ℝ (signMatrix ε') ∘ₗ skewOfReal) ∘ₗ skewCoords ∘ₗ logDerivU c y :=
-    LinearMap.ext fun v ↦ by simp [h_log, conjTranspose_logDerivU c_diff]
-  rw [h_comp, det_comp, abs_mul, abs_det_lowerLiePart ho ε (tri _ hy) (pos _ hy) ε']
+      skewCoordEquiv.toLinearMap ∘ₗ
+        TauCeti.DiscreteSeries.flagTangentMap ε ε' o (B (x * c y)) ∘ₗ ℓ := by
+    refine LinearMap.ext fun v ↦ congrArg skewCoords ?_
+    have hv : star (c y : Matrix n n ℂ) * TauCeti.Fock.signMatrix ε' *
+        fderiv ℝ (fun z ↦ (c z : Matrix n n ℂ)) y v ∈ skewAdjoint.submodule ℝ (Matrix n n ℂ) := by
+      rw [← hJ ε']
+      exact conjTranspose_logDerivU c_diff v
+    have h_tan :=
+      TauCeti.DiscreteSeries.coe_flagTangentMap_eq_star_mul_mul_fderiv_unitaryFactor_comp
+        (c := fun z ↦ (c z : Matrix n n ℂ)) ho (fun u _ ↦ uSign_eq_fock ε ▸ (Φ u).property)
+        hB h_pos h_factor (x : Matrix n n ℂ) (hJ ε' ▸ mem_unitaryGroupOf_iff.1 (c y).property)
+        c_diff.hasFDerivAt hy hv
+    have h_arg : (⟨_, hv⟩ : skewAdjoint.submodule ℝ (Matrix n n ℂ)) = ℓ v :=
+      Subtype.ext (by simp [ℓ, logDerivU, hJ ε', star_eq_conjTranspose, mul_assoc])
+    rw [h_arg] at h_tan
+    simp only [LinearMap.comp_apply, Submodule.coe_subtype, h_tan, ← hJ ε, logDerivU,
+      LinearMap.mulLeft_apply, ContinuousLinearMap.coe_coe, star_eq_conjTranspose]
+  have h_diagChar : diagChar (twoRho o ⊤) (B (x * c y) : Matrix n n ℂ) =
+      Matrix.diagChar (TauCeti.twoRhoOn o fun _ _ ↦ True) (B (x * c y) : Matrix n n ℂ) := by
+    rw [Matrix.diagChar_def]
+    exact prod_congr rfl fun i _ ↦ by rw [twoRho, TauCeti.twoRhoOn_def]; rfl
+  rw [h_comp, h_diagChar]
+  exact TauCeti.DiscreteSeries.abs_det_comp_flagTangentMap_comp ho ε ε' (hB _ hy) (h_pos _ hy)
+    skewCoordEquiv ℓ
+
+private lemma unitary_factor_inv_mul {x g u b : GL n ℂ}
+    (h : (↑(u * b) : Matrix n n ℂ) = (x : Matrix n n ℂ) * g) :
+    x⁻¹ * u = g * b⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq, mul_assoc, inv_mul_eq_iff_eq_mul]
+  exact Units.ext h
 
 /-- Change of variables in Cayley's chart along the unitary factor `y ↦ Φ (x * cayleyChart y)`:
 for any choice of unitary-Borel factorisation `Φ y * B y = y` on `openOrbit ε o`, there is a
 scalar rotation `u ∈ USign ε` bounding the pulled-back integral on `S ∩ D` by the Haar integral
 over `USign ε`. -/
 private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) (ε ε' : n → ℤˣ)
-    (x : GL n ℂ) {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → Matrix n n ℂ}
-    (tri : ∀ y ∈ openOrbit ε o, IsBorelMatrix o (B y))
-    (pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < B y i i)
-    (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y)
-    (Φ_eq : ∀ y ∈ openOrbit ε o, y * (B y)⁻¹ = Φ y)
+    (x : GL n ℂ) {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → GL n ℂ}
+    (hB : ∀ y ∈ openOrbit ε o, B y ∈ TauCeti.blockTriangularGroup ℂ o)
+    (h_pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < (B y : Matrix n n ℂ) i i)
+    (h_factor : ∀ y ∈ openOrbit ε o, (((Φ y).val * B y : GL n ℂ) : Matrix n n ℂ) = y)
     (hS : MeasurableSet
       {y : Matrix n n ℝ | (x : Matrix n n ℂ) * cayleyChart (signMatrix ε') y ∈ openOrbit ε o}) :
     let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
@@ -416,24 +185,34 @@ private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) 
         ∫⁻ g, F g := by
   intro c D S
   -- `c y * (B (x * c y))⁻¹ = x⁻¹ * Φ (x * c y)` is a factorisation for `U(ε')`, which is unique.
+  have h_inv_pos (y : Matrix n n ℝ) (hy : y ∈ S) (i : n) :
+      0 < (↑(B (x * c y))⁻¹ : Matrix n n ℂ) i i := by
+    rw [TauCeti.val_inv_apply_self_of_mem_blockTriangularGroup ho (hB _ hy)]
+    exact inv_pos.2 (h_pos _ hy i)
   have inj : (S ∩ D).InjOn fun y ↦ Φ (x * c y) := by
     rintro z ⟨hzS, hzD⟩ y ⟨hyS, hyD⟩ (hΦ : Φ (x * c z) = Φ (x * c y))
-    have h_eq : c z * (B (x * c z))⁻¹ = c y * (B (x * c y))⁻¹ :=
-      x.isUnit.mul_left_cancel (by simp only [← mul_assoc, Φ_eq _ hzS, Φ_eq _ hyS, hΦ])
-    have h_pos (i : n) : 0 < (B (x * c y))⁻¹ i i / (B (x * c z))⁻¹ i i := by
-      simp [(tri _ hzS).inv_apply_diag ho, (tri _ hyS).inv_apply_diag ho, pos _ hzS, pos _ hyS]
-    exact cayleyChart_injOn hzD hyD
-      ((tri _ hzS).inv.unitary_eq_of_mul_eq ho ε' (tri _ hyS).inv h_eq h_pos)
+    have h_eq : (c z).val * (B (x * c z))⁻¹ = (c y).val * (B (x * c y))⁻¹ := by
+      rw [← unitary_factor_inv_mul (x := x) (g := (c z).val) (h_factor _ hzS),
+        ← unitary_factor_inv_mul (x := x) (g := (c y).val) (h_factor _ hyS), hΦ]
+    have h_c : (c z).val = (c y).val :=
+      TauCeti.unitaryFactor_eq_of_mul_eq_mul_of_posDiag
+        (fun i ↦ left_ne_zero_of_mul_eq_one (TauCeti.Fock.sign_mul_sign i)) ho
+        (c z).property (c y).property (inv_mem (hB _ hzS)) (inv_mem (hB _ hyS))
+        (h_inv_pos z hzS) (h_inv_pos y hyS) h_eq
+    exact cayleyChart_injOn hzD hyD (Subtype.ext h_c)
   -- The Jacobian is the density of `c` times the modulus character of `B (x * c y)`.
   have jac (y : Matrix n n ℝ) (hy : y ∈ S ∩ D) : DifferentiableAtU (fun z ↦ Φ (x * c z)) y ∧
       |(skewCoords ∘ₗ logDerivU (fun z ↦ Φ (x * c z)) y).det| =
         ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 * cayleyDensity (signMatrix ε') y := by
     obtain ⟨hyS, hyD⟩ := hy
     obtain ⟨c_diff : DifferentiableAtU c y, c_jac⟩ := abs_det_logDerivU_cayleyChart hyD
-    have Φ_diff : DifferentiableAt ℝ (fun v : Matrix n n ℂ ↦ (Φ v : Matrix n n ℂ)) (x * c y) :=
-      (hasFDerivAt_unitary_factor_of_mem_openOrbit ho ε tri pos factor hyS).differentiableAt
+    have Φ_diff : DifferentiableAt ℝ (fun v : Matrix n n ℂ ↦ (Φ v : Matrix n n ℂ)) (x * c y) := by
+      rw [openOrbit_eq_openFlagOrbit] at hB h_pos h_factor
+      exact (TauCeti.DiscreteSeries.hasFDerivAt_unitaryFactor ho
+        (fun v _ ↦ uSign_eq_fock ε ▸ (Φ v).property) hB h_pos h_factor
+        (openOrbit_eq_openFlagOrbit ε o ▸ hyS)).differentiableAt
     refine ⟨Φ_diff.comp (f := fun z ↦ (x : Matrix n n ℂ) * c z) y (c_diff.const_mul _), ?_⟩
-    rw [abs_det_logDerivU_unitary_factor ho tri pos factor x c_diff hyS, c_jac]
+    rw [abs_det_logDerivU_unitary_factor ho hB h_pos h_factor x c_diff hyS, c_jac]
   exact (Haar.lintegral_chart_rotate_le (.refl ℝ (Matrix n n ℝ)) (.id volume)
     (hS.inter (by measurability)) inj (fun y hy ↦ (jac y hy).1)
     fun y hy ↦ (jac y hy).2).exists.elim fun t ht ↦ ⟨circleScalar t, ht⟩
@@ -449,10 +228,14 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
       ∫⁻ g : USign ε, {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator
         (ENNReal.ofReal ∘ f) g := by
   -- Factor each `y` of the orbit as `Φ y * B y`, with `B y` triangular with positive diagonal.
-  choose! Φ B tri pos factor using fun y : Matrix n n ℂ ↦
-    exists_mul_isBorelMatrix_of_mem_openOrbit ho ε (y := y)
-  have Φ_eq (y : Matrix n n ℂ) (hy : y ∈ openOrbit ε o) : y * (B y)⁻¹ = Φ y := by
-    simpa [(tri y hy).2] using congrArg (· * (B y)⁻¹) (factor y hy).symm
+  have h_exists (y : Matrix n n ℂ) (hy : y ∈ openOrbit ε o) :
+      ∃ g : USign ε, ∃ b : GL n ℂ, b ∈ TauCeti.blockTriangularGroup ℂ o ∧
+        (∀ i : n, 0 < (b : Matrix n n ℂ) i i) ∧
+        (((g.val * b : GL n ℂ) : Matrix n n ℂ) = y) := by
+    obtain ⟨g, hg, b, hb, hpos, hy_eq⟩ := TauCeti.DiscreteSeries.exists_eq_mul_of_mem_openFlagOrbit
+      ho (openOrbit_eq_openFlagOrbit ε o ▸ hy)
+    exact ⟨⟨g, uSign_eq_fock ε ▸ hg⟩, b, hb, hpos, hy_eq.symm⟩
+  choose! Φ B hB h_pos h_factor using h_exists
   -- Change variables by `g ↦ Φ (x * g)` from `U(ε')`, in Cayley's chart `c` on `D`, to `U(ε)`.
   let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
   let D : Set (Matrix n n ℝ) := {y | (cayleyDenom (signMatrix ε') y).det ≠ 0}
@@ -465,7 +248,7 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
   let vol : ℝ := volU (Fintype.card n)
   -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
   obtain ⟨u, change⟩ :=
-    exists_lintegral_cayleyChart_unitary_factor_le ho ε ε' x tri pos factor Φ_eq hS
+    exists_lintegral_cayleyChart_unitary_factor_le ho ε ε' x hB h_pos h_factor hS
   let F (g : USign ε) : ENNReal :=
     {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator (.ofReal ∘ f) g
   have pointwise (y : Matrix n n ℝ) :
@@ -473,10 +256,16 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
         S.indicator (fun y ↦ .ofReal (m y * w y / vol) * F (Φ (x * c y))) y := by
     -- For `g = c y`: `x⁻¹ Φ (x g) = g (B (x g))⁻¹` lies in `U(ε') B`, and `x g = Φ (x g) B (x g)`.
     by_cases mem : (x : Matrix n n ℂ) * c y ∈ openOrbit ε o
-    · have mem_inv : (x : Matrix n n ℂ)⁻¹ * Φ (x * c y) ∈ openOrbit ε' o :=
-        ⟨c y, (B (x * c y))⁻¹, (tri _ mem).inv, by simp [← Φ_eq _ mem, mul_assoc]⟩
+    · have hB_borel : IsBorelMatrix o (B (x * c y) : Matrix n n ℂ) :=
+        ⟨TauCeti.mem_blockTriangularGroup_iff.1 (hB _ mem), GeneralLinearGroup.det_ne_zero _⟩
+      have mem_inv : (x : Matrix n n ℂ)⁻¹ * Φ (x * c y) ∈ openOrbit ε' o := by
+        refine ⟨c y, (B (x * c y) : Matrix n n ℂ)⁻¹, hB_borel.inv, ?_⟩
+        rw [← Matrix.coe_units_inv, ← Matrix.coe_units_inv, ← Units.val_mul, ← Units.val_mul]
+        exact congrArg Units.val (unitary_factor_inv_mul (x := x) (g := (c y).val) (h_factor _ mem))
       have f_eq : f (x * c y) = m y * f (Φ (x * c y)) := by
-        simpa only [factor _ mem, smul_eq_mul] using hf (Φ (x * c y)) (B (x * c y)) (tri _ mem)
+        have h := hf (Φ (x * c y)).val (B (x * c y) : Matrix n n ℂ) hB_borel
+        rw [smul_eq_mul] at h
+        rwa [← Units.val_mul, h_factor _ mem] at h
       have hm : 0 ≤ m y := sq_nonneg _
       simp only [S, F, Set.indicator_of_mem mem, Function.comp_apply,
         Set.indicator_of_mem (s := {y : Matrix n n ℝ | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o})
@@ -495,10 +284,8 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
 
 /-- By Gram-Schmidt every invertible matrix is a unitary times a triangular matrix. -/
 lemma mem_openOrbit_one (o : n → ℤ) (y : GL n ℂ) : (y : Matrix n n ℂ) ∈ openOrbit 1 o := by
-  obtain ⟨b, b_tri, b_unit⟩ := exists_orthonormal_mul o ⟨y.inv, y.inv_val⟩
-  exact ⟨⟨y * b, by simpa [mem_unitaryGroupOf_iff, star_eq_conjTranspose] using b_unit⟩,
-      (b : Matrix n n ℂ)⁻¹,
-    IsBorelMatrix.inv ⟨b_tri, GeneralLinearGroup.det_ne_zero b⟩, by simp⟩
+  rw [openOrbit_eq_openFlagOrbit]
+  exact TauCeti.DiscreteSeries.coe_mem_openFlagOrbit_one o y
 end OpenFlagOrbit
 
 /-!
