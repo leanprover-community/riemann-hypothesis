@@ -735,8 +735,9 @@ variable {k m n ι : Type*} [Field k] [Fintype m] [Fintype n] [DecidableEq n]
 class. -/
 lemma simClassOf_submatrix [DecidableEq m] (e : m ≃ n) (M : Matrix n n k) :
     simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin' :=
-  simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by
-    simp [funext_iff, Matrix.submatrix_mulVec_equiv]; intro _ _; rfl)
+  simClassEquiv.injective <| by
+    simpa only [simClassEquiv_simClassOf] using
+      TauCeti.SimilarityClass.ofEnd_toLin'_submatrix e M
 
 /-- Splitting the coordinates identifies the similarity class of a lower block triangular
 matrix with that of the endomorphism `(u, v) ↦ (A u, C u + D v)` on the product. -/
