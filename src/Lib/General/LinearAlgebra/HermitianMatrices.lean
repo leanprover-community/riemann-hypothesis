@@ -361,6 +361,9 @@ theorem IsHermitianInvolution.isUnit : IsUnit J := .of_mul_eq_one _ mul_self
 theorem IsHermitianInvolution.mem_unitary : J ∈ unitary (Matrix n n ℂ) := by
   simp [Unitary.mem_iff, isHermitian.star_eq, mul_self]
 
+theorem IsHermitianInvolution.norm_det : ‖J.det‖ = 1 :=
+  CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary IsHermitianInvolution.mem_unitary)
+
 /-- For a hermitian involution `J`, the determinant of an element of `U J`, the group of `g` with
 `gᴴ * J * g = J`, has absolute value `1`. -/
 @[simp]

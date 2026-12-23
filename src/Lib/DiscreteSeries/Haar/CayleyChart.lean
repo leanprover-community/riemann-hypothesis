@@ -529,9 +529,7 @@ private lemma norm_det_pow_mul_abs_pow_eq_cayleyDensity {b : GL n ℂ} {ε : ℝ
     ‖((cayleyDenom J y)⁻¹ * (b : Matrix n n ℂ)).det‖ ^ (2 * card n) *
         |(ε : ℝ)| ^ (card n * card n) = cayleyDensity J y := by
   -- `J'` is an involution, so `|det J'| = 1`.
-  have h_detJ' : ‖J'.det‖ = 1 := by
-    simpa [← pow_two, pow_eq_one_iff_of_nonneg] using
-      congrArg (fun M ↦ ‖det M‖) (IsHermitianInvolution.mul_self (J := J'))
+  have h_detJ' : ‖J'.det‖ = 1 := IsHermitianInvolution.norm_det
   have h_gram : ‖(b : Matrix n n ℂ).det‖ ^ 2 * |(ε : ℝ)| ^ card n * ‖J.det‖ = 1 := by
     rw [← h_detJ', ← hb]
     simp [ε.smul_def, ← Complex.coe_smul]
@@ -777,8 +775,7 @@ private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInv
       unitaryGroupOf.cayleyMeasure J (volume.map (skewCoordEquiv (ι := n)).symm) := by
   set e := (skewCoordEquiv (ι := n)).symm
   have he : MeasurableEmbedding e := e.toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
-  have hnorm : ‖J.det‖ = 1 :=
-    CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary IsHermitianInvolution.mem_unitary)
+  have hnorm : ‖J.det‖ = 1 := IsHermitianInvolution.norm_det
   have hd (y : Matrix n n ℝ) : unitaryGroupOf.cayleyDensity J (e y) =
       ENNReal.ofReal (cayleyDensity J y) := by
     rw [unitaryGroupOf.cayleyDensity_def]
