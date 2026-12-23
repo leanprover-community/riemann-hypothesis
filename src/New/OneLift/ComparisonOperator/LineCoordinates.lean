@@ -4,13 +4,11 @@ public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
-import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
+import TauCeti.Analysis.Matrix.Determinant.FixedColumns
 public import New.OneLift.ComparisonOperator.DeterminantProducts
 public import New.OneLift.ComparisonOperator.ExchangeData
 public import New.OneLift.ComparisonOperator.GluedLattices
 public import Lib.General.LinearAlgebra.MinorProducts
-import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
@@ -152,151 +150,6 @@ lemma New.eval_weylKernel_single_eq_det {N : Type} [Fintype N] (τ : Φ) {h : �
   simp [weylKernel, GL.rowSubst_highestPoly, Pi.single_apply, ite_apply, apply_ite,
     h_lt, RingHom.map_det, Matrix.map]
 
-open Matrix Finset in
-/-- The real part of a Gram determinant is bounded by the product of the squared column norms.
-
-Reference: [Hadamard, *Résolution d'une question relative aux déterminants*
-(§4, p. 242)][hadamard1893]. -/
-private lemma re_det_gram_le_prod_col_norm_sq {L c : Type} [Fintype L] [Fintype c] [DecidableEq c]
-    (Z : Matrix L c ℂ) :
-    (Zᴴ * Z).det.re ≤ ∏ b : c, ∑ x : L, ‖Z x b‖ ^ 2 := by
-  have h_gram : Matrix.gram ℂ (fun j ↦ WithLp.toLp 2 (Z.col j)) = Zᴴ * Z :=
-    Matrix.gram_eq_conjTranspose_mul (EuclideanSpace.basisFun L ℂ) _
-  simpa [h_gram, EuclideanSpace.norm_sq_eq] using
-    Matrix.re_det_gram_le_prod_norm_sq (𝕜 := ℂ) (fun j ↦ WithLp.toLp 2 (Z.col j))
-
-open Matrix in
-/-- A nonsingular completion `[X Z]` of the fixed columns `Z` gives an orthonormal basis whose
-first block is orthogonal to `Z`. In that basis the fixed columns have the form `(0; C)`. -/
-private lemma exists_unitary_orthogonal_to_fixed_columns {m r c : Type} [Fintype m] [DecidableEq m]
-    (e : m ≃ r ⊕ c) (X : Matrix m r ℂ) (Z : Matrix m c ℂ)
-    (hX : ((fromCols X Z).submatrix id e).det ≠ 0) :
-    ∃ U ∈ unitaryGroup m ℂ, ∃ C : Matrix c c ℂ,
-      Uᴴ.submatrix e.symm id * Z = fromRows 0 C := by
-  let M := (fromCols X Z).submatrix id e
-  -- The fixed columns have the smaller weight, so Gram–Schmidt treats them first.
-  let wt : m → ℕ := Sum.elim (fun _ ↦ 1) (fun _ ↦ 0) ∘ e
-  obtain ⟨B, hB, hU⟩ := New.exists_orthonormal_mul wt
-    (X := M) ⟨M⁻¹, nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hX)⟩
-  let U := M * B.val
-  change Uᴴ * U = 1 at hU
-  have hUM : Uᴴ * M = B⁻¹.val := by
-    simpa only [U, Matrix.mul_assoc, Units.mul_inv, one_mul, mul_one] using
-      congrArg (· * B⁻¹.val) hU
-  have hBinv : B⁻¹.val.BlockTriangular wt := by
-    simpa [coe_units_inv] using blockTriangular_inv_of_blockTriangular hB
-  let Q := Uᴴ.submatrix e.symm id
-  refine ⟨U, mem_unitaryGroup_iff'.2 hU, (Q * Z).toRows₂, ?_⟩
-  refine (fromRows_toRows (Q * Z)).symm.trans (congrArg (fromRows · (Q * Z).toRows₂) ?_)
-  ext i j
-  have h_entry := hBinv (i := e.symm (.inl i)) (j := e.symm (.inr j)) (by simp [wt])
-  rw [← hUM] at h_entry
-  simpa [Q, M, Matrix.mul_apply] using h_entry
-
-open Matrix in
-/-- In the orthonormal basis `U`, the fixed columns are `(0; C)`. The transformed matrix is
-block lower triangular, with determinant `(A * X).det * C.det`. Here `A` projects onto the first
-block and is restricted to the row indices of `X`. Changing back contributes the factor `U.det`. -/
-private lemma det_fromCols_fromRows_eq_mul {a N r c : Type}
-    [Fintype a] [Fintype N] [Fintype r] [Fintype c]
-    [DecidableEq a] [DecidableEq N] [DecidableEq r] [DecidableEq c]
-    (e : a ⊕ N ≃ r ⊕ c) {U : Matrix (a ⊕ N) (a ⊕ N) ℂ}
-    (hU : U ∈ unitaryGroup (a ⊕ N) ℂ) {Z : Matrix (a ⊕ N) c ℂ} {C : Matrix c c ℂ}
-    (h_fixed : Uᴴ.submatrix e.symm id * Z = fromRows 0 C) (X : Matrix N r ℂ) :
-    ((fromCols (fromRows 0 X) Z).submatrix id e).det =
-      U.det * C.det * ((Uᴴ.submatrix e.symm id).toRows₁.toCols₂ * X).det := by
-  let Q := Uᴴ.submatrix e.symm id
-  have h₁ : Q.toRows₁ * Z = 0 := congrArg Matrix.toRows₁ h_fixed
-  have h₂ : Q.toRows₂ * Z = C := congrArg Matrix.toRows₂ h_fixed
-  have h_det := Matrix.det_mul_det_fromCols_submatrix e Uᴴ (fromRows 0 X) Z h₁
-  rw [h₂, ← fromCols_toCols Q.toRows₁, fromCols_mul_fromRows, Matrix.mul_zero, zero_add] at h_det
-  have hUU := congrArg Matrix.det (mem_unitaryGroup_iff.mp hU)
-  rw [det_mul, det_one] at hUU
-  linear_combination U.det * h_det - ((fromCols (fromRows 0 X) Z).submatrix id e).det * hUU
-
-open Matrix in
-/-- The squared modulus of `U.det * C.det` is the real part of the Gram determinant of the
-fixed columns `Z`. Hadamard's inequality bounds it by the product of their squared norms.
-
-The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
-(§4, p. 242)][hadamard1893]. -/
-private lemma norm_det_mul_det_sq_le_prod_col_norm_sq {m r c : Type}
-    [Fintype m] [Fintype r] [Fintype c] [DecidableEq m] [DecidableEq c]
-    (e : m ≃ r ⊕ c) {U : Matrix m m ℂ} (hU : U ∈ unitaryGroup m ℂ)
-    {Z : Matrix m c ℂ} {C : Matrix c c ℂ}
-    (h_fixed : Uᴴ.submatrix e.symm id * Z = fromRows 0 C) :
-    ‖U.det * C.det‖ ^ 2 ≤ ∏ b : c, ∑ x : m, ‖Z x b‖ ^ 2 := by
-  let Q := Uᴴ.submatrix e.symm id
-  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hU
-  have hQ : Qᴴ * Q = 1 := by
-    simp only [Q, conjTranspose_submatrix, conjTranspose_conjTranspose, submatrix_mul_equiv, hUU,
-      submatrix_id_id]
-  change Q * Z = fromRows 0 C at h_fixed
-  have h_gram : Cᴴ * C = Zᴴ * Z := calc
-    Cᴴ * C = (Q * Z)ᴴ * (Q * Z) := by
-      rw [h_fixed, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
-      simp
-    _ = Zᴴ * Z := by
-      rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Qᴴ Q, hQ, Matrix.one_mul]
-  have hdetU := CStarRing.norm_of_mem_unitary (det_of_mem_unitary hU)
-  calc
-    ‖U.det * C.det‖ ^ 2 = (Cᴴ * C).det.re := by
-      simp [hdetU, det_mul, det_conjTranspose, Complex.conj_mul', ← Complex.ofReal_pow]
-    _ = (Zᴴ * Z).det.re := by rw [h_gram]
-    _ ≤ _ := re_det_gram_le_prod_col_norm_sq Z
-
-open Matrix Finset in
-/-- If the columns of `U` are orthonormal, restricting rows of `Uᴴ` to the indices in `N` gives
-rows of squared norm at most `1`. Hadamard bounds the real part of their Gram determinant by `1`.
-
-The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
-(§4, p. 242)][hadamard1893]. -/
-private lemma re_det_gram_projected_rows_le_one {a N r : Type} [Fintype a] [Fintype N] [Fintype r]
-    [DecidableEq a] [DecidableEq N] [DecidableEq r] {U : Matrix (a ⊕ N) (a ⊕ N) ℂ}
-    (hU : Uᴴ * U = 1) (ι : r → a ⊕ N) :
-    (Uᴴ.submatrix ι Sum.inr * (Uᴴ.submatrix ι Sum.inr)ᴴ).det.re ≤ 1 := by
-  let A := Uᴴ.submatrix ι Sum.inr
-  change (A * Aᴴ).det.re ≤ 1
-  refine (show (A * Aᴴ).det.re ≤ ∏ i : r, ∑ u : N, ‖A i u‖ ^ 2 from by
-    simpa only [conjTranspose_conjTranspose, conjTranspose_apply, norm_star]
-      using re_det_gram_le_prod_col_norm_sq Aᴴ).trans ?_
-  refine prod_le_one₀ (fun _ _ ↦ by positivity) fun i _ ↦ ?_
-  let j := ι i
-  have hi : ∑ v : a ⊕ N, ‖U v j‖ ^ 2 = 1 := by
-    simpa [Matrix.mul_apply, Complex.conj_mul', ← Complex.ofReal_pow] using
-      congrArg (fun P : Matrix (a ⊕ N) (a ⊕ N) ℂ ↦ (P j j).re) hU
-  rw [Fintype.sum_sum_type] at hi
-  simpa [A, j, Complex.norm_conj] using
-    (le_add_of_nonneg_left (sum_nonneg fun x _ ↦ sq_nonneg ‖U (Sum.inl x) j‖)).trans_eq hi
-
-open Matrix Finset in
-/-- Factor the determinant of `((0; X) | Z)` as `d * (A * X).det` for all `X`. The squared
-modulus of `d` is bounded by the product of the squared column norms of `Z`, and the real
-part of the Gram determinant `(A * Aᴴ).det` is at most `1`. -/
-private lemma exists_det_mul_fromRows {a N c : Type} [Fintype a] [Fintype N] [Fintype c]
-    [DecidableEq a] [DecidableEq N] {h : ℕ} (e : a ⊕ N ≃ Fin h ⊕ c)
-    (Z : Matrix (a ⊕ N) c ℂ) :
-    ∃ (d : ℂ) (A : Matrix (Fin h) N ℂ),
-      (∀ X : Matrix N (Fin h) ℂ,
-        ((fromCols (fromRows 0 X) Z).submatrix id e).det = d * (A * X).det) ∧
-      ‖d‖ ^ 2 ≤ ∏ b : c, ∑ x : a ⊕ N, ‖Z x b‖ ^ 2 ∧
-      (A * Aᴴ).det.re ≤ 1 := by
-  classical
-  let M (X : Matrix N (Fin h) ℂ) := (fromCols (fromRows 0 X) Z).submatrix id e
-  by_cases h_zero : ∀ X, (M X).det = 0
-  · refine ⟨0, 0, fun X ↦ by simpa using h_zero X, ?_, ?_⟩
-    · simpa only [norm_zero, zero_pow two_ne_zero] using
-        (prod_nonneg fun b _ ↦ sum_nonneg fun x _ ↦ sq_nonneg ‖Z x b‖)
-    · cases h <;> simp [Matrix.det_zero]
-  obtain ⟨X₀, hX₀⟩ := not_forall.mp h_zero
-  obtain ⟨U, hU, C, h_fixed⟩ :=
-    exists_unitary_orthogonal_to_fixed_columns e (fromRows 0 X₀) Z hX₀
-  let Q := Uᴴ.submatrix e.symm id
-  let A : Matrix (Fin h) N ℂ := Q.toRows₁.toCols₂
-  exact ⟨U.det * C.det, A, det_fromCols_fromRows_eq_mul e hU h_fixed,
-    norm_det_mul_det_sq_le_prod_col_norm_sq e hU h_fixed,
-    re_det_gram_projected_rows_le_one (mem_unitaryGroup_iff'.mp hU) (e.symm ∘ Sum.inl)⟩
-
 open Matrix in
 /-- Take the weight whose diagram is one column of height `h < card N` at the place `τ` in `Φ` and
 is empty at the other places; `WeylIndex` indexes a basis of its Weyl module. The determinant of the
@@ -316,7 +169,8 @@ lemma New.exists_toPoly_eq_det_and_weylNormSq_le {a N c : Type} [Fintype a] [Dec
   -- Gram–Schmidt gives the factorization `d * (A * X).det`. The determinant `(A * X).det`
   -- is the polynomial of one Weyl evaluation, so we scale that vector by `d`. The two
   -- Hadamard bounds control its squared norm.
-  obtain ⟨d, A, h_det, h_d, h_A⟩ := exists_det_mul_fromRows e Z
+  obtain ⟨d, A, h_A, h_det, h_d⟩ :=
+    Matrix.exists_det_fromCols_fromRows_zero_submatrix_eq_mul_det_and_norm_sq_le e Z
   let κ : Φ → ℕ → ℕ := Pi.single τ (Pi.single h 1)
   let y : (Σ _ : Φ, N) × ℕ → ℂ := fun (⟨_, u⟩, j) ↦ if hj : j < h then A ⟨j, hj⟩ u else 0
   have h_y (x : (Σ _ : Φ, N) × ℕ → ℂ) :
