@@ -158,6 +158,12 @@ private lemma abs_det_logDerivU_unitary_factor (ho : o.Injective) {ε ε' : n �
   exact TauCeti.DiscreteSeries.abs_det_comp_flagTangentMap_comp ho ε ε' (hB _ hy) (h_pos _ hy)
     skewCoordEquiv ℓ
 
+private lemma unitary_factor_inv_mul {x g u b : GL n ℂ}
+    (h : (↑(u * b) : Matrix n n ℂ) = (x : Matrix n n ℂ) * g) :
+    x⁻¹ * u = g * b⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq, mul_assoc, inv_mul_eq_iff_eq_mul]
+  exact Units.ext h
+
 /-- Change of variables in Cayley's chart along the unitary factor `y ↦ Φ (x * cayleyChart y)`:
 for any choice of unitary-Borel factorisation `Φ y * B y = y` on `openOrbit ε o`, there is a
 scalar rotation `u ∈ USign ε` bounding the pulled-back integral on `S ∩ D` by the Haar integral
@@ -179,10 +185,6 @@ private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) 
         ∫⁻ g, F g := by
   intro c D S
   -- `c y * (B (x * c y))⁻¹ = x⁻¹ * Φ (x * c y)` is a factorisation for `U(ε')`, which is unique.
-  have h_gl (y : Matrix n n ℝ) (hy : y ∈ S) :
-      (c y).val * (B (x * c y))⁻¹ = x⁻¹ * (Φ (x * c y)).val := by
-    rw [mul_inv_eq_iff_eq_mul, mul_assoc, eq_inv_mul_iff_mul_eq]
-    exact Units.ext (h_factor _ hy).symm
   have h_inv_pos (y : Matrix n n ℝ) (hy : y ∈ S) (i : n) :
       0 < (↑(B (x * c y))⁻¹ : Matrix n n ℂ) i i := by
     rw [TauCeti.val_inv_apply_self_of_mem_blockTriangularGroup ho (hB _ hy)]
@@ -190,7 +192,8 @@ private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) 
   have inj : (S ∩ D).InjOn fun y ↦ Φ (x * c y) := by
     rintro z ⟨hzS, hzD⟩ y ⟨hyS, hyD⟩ (hΦ : Φ (x * c z) = Φ (x * c y))
     have h_eq : (c z).val * (B (x * c z))⁻¹ = (c y).val * (B (x * c y))⁻¹ := by
-      rw [h_gl z hzS, h_gl y hyS, hΦ]
+      rw [← unitary_factor_inv_mul (x := x) (g := (c z).val) (h_factor _ hzS),
+        ← unitary_factor_inv_mul (x := x) (g := (c y).val) (h_factor _ hyS), hΦ]
     have h_c : (c z).val = (c y).val :=
       TauCeti.unitaryFactor_eq_of_mul_eq_mul_of_posDiag
         (fun i ↦ left_ne_zero_of_mul_eq_one (TauCeti.Fock.sign_mul_sign i)) ho
@@ -257,11 +260,8 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
         ⟨TauCeti.mem_blockTriangularGroup_iff.1 (hB _ mem), GeneralLinearGroup.det_ne_zero _⟩
       have mem_inv : (x : Matrix n n ℂ)⁻¹ * Φ (x * c y) ∈ openOrbit ε' o := by
         refine ⟨c y, (B (x * c y) : Matrix n n ℂ)⁻¹, hB_borel.inv, ?_⟩
-        have h_gl : x⁻¹ * (Φ (x * c y)).val = (c y).val * (B (x * c y))⁻¹ := by
-          rw [eq_mul_inv_iff_mul_eq, mul_assoc, inv_mul_eq_iff_eq_mul]
-          exact Units.ext (h_factor _ mem)
         rw [← Matrix.coe_units_inv, ← Matrix.coe_units_inv, ← Units.val_mul, ← Units.val_mul]
-        exact congrArg Units.val h_gl
+        exact congrArg Units.val (unitary_factor_inv_mul (x := x) (g := (c y).val) (h_factor _ mem))
       have f_eq : f (x * c y) = m y * f (Φ (x * c y)) := by
         have h := hf (Φ (x * c y)).val (B (x * c y) : Matrix n n ℂ) hB_borel
         rw [smul_eq_mul] at h
