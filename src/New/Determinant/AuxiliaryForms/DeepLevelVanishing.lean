@@ -680,16 +680,10 @@ to `x ↦ φ ((x ⊕ 1) g)` for all forms `φ` on `V ⊕ ⟨1⟩` of type `l'` a
 lemma exists_forall_eq_zero_of_petersson_restrict_eq_zero {t : n ⊕ Unit → ℤˣ}
     {l : NumberField.InfinitePlace D.E → HCParam s}
     {l' : NumberField.InfinitePlace D.E → HCParam t} {h_signs : s ⊕ᵥ 1 = t}
+    (h_size : HasDeepLevelSizes D n A L N β m)
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
     (h_gap' : ∀ w : NumberField.InfinitePlace D.E, (l' w).HasLargeGap (2 * A))
     (h_entry : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
-    (h_rank : 8 * (card n + 1) ^ 2 < A) (h_exponent : N < A)
-    (h_dim : 2 * D.f * (card n + 1) + 2 ≤ A)
-    (h_cusp : D.M * cuspConst D.E n D.cyclotomicConductor ^ 2 ≤ β)
-    (h_rank_pow : 2000 * (card n + L + 1) ^ 6 ≤ β) (h_places : D.f ≤ β)
-    (h_pow_le : β ^ (20 * A * (D.f + 1)) ≤ m)
-    (h_level : ∀ w : NumberField.InfinitePlace D.E,
-      m ^ (3 * card n + 2) ≤ ‖Φ w D.gridLevelGen.val‖)
     (h_place : ∀ w : NumberField.InfinitePlace D.E, ∃ ω : USign (s ⊕ᵥ (1 : Unit → ℤˣ)),
       ‖(ω : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β ∧
       volume.real {r : USign s | ‖(r : Matrix n n ℂ) - 1‖ ≤ 1} ≤ β ^ N *
@@ -707,7 +701,7 @@ lemma exists_forall_eq_zero_of_petersson_restrict_eq_zero {t : n ⊕ Unit → �
   subst h_signs
   choose ω hω_norm h_pair using h_place
   exact ⟨ω, fun y hy_level h_orth ↦ eq_zero_of_petersson_translate_eq_zero
-    ⟨h_rank, h_exponent, h_dim, h_cusp, h_rank_pow, h_places, h_pow_le, h_level⟩ h_gap h_gap'
+    h_size h_gap h_gap'
     h_entry hω_norm h_pair y.prop (mem_levelSpace_formRep_iff.1 hy_level) h_orth⟩
 
 end New.Exchange
@@ -842,12 +836,10 @@ lemma exists_eq_zero_of_orthogonal_gridLevelForms :
     D.exists_isSteep true
   have h_sizes := D.hasDeepLevelSizes_gridLevelForms
   exact Exchange.exists_forall_eq_zero_of_petersson_restrict_eq_zero (D.Y 0) (D.r ^ 4)
-    D.deepLevelScale
+    D.deepLevelScale h_sizes
     (h_gap := fun w ↦ (D.hasGap_signsY_paramW w).mono D.nat_le_of_hasLogBound)
     (h_gap' := fun w ↦ (D.hasGap_gridParam w true 0 0 0).neg.mono D.nat_le_of_hasLogBound)
-    (h_entry := D.abs_gridParam_zero_le false) h_sizes.rank_sq_lt h_sizes.exponent_lt h_sizes.dim_le
-      h_sizes.cuspConst_sq_le
-    h_sizes.rank_pow_le h_sizes.places_le h_sizes.pow_le h_sizes.pow_le_norm_gridLevelGen fun w ↦
+    (h_entry := D.abs_gridParam_zero_le false) fun w ↦
       D.exists_volume_le_mul_norm_integral_dsCoeff_gridParam (h_steep w) (h_steep' w)
 
 end GridLevelForms
