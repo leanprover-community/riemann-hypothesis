@@ -2,7 +2,6 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Lib.General.Groups.CharacterTheory
-import Lib.GaloisRep.Hilbert90.TameActions
 import TauCeti.RepresentationTheory.CharacterTable.InvariantExtension
 public import TauCeti.GroupTheory.SemidirectProduct
 
@@ -23,9 +22,9 @@ and `New.virtualChars` is the span of the characters.
 
 * `New.DescendsOnCoset`: the function `h` on `E` descends to `f` on `G` over the coset of `σ`:
   `h s = f γ` for every `s : E` with `π s = σ` and every `γ : G` with `s ^ orderOf σ = j γ`.
-* `New.IsRootChoice`, `New.exists_isRootChoice`: a conjugation-equivariant choice, for each `γ`, of
-  a root `r γ` over `σ` with `r γ ^ orderOf σ = j γ`, and its existence for the units of an algebra
-  over a finite field with a semilinear Galois action.
+* `New.IsRootChoice`: a conjugation-equivariant choice, for each `γ`, of a root `r γ` over `σ`
+  with `r γ ^ orderOf σ = j γ`. For `GL_n` over a finite field, `New.exists_isRootChoice_GL` in
+  `Lib.LocalGL.Shintani.CosetDescent` proves that one exists.
 * `New.IsRootChoice.exists_conj_eq_of_map_eq`, `New.IsRootChoice.index_mul_finMean_eq_classInner`:
   the roots meet every class over `σ`, and descent keeps inner products.
 * `New.IsRootChoice.descendsOnCoset_comp`: a function `g` invariant under the kernel of `π` descends
@@ -50,8 +49,7 @@ namespace New
 
 section CosetRoots
 
-open Finset Function Subgroup ComplexConjugate SemidirectProduct AddMonoidAlgebra
-  ZMod
+open Finset Function Subgroup ComplexConjugate SemidirectProduct
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -173,109 +171,7 @@ lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ
   rw [classInner_induceClassFn_of_surjective h_surj hχ.isClassFunction]
   exact (hχ.comp ρ).exists_classInner_eq h_virtual
 
-/-! ### Semidirect products: existence of roots, extension of characters -/
-
-/-- In the group algebra `k'[C]` of a finite commutative additive group `C` over a finite field
-extension `k'/k`, every basis element `single c 1` is the twisted norm of length `orderOf σ` of a
-unit under the coefficient action of `σ ∈ Gal(k'/k)`. -/
-private lemma exists_twistedNorm_eq_single {k k' C : Type*} [Field k] [Field k'] [Algebra k k']
-    [Finite k'] [AddCommGroup C] [Finite C] (σ : Gal(k'/k)) (c : C) :
-    ∃ z : k'[C]ˣ,
-      (↑((Units.map (mapAlgAut k C σ).toRingHom.toMonoidHom).twistedNorm (orderOf σ) z) : k'[C]) =
-        single c (1 : k') := by
-  let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
-  have h_tame : TauCeti.TameHilbert90.IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
-    have h_semi : Semiconj (algebraMap k' k'[C]) σ s := by simp [s, Semiconj]
-    refine (σ.isTameAtLevel_orderOf (isOfFinOrder_of_finite σ)).of_semiconj (algebraMap k' k'[C])
-      (RingHom.ext fun x ↦ (h_semi x).symm) ?_
-    -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
-    -- does not evaluate
-    ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]
-  -- `IsTameAtLevel.exists_prod_range_pow_apply_eq`: a σ-fixed unit of the finite ring `k'[C]` is
-  -- the norm of a unit
-  obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
-    (.inl (Module.finite_of_finite k'))
-    ((of k' C).toHomUnits (.ofAdd c)).isUnit (by simp [s]) (one_dvd _)
-  refine ⟨z, ?_⟩
-  let sU := Units.map s.toMonoidHom
-  have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
-    (fun _ ↦ rfl) (orderOf σ) z
-  calc
-    _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
-    _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
-      MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
-    _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
-
-/-- Let `S` be an algebra over the finite field `k'`, let `σ ∈ Gal(k'/k)` act on `Sˣ` through a
-`σ`-semilinear ring endomorphism `τ`, and let `j` embed the finite group `G` onto the units fixed by
-`σ`. Then there is `r : G → Sˣ ⋊ Gal(k'/k)` such that (a) `r` is a root choice: each `r γ` lies over
-`σ`, is an `(ord σ)`-th root of `j γ` and is compatible with conjugation, and any unit conjugating
-some `r δ` to some `r γ` lies in `j(G)`; and (b) the unit part of `r γ` lies in every
-`k'`-subalgebra that contains `j γ`. -/
-theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k'] [Ring S]
-    [Finite k'] [Algebra k' S] {β : Gal(k'/k) →* MulAut Sˣ} {σ : Gal(k'/k)} (τ : S →+* S)
-    (hβ : ∀ u : Sˣ, β σ u = τ u) (hτ : Semiconj (algebraMap k' S) σ τ) {j : G →* Sˣ}
-    (hj : Injective j) (h_range : ∀ u : Sˣ, u ∈ j.range ↔ β σ u = u) :
-    ∃ r : G → Sˣ ⋊[β] Gal(k'/k),
-      -- (a)
-      IsRootChoice rightHom σ (inl.comp j) r ∧
-      -- (b)
-      ∀ (B : Subalgebra k' S) (γ : G), ↑(j γ) ∈ B → ↑(r γ).left ∈ B := by
-  -- Let R = k'[C], with C cyclic of order |G| and σ acting on the coefficients. A generator of C
-  -- is the norm of a unit z of R. Evaluate the generator at j γ and put r γ = (z(γ), σ).
-  let C : Type := ZMod (Nat.card G)
-  let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
-  -- the evaluation map R → S that sends the generator to j γ; it turns σ on R into τ on S
-  let ev (γ : G) : k'[C] →ₐ[k'] S := lift k' S C
-    ⟨⟨fun c : Multiplicative C ↦ j (γ ^ c.toAdd.val), by simp⟩, by simp [C, val_add, pow_add]⟩
-  have h_fix (γ : G) : β σ (j γ) = j γ := (h_range (j γ)).mp ⟨γ, rfl⟩
-  have h_ev (γ : G) (z : k'[C]) : τ (ev γ z) = ev γ (s z) := by
-    induction z using induction_linear with
-    | zero => simp only [map_zero]
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | single c x =>
-      have hs_single : s (single c x) = single c (σ x) := by simp [s]
-      rw [hs_single]
-      simp only [ev, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def,
-        map_mul, hτ.eq, ← hβ, h_fix]
-  -- The twisted norm of z is the generator of the cyclic group algebra.
-  let sU := Units.map s.toMonoidHom
-  obtain ⟨z, h_norm⟩ := exists_twistedNorm_eq_single σ (1 : C)
-  -- Evaluation commutes with the action, so it carries this norm to j γ.
-  have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
-    let ψ := Units.map (ev γ).toMonoidHom
-    have hψ (u : k'[C]ˣ) : ψ (sU u) = (β σ).toMonoidHom (ψ u) :=
-      Units.ext ((h_ev γ u).symm.trans (hβ (ψ u)).symm)
-    rw [mk_eq_inl_mul_inr, TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one]
-    apply congrArg inl
-    change (β σ).toMonoidHom.twistedNorm (orderOf σ) (ψ z) = j γ
-    rw [← MonoidHom.map_twistedNorm ψ hψ]
-    apply Units.ext
-    change ev γ (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = ↑(j γ)
-    rw [h_norm]
-    simp only [ev, lift_single, one_smul, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
-      val_one_eq_one_mod, pow_mod_natCard, pow_one]
-  -- z(γ) is a polynomial in j γ, so it follows conjugation
-  have h_conj {γ : G} (δ : G) (u : Sˣ) (h_eq : j γ = u * j δ * u⁻¹) :
-      z.map ↑(ev γ) = u * z.map ↑(ev δ) * u⁻¹ := by
-    simp [Units.ext_iff, ev, AddMonoidAlgebra.lift_apply, Finsupp.sum, h_eq, u.conj_pow, mul_sum,
-      sum_mul]
-  refine ⟨fun γ ↦ ⟨z.map ↑(ev γ), σ⟩,
-    ⟨inl_injective.comp hj, fun γ ↦ rfl, h_root, fun v γ ↦ ?_, ?_⟩, fun B γ hγ ↦ ?_⟩
-  · ext <;> simp [(h_range _).1, h_conj γ (j v)]
-  · -- if u conjugates r δ to r γ, it conjugates j δ to j γ (take powers) and so z(δ) to z(γ);
-    -- comparing with u z(δ) σ(u)⁻¹ = z(γ) gives σ(u) = u
-    rintro ⟨u, _⟩ γ δ rfl h_conj_root
-    have h_j : j γ = u * j δ * u⁻¹ := by
-      -- `mk_eq_inl_mul_inr` is left out: it splits `r γ` into `inl _ * inr σ`, and the power of
-      -- that product is not reduced
-      simpa [h_root, -mk_eq_inl_mul_inr] using
-        congrArg (fun x ↦ (x ^ orderOf σ).left) h_conj_root.symm
-    have h_fixed : β σ u = u := by
-      simpa [h_conj δ u h_j] using congrArg SemidirectProduct.left h_conj_root
-    obtain ⟨a, ha⟩ : ∃ a : G, j a = u := (h_range u).mpr h_fixed
-    exact ⟨a, congrArg inl ha⟩
-  · simp [ev, AddMonoidAlgebra.lift_apply, Finsupp.sum, sum_mem, B.smul_mem, pow_mem hγ]
+/-! ### Semidirect products: extension of characters -/
 
 open scoped Classical in
 /-- On a semidirect product `G ⋊ Γ`, take the function equal to `u` on `G` and to `w` off `G`. Its

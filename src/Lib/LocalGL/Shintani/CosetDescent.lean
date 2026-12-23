@@ -3,10 +3,10 @@ module
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.LocalGL.Shintani.CosetRootChoice
 public import Lib.LocalGL.Green.HallAlgebra
-import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.LocalGL.Green.CuspidalFunctions
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.SemidirectProduct.NormHom
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedRoot
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shintani.EigenvalueLift
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shintani.Lift
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shintani.TorusLift
@@ -245,22 +245,29 @@ lemma exists_isRootChoice_GL [Finite k'] (hσ : HasFixedField k₀ σ) :
       -- (b) the matrix part of `r γ` lies in every subalgebra that contains `γ`
       ∀ (B : Subalgebra k' (Matrix n n k')) (γ : GL n k₀),
         (γ.map (algebraMap k₀ k')).val ∈ B → (r γ).left.val ∈ B := by
-  have : Finite k₀ := Finite.of_injective _ (algebraMap k₀ k').injective
-  let j : GL n k₀ →* GL n k' := map (algebraMap k₀ k')
-  -- A matrix over `k'` is fixed by `σ` exactly when its entries lie in `k₀`.
-  have h_fixed (u : GL n k') : u ∈ j.range ↔ galActionGL k k' n σ u = u := by
-    refine ⟨?_, exists_gl_map_eq_of_fixed (σ := σ.toRingHom) (RingHom.injective _) hσ.ge⟩
-    rintro ⟨g, rfl⟩
-    ext
-    exact hσ.le ⟨_, rfl⟩
-  -- `σ` acts on `GL n k'` through the ring map that applies `σ` to each entry.
-  have h_act (u : GL n k') :
-      (galActionGL k k' n σ u : Matrix n n k') = RingHom.mapMatrix (σ : k' →+* k') u := rfl
-  have h_semiconj :
-      Semiconj (algebraMap k' (Matrix n n k')) σ (RingHom.mapMatrix (σ : k' →+* k')) := by
-    simp [algebraMap, Semiconj]
-  exact exists_isRootChoice _ h_act h_semiconj
-    (by simp [Injective, GeneralLinearGroup.ext_iff]) h_fixed
+  -- `galActionGL` is Tau Ceti's entrywise action of the Galois group.
+  have h_action : galActionGL k k' n = TauCeti.glMapMulAut n k' Gal(k'/k) := by
+    ext τ u i l
+    simp [galActionGL]
+  unfold GalSemidirect
+  rw [h_action]
+  obtain ⟨ρ, hρ, hρ_mem⟩ := TauCeti.exists_isTwistedRoot_glMapMulAut (n := n) σ
+    (orderOf_injective (MulAction.toPermHom _ k') MulAction.toPerm_injective σ)
+  -- `GL n k₀` is the group of matrices over `k'` fixed by `σ`.
+  let e := TauCeti.fixedSubgroupGlMapMulAutEquiv (n := n) (G := Gal(k'/k)) hσ
+  have he (γ : GL n k₀) : (e γ : GL n k') = γ.map (algebraMap k₀ k') :=
+    TauCeti.coe_fixedSubgroupGlMapMulAutEquiv_apply hσ γ
+  -- The root of `γ` is `ρ γ` times `σ`; its properties are those of the twisted root function.
+  refine ⟨fun γ ↦ inl (ρ (e γ)) * inr σ,
+    ⟨inl_injective.comp (map_injective (RingHom.injective _)), fun γ ↦ by simp, fun γ ↦ ?_,
+      fun v γ ↦ ?_, fun x γ δ hx h ↦ ?_⟩, fun B γ hγ ↦ ?_⟩
+  · simpa [he] using hρ.inl_mul_inr_pow_orderOf (e γ)
+  · simpa [he] using
+      (hρ.inl_mul_mul_inv (e v).2 (γ := e γ) (δ := e (v * γ * v⁻¹)) (by simp)).symm
+  · obtain ⟨u, rfl⟩ : x ∈ inl.range := range_inl_eq_ker_rightHom.ge hx
+    obtain ⟨v, hv⟩ := e.surjective ⟨u, (hρ.map_eq_self_and_mul_mul_inv_eq h).1⟩
+    exact ⟨v, congrArg inl ((he v).symm.trans (congrArg Subtype.val hv))⟩
+  · simpa using Algebra.adjoin_le (Set.singleton_subset_iff.2 (he γ ▸ hγ)) (hρ_mem (e γ))
 
 /-- Φ descends to a class function F' over k' itself exactly when F' is the restriction of Φ to
 GL_n(k'). -/
