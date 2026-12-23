@@ -139,8 +139,6 @@ maps for each `w ∣ ℓ`, and an element `γ_*` that acts by a scalar. The set 
 finite. -/
 structure SelmerDatum (S₀ : Finset (FinPlace E)) (g₀ : Gal(Ω/E)) (O : Type) [CommRing O]
     [PadicIntegerRing O ℓ] (n : Type) [Fintype n] [DecidableEq n] where
-  /-- The rank of `T` is at least `1`. -/
-  nonempty : Nonempty n
   /-- The action on the lattice `T = O ^ n`. -/
   ρ : Gal(Ω/E) →* Matrix n n O
   /-- The action is continuous: its reductions modulo powers of `ℓ` are locally constant. -/
@@ -160,8 +158,8 @@ structure SelmerDatum (S₀ : Finset (FinPlace E)) (g₀ : Gal(Ω/E)) (O : Type)
   /-- `Z_w` contains the coboundaries. -/
   coboundary_mem_Z (w : placesDividing E ℓ) (b : n → O) :
     (fun g : decompGroup Gal(Ω/E) (placeOver w.val) ↦ ρ g • b - b) ∈ Z w
-  /-- `T / ϖ` is absolutely irreducible, in Burnside's form: the matrices `ρ g` span all
-  matrices. -/
+  /-- The matrices `ρ g` span all matrices. For nonempty `n` this says that `T / ϖ` is absolutely
+  irreducible (Burnside). -/
   span_range_eq_top : Submodule.span O (Set.range ρ) = ⊤
   /-- `∑ (rk Z_w - r') ≤ f r'`, summed over `w ∣ ℓ`, where `r'` is the rank of `T` and `f` is the
   number of infinite places. -/

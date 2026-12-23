@@ -299,7 +299,6 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_ne_top (hrow : IsMainSumma
     simp [hrow.conjGal_inv_eq_smul_one hu h_span_top hζ, cyclotomicInv,
       cyclotomicChar_eq_one_of_mem_inertiaAbove ⟨v, hv_ℓ, hγ⟩]
   refine ⟨{
-    nonempty := hrow.nonempty
     ρ := u
     isLocallyConstant M s := (isOpen_discrete s).preimage
       ((hu.continuous hrow.continuous).matrix_map continuous_quot_mk)
