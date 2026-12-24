@@ -1,13 +1,11 @@
 module
 
 import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
-import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Norm.Uniformizer
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
-import Lib.Adelic.Reduction.FirstMinimumShortBases
 import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.FrobeniusOrbits
@@ -134,48 +132,21 @@ end SplitPlaceCount
 
 section QuadraticStep
 
-open NumberField IsDedekindDomain HeightOneSpectrum Ideal Nat ZMod decompGroup QZChar
+open NumberField IsDedekindDomain HeightOneSpectrum Ideal Nat decompGroup QZChar
   Cohomology QuadField algebraMap
 
-/-- For `R ≠ 0` divisible by `4` and `n ≠ 0` there is `D ≡ -1 (mod R)` that is a norm `α * star α`
+/-- For `R ≠ 0` and `n ≠ 0` there is `D ≡ -1 (mod R)` that is a norm `α * star α`
 from `𝓞 E` and such that `-D` is a uniformiser at some place `P` prime to `n`. -/
 lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E]
-    [HasEnoughRootsOfUnity E 5040] {R n : ℕ} (hR : R ≠ 0) (h4 : 4 ∣ R) (hn : n ≠ 0) :
+    [HasEnoughRootsOfUnity E 5040] {R n : ℕ} (hR : R ≠ 0) (hn : n ≠ 0) :
     ∃ (D : ℕ) (α : 𝓞 E) (P : FinPlace E),
       R ∣ D + 1 ∧ α * star α = D ∧ ↑n ∉ P.asIdeal ∧
       P.valuation E ↑(-D : 𝓞 E) = WithZero.exp (-1) := by
-  obtain ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩ :=
-    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
-  obtain ⟨j, b, _, hRb⟩ := exists_eq_two_pow_mul_odd hR
-  let C : ℕ := 1 + b * (2 + 8 * b)
-  have hC : C.Coprime R := by cases j <;> simp [hRb, C, coprime_mul_iff_right, parity_simps]
-  have : NeZero R := ⟨hR⟩
-  obtain ⟨q, hq_large, hq, hq_mod⟩ : ∃ q > C * n * absNorm (differentIdeal ℤ (𝓞 E)),
-      q.Prime ∧ (q : ZMod R) = (-unitOfCoprime C hC)⁻¹ :=
-    forall_exists_prime_gt_and_eq_mod (-unitOfCoprime C hC)⁻¹.isUnit _
-  have hD : R ∣ C * q + 1 :=
-    (natCast_eq_zero_iff ..).mp (by simp [hq_mod, neg_add_eq_zero])
-  have : Fact q.Prime := ⟨hq⟩
-  have hq_mod_four : q % 4 ≠ 3 := by grind [h4.trans hD, Nat.mul_mod C q 4]
-  obtain ⟨s, t, hst⟩ : ∃ s t : ℕ, s ^ 2 + t ^ 2 = q := Prime.sq_add_sq hq_mod_four
-  obtain ⟨P, hP⟩ := FinPlace.exists_natCast_mem E q
-  obtain ⟨⟨hCP, hnP⟩, h_different⟩ :
-      (↑C ∉ P.asIdeal ∧ ↑n ∉ P.asIdeal) ∧ ↑(absNorm (differentIdeal ℤ (𝓞 E))) ∉ P.asIdeal := by
-    simpa [hq.dvd_mul, ← P.natCast_mem_iff_dvd hP, hn, C, NeZero.ne] using
-      fun h ↦ eq_zero_of_dvd_of_lt h hq_large
-  refine ⟨C * q, (1 + 2 * b * ω) * (s + t * i), P, hD, ?_, hnP, ?_⟩
-  · have h_star : star ((1 + 2 * (b : 𝓞 E) * ω) * (s + t * i)) =
-        (1 + 2 * (b : 𝓞 E) * star ω) * (s - t * i) := by simp [hi_star, sub_eq_add_neg]
-    rw [h_star]; push_cast [C, ← hst]
-    linear_combination ((s : 𝓞 E) ^ 2 - (t : 𝓞 E) ^ 2 * i * i) *
-        (2 * (b : 𝓞 E) * hω_trace + 4 * (b : 𝓞 E) ^ 2 * hω_norm) -
-      (1 + 2 * (b : 𝓞 E) + 8 * (b : 𝓞 E) ^ 2) * (t : 𝓞 E) ^ 2 * hi_sq
-  · have h_unram : ↑q ∉ P.asIdeal ^ 2 :=
-      fun hq2 ↦ h_different (le_of_dvd (dvd_differentIdeal_of_mem_sq hq2) (absNorm_mem _))
-    have hq_val : P.intValuation q = WithZero.exp (-1) := by
-      simp [hP, h_unram, intValuation_eq_exp_neg_multiplicity,
-        multiplicity_eq_of_dvd_of_not_dvd (k := 1), NeZero.ne]
-    exact (valuation_of_algebraMap ..).trans (by simp [hCP, hq_val])
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
+  have h₄ : IsPrimitiveRoot (ζ ^ 1260) 4 := hζ.pow (by norm_num) (by norm_num)
+  have h₇ : IsPrimitiveRoot (ζ ^ 720) 7 := hζ.pow (by norm_num) (by norm_num)
+  obtain ⟨D, α, P, hD, hα, hnP, hP⟩ := h₄.exists_norm_uniformizer h₇ hR hn
+  exact ⟨D, α, P, hD, hα, hnP, by simpa using hP⟩
 
 /-! ### Kummer sign homomorphism and quadratic character -/
 
@@ -451,7 +422,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
     not_le.mpr (Nat.lt_pow_self w.one_lt_q) <| by
       simpa [k] using Int.natAbs_le_of_dvd_ne_zero (absNorm_dvd_norm_of_mem h_mem) (by simp)
   obtain ⟨D, α, P, ⟨M, hM⟩, hα, hnP, hP⟩ := exists_norm_uniformiser E (R := 4 * n * (2 * n) ^ k)
-    (by positivity) ((dvd_mul_right 4 n).mul_right _) hn
+    (by positivity) hn
   have hD_mod_four : Fact (D % 4 = 3) := ⟨by rw [mul_assoc, mul_assoc] at hM; omega⟩
   have hD (w : FinPlace E) (hw : 2 ∈ w.asIdeal ∨ ↑n ∈ w.asIdeal) : ↑(D + 1) ∈ w.asIdeal ^ k := by
     simp [hM, pow_mem_pow (w.isPrime.mul_mem_iff_mem_or_mem.mpr hw), mul_mem_left, mul_mem_right]
