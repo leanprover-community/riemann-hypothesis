@@ -5,7 +5,6 @@ import Mathlib.Data.Set.Finite.Monad
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
-import TauCeti.NumberTheory.NumberField.ResidueDegree
 public import Lib.Adelic.Adeles.Basic
 public import Lib.ClassField.Places.GaloisDefs
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -16,7 +15,7 @@ import Lib.ClassField.Places.DecompositionCompletion
 
 The qualitative form of Chebotarev's theorem used in the proof: `New.chebotarev`, deduced from
 Tau Ceti's Chebotarev density theorem for primes of residue degree one over `ℚ`
-(`NumberField.Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one`).
+(`NumberField.Chebotarev.exists_notMem_prime_absNorm_mem_frobeniusPrimeSet`).
 
 Notions from other files:
 * `New.IsFrob`: `σ` stabilises the valuation subring `A` and `σ • x ≡ x ^ q` modulo the maximal
@@ -83,24 +82,6 @@ private lemma exists_isPlaceOver_and_inv_mul_mem_of_isArithFrobAt {U : Subgroup 
   rw [← L.restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
   exact h_eq.symm
 
-/-- Given a finite Galois extension `L / K` inside `Ω`, an automorphism `gL : L ≃ₐ[K] L`, and a
-finite set `S` of finite places of `K`, there is a finite place `v ∉ S` with prime norm `v.q` lying
-in `NumberField.Chebotarev.frobeniusPrimeSet K L (ConjClasses.mk gL)`. -/
-private lemma exists_mem_frobeniusPrimeSet_and_prime_q (L : IntermediateField K Ω)
-    [NumberField L] [IsGalois K L] (gL : L ≃ₐ[K] L) {S : Set (FinPlace K)}
-    (hS : S.Finite) :
-    ∃ v : FinPlace K, v ∉ S ∧ v.q.Prime ∧
-      v ∈ NumberField.Chebotarev.frobeniusPrimeSet K L (ConjClasses.mk gL) := by
-  have h_inf :
-      (NumberField.Chebotarev.frobeniusPrimeSet K L (ConjClasses.mk gL) ∩
-        {v : FinPlace K | v.asIdeal.inertiaDeg ℤ = 1}).Infinite :=
-    NumberField.Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one K L _
-  obtain ⟨(v : FinPlace K), ⟨hv_frob, hv_deg⟩, hv_notMem⟩ := (h_inf.sdiff hS).nonempty
-  have hv_prime : v.q.Prime := by
-    rw [FinPlace.q, TauCeti.absNorm_eq_rationalPrimeBelow_pow, hv_deg, pow_one]
-    exact TauCeti.prime_rationalPrimeBelow v
-  exact ⟨v, hv_notMem, hv_prime, hv_frob⟩
-
 /-- Chebotarev's theorem, existence form (no density is given). Let `W` be a nonempty open subset of
 the absolute Galois group `Gal(Ω/K)` of the number field `K`, and `S` a finite set of finite places
 of `K`. Then (a) some place `v ∉ S` has prime norm `v.q` (the size of its residue field), with a
@@ -136,7 +117,7 @@ lemma chebotarev {W : Set Gal(Ω/K)} (hW : IsOpen W) (hW_ne : W.Nonempty) {S : S
   obtain ⟨v, hv_notMem, hv_prime, hv_frob⟩ :
       ∃ v : FinPlace K, v ∉ S ∧ v.q.Prime ∧
         v ∈ NumberField.Chebotarev.frobeniusPrimeSet K L (ConjClasses.mk gL) :=
-    exists_mem_frobeniusPrimeSet_and_prime_q L gL hS
+    NumberField.Chebotarev.exists_notMem_prime_absNorm_mem_frobeniusPrimeSet hS _
   -- Realise `gL` as the arithmetic Frobenius at a prime `Q` of `𝓞 L` over `v`, and lift `Q` to a
   -- place `A` of `Ω`.
   obtain ⟨⟨Q, hQ_prime, hQ_over⟩, hgL_frob⟩ :=
