@@ -426,7 +426,8 @@ lemma RealPlace.frameCols_mul_mul_subframeCols (hZ : realFrameGram γ = Z) :
 /-- The columns of `ω` are a basis with Gram matrix `-1` of a subspace of the negative space at `y`.
 Their products with the subframe `e₁, …, e_i, z` form the lower triangular matrix `L`, and those
 with the whole frame are the ones that orthogonality to `I = A ∩ γ A` dictates when the frames `f`
-and `γ f` have the products `Z`. -/
+and `γ f` have the products `Z`. Such a basis exists only if the block of `Z` at the subframe is
+invertible (`IsTriangularBasis.det_subframeBlock_ne_zero`). -/
 structure RealPlace.IsTriangularBasis (y : 𝔰.G₁) (Z : 𝔰.FrameMatrix)
     (ω : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ) (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) :
     Prop where
@@ -499,21 +500,34 @@ namespace RealPlace.IsTriangularBasis
 
 variable {hi}
 
-/-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible and `(ω, L)` is a triangular
-basis at `y ∈ G₁`, the products of the subframe with `ω` form the matrix `L`. -/
-lemma conjTranspose_subframeCols_mul_J₁_mul_eq (h : IsTriangularBasis hi y Z ω L)
-    (hδ : (subframeBlock hi Z).det ≠ 0) : (subframeCols hi)ᴴ * 𝔰.J₁ * ω = L := by
-  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc 𝔰.frameColsᴴ,
-    h.products_eq, ← Matrix.mul_assoc, inclMatrix_mul_dualProducts hi hδ, Matrix.one_mul]
+/-- A triangular basis exists only when the block of `Z` at the subframe `e₁, …, e_i, z` is
+invertible. If the block were singular, its inverse in `dualProducts` would be `0` by Mathlib's
+convention, so the products of `ω` with the frame would vanish. Then `ω` would vanish too, as its
+columns lie in `y V₋`; but the Gram matrix of `ω` is `-1`. -/
+lemma det_subframeBlock_ne_zero (h : IsTriangularBasis hi y Z ω L) :
+    (subframeBlock hi Z).det ≠ 0 := by
+  intro h_det
+  have h_products : 𝔰.frameColsᴴ * 𝔰.J₁ * ω = 0 := by
+    rw [h.products_eq, dualProducts, nonsing_inv_apply_not_isUnit _ (by simp [h_det]),
+      Matrix.mul_zero, Matrix.zero_mul]
+  have hω : ω = 0 := by rw [eq_mul_of_J₁_mul_eq_neg h.J₁_mul, h_products, Matrix.mul_zero]
+  simpa [hω] using h.gram_eq_neg_one
 
-/-- Let `γ, y ∈ G₁`, let `Z` be the matrix of products of the frames `f` and `γ f` and let its block
-at the subframe `e₁, …, e_i, z` be invertible. Then a triangular basis `ω` is a negative basis: its
-columns lie in `y V₋`, pair perfectly with the subframe and are orthogonal to `A ∩ γ A`. -/
-lemma isNegativeBasis (h : IsTriangularBasis hi y Z ω L)
-    (hZ : realFrameGram γ = Z) (hδ : (subframeBlock hi Z).det ≠ 0) :
+/-- If `(ω, L)` is a triangular basis at `y ∈ G₁`, the products of the subframe
+`e₁, …, e_i, z` with `ω` form the matrix `L`. -/
+lemma conjTranspose_subframeCols_mul_J₁_mul_eq (h : IsTriangularBasis hi y Z ω L) :
+    (subframeCols hi)ᴴ * 𝔰.J₁ * ω = L := by
+  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc 𝔰.frameColsᴴ,
+    h.products_eq, ← Matrix.mul_assoc, inclMatrix_mul_dualProducts hi h.det_subframeBlock_ne_zero,
+    Matrix.one_mul]
+
+/-- Let `γ, y ∈ G₁` and let `Z` be the matrix of products of the frames `f` and `γ f`. Then a
+triangular basis `ω` is a negative basis: its columns lie in `y V₋`, pair perfectly with the
+subframe `e₁, …, e_i, z` and are orthogonal to `A ∩ γ A`. -/
+lemma isNegativeBasis (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ = Z) :
     IsNegativeBasis hi γ y ω := by
   have h_det : ((subframeCols hi)ᴴ * 𝔰.J₁ * ω).det ≠ 0 := by
-    rw [h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ]
+    rw [h.conjTranspose_subframeCols_mul_J₁_mul_eq]
     exact h.det_ne_zero
   refine ⟨h.J₁_mul, fun x x' h_shared hx ↦ ?_, h_det⟩
   -- A vector of `I` lies in `γ A`, so it is orthogonal to the frame of `γ`.
@@ -540,30 +554,27 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
   rw [dotProduct_comm, col_mul_eq_mulVec_col]
   exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_w, mul_one])
 
-/-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
-triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
-both moved by `y⁻¹`. -/
+/-- The entry `L a l` of a triangular basis is the product for the form `J₁` of the `a`-th vector
+of the subframe `e₁, …, e_i, z` with `ω_l`, both moved by `y⁻¹`. -/
 lemma apply_eq_frameVector_dotProduct (h : IsTriangularBasis hi y Z ω L)
-    (hδ : (subframeBlock hi Z).det ≠ 0) (a l : Fin (i + 1)) :
+    (a l : Fin (i + 1)) :
     L a l = star (frameVector y (subframeIndex hi a)).ofLp ⬝ᵥ
       (𝔰.J₁ * (((y⁻¹ : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) * ω)).col l := by
   have h_col : (y⁻¹.val.val * subframeCols hi).col a =
       (frameVector y (subframeIndex hi a)).ofLp := by
     rw [← Matrix.mul_assoc, mul_inclMatrix, mul_inclMatrix]
     rfl
-  rw [← h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ, ← U.gram_invariant y⁻¹, Matrix.mul_assoc,
-    ← h_col]
+  rw [← h.conjTranspose_subframeCols_mul_J₁_mul_eq, ← U.gram_invariant y⁻¹,
+    Matrix.mul_assoc, ← h_col]
   rfl
 
-/-- If the frame vectors `y⁻¹ f_a` have length at most `ρ` and the block of `Z` at the subframe
-`e₁, …, e_i, z` is invertible, then `|det L| ≤ ρ ^ (i + 1)` for every triangular basis `(ω, L)`
-at `y`. -/
-lemma norm_det_le (h : IsTriangularBasis hi y Z ω L)
-    (hδ : (subframeBlock hi Z).det ≠ 0) {ρ : ℝ} (hρ : y ∈ frameBox ρ) :
+/-- If the frame vectors `y⁻¹ f_a` have length at most `ρ`, then `|det L| ≤ ρ ^ (i + 1)` for
+every triangular basis `(ω, L)` at `y`. -/
+lemma norm_det_le (h : IsTriangularBasis hi y Z ω L) {ρ : ℝ} (hρ : y ∈ frameBox ρ) :
     ‖L.det‖ ≤ ρ ^ (i + 1) := by
   rw [det_of_isLowerTriangular L h.triangular, norm_prod, ← Fin.prod_const]
   refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun l _ ↦ ?_
-  rw [h.apply_eq_frameVector_dotProduct hδ]
+  rw [h.apply_eq_frameVector_dotProduct]
   exact (h.norm_dotProduct_J₁_mul_col_le_norm _ l).trans (hρ _)
 
 /-- As `L` is triangular, its determinant has the modulus of that of its leading block of order
@@ -611,15 +622,14 @@ lemma gram_differenceX₀ (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGra
   gram_definiteCols_mul_eq (h.conjTranspose_frameCols_mul_J₁_mul_sub_eq_zero hZ)
 
 /-- **A lower bound for the ratio.** Let norm-one pairs occur for `γ ∈ G₁` from level `j`, with
-`i = min ϱ j` and `Z` the products of the two frames. Let the determinant `δ` of the block of the
-subframe in `Z` be nonzero, let `(ω, L)` be a triangular basis at `y`, and let the columns of
+`i = min ϱ j` and `Z` the products of the two frames. Let `δ` be the determinant of the block of
+the subframe in `Z`, let `(ω, L)` be a triangular basis at `y`, and let the columns of
 `v = differenceX₀ hi γ Z ω L` be the parts in `X₀` of `ω'_l - ω_l`, for the basis `ω'` of the span
 of `γ e₁, …, γ e_i, γ z` with products `L` with the subframe. Then the ratio `ν(y)` of the volumes
 of the projections of `γ f` and `f` to `y V₋` satisfies
 `ν(y) ≥ 2 ^ (-i - 1) |δ| det (1 + v vᴴ) / |det L|²`. -/
 lemma norm_det_mul_le_volumeRatio (h : IsTriangularBasis hi y Z ω L)
-    (hZ : realFrameGram γ = Z) (hγ : NormOnePairOccursFrom j γ)
-    (hij : i = min 𝔰.ϱ j) (hδ : (subframeBlock hi Z).det ≠ 0) :
+    (hZ : realFrameGram γ = Z) (hγ : NormOnePairOccursFrom j γ) (hij : i = min 𝔰.ϱ j) :
     ‖(subframeBlock hi Z).det‖ * ‖(1 + differenceX₀ hi γ Z ω L * (differenceX₀ hi γ Z ω L)ᴴ).det‖ ≤
       2 ^ (i + 1) * ‖L.det‖ ^ 2 * volumeRatio γ y := by
   -- With `K = ωᴴ J ω'`, expanding the products of `ω' - ω` gives `-K - Kᴴ ≥ 1 + vᴴ v`, as the
@@ -646,8 +656,8 @@ lemma norm_det_mul_le_volumeRatio (h : IsTriangularBasis hi y Z ω L)
       L := by
       simp only [K, hω', imageBasis, conjTranspose_mul, conjTranspose_conjTranspose,
         isHermitian.eq, Matrix.mul_assoc]
-    rw [(h.isNegativeBasis hZ hδ).volumeRatio_eq hi hγ hij,
-      h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ, det_neg, h_factor]
+    rw [(h.isNegativeBasis hZ).volumeRatio_eq hi hγ hij,
+      h.conjTranspose_subframeCols_mul_J₁_mul_eq, det_neg, h_factor]
     simp only [det_mul _ L, det_mul _ _⁻¹, det_conjTranspose, det_nonsing_inv, Ring.inverse_eq_inv,
       norm_mul, norm_pow, norm_neg, norm_one, one_pow, norm_star, norm_inv]
     field_simp
@@ -656,7 +666,7 @@ lemma norm_det_mul_le_volumeRatio (h : IsTriangularBasis hi y Z ω L)
     _ ≤ ‖(subframeBlock hi Z).det‖ * (2 ^ (i + 1) * ‖(-K).det‖) := by grw [h_ostrowski]
     _ = _ := by
       rw [h_det]
-      field_simp
+      field_simp [h.det_subframeBlock_ne_zero]
 
 end RealPlace.IsTriangularBasis
 
@@ -785,12 +795,10 @@ variable {γ : 𝔰.G₁} {i j : ℕ} {hi : i ≤ 𝔰.ϱ} {y : 𝔰.G₁} {Z : 
 namespace RealPlace.IsTriangularBasis
 
 /-- **The last column, top level.** Let `i = ϱ`, so that the subframe `e₁, …, e_i, z` is the whole
-frame, and let `Z` be any square matrix indexed by the frame whose block of the subframe (here all
-of `Z`) is invertible. If `y ∈ G₁` has length at most `θ` (`besselLength`, the infimum of
-`‖s y‖ + 1` over the Bessel subgroup), then `|L (last i) (last i)| ≤ θ` for every triangular basis
-`(ω, L)` at `y` for `Z`. -/
-lemma norm_last_le (h : IsTriangularBasis hi y Z ω L)
-    (hδ : (subframeBlock hi Z).det ≠ 0) (h_top : i = 𝔰.ϱ) {θ : ℝ}
+frame, and let `Z` be any square matrix indexed by the frame. If `y ∈ G₁` has length at most
+`θ` (`besselLength`, the infimum of `‖s y‖ + 1` over the Bessel subgroup), then
+`|L (last i) (last i)| ≤ θ` for every triangular basis `(ω, L)` at `y` for `Z`. -/
+lemma norm_last_le (h : IsTriangularBasis hi y Z ω L) (h_top : i = 𝔰.ϱ) {θ : ℝ}
     (hθ : besselLength y ≤ θ) : ‖L (last i) (last i)‖ ≤ θ := by
   -- Take `u` unipotent with `‖u y‖ ≤ θ`. The last vector `ω_z` is orthogonal to `A`, so its product
   -- with `z` is its product with `u⁻¹ z`.
@@ -803,7 +811,7 @@ lemma norm_last_le (h : IsTriangularBasis hi y Z ω L)
       (𝔰.J₁ * (y⁻¹.val.val * ω)).col 𝔰.top = L 𝔰.top 𝔰.top := by
     have h_terms (b : Fin (𝔰.ϱ + 1)) :
         star (frameVector y b).ofLp ⬝ᵥ (𝔰.J₁ * (y⁻¹.val.val * ω)).col 𝔰.top = L b 𝔰.top := by
-      rw [h.apply_eq_frameVector_dotProduct hδ, subframeIndex_self]
+      rw [h.apply_eq_frameVector_dotProduct, subframeIndex_self]
     rw [h_sum, WithLp.ofLp_sum, star_sum, sum_dotProduct, sum_univ_castSucc]
     simp only [WithLp.ofLp_smul, star_smul, smul_dotProduct, h_terms,
       h.triangular _ _ (castSucc_lt_last _), smul_zero, Finset.sum_const_zero, zero_add,
@@ -818,13 +826,12 @@ lemma norm_last_le (h : IsTriangularBasis hi y Z ω L)
 section LowerLevels
 
 variable (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ = Z)
-  (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0)
-include h hZ hγ hδ
+  (hγ : NormOnePairOccursFrom i γ)
+include h hZ hγ
 
-/-- Let norm-one pairs occur for `γ` from level `i`, let `Z` be the products of the frames with
-invertible subframe block, and let `(ω, L)` be a triangular basis at `y`. For the basis
-`ω' = imageBasis hi γ Z L`, the last vector `ω'_z` is `J₁`-orthogonal to `ω'_z - ω_z` and has
-`J₁`-square `-|L_zz|²`. -/
+/-- Let norm-one pairs occur for `γ` from level `i`, let `Z` be the products of the frames, and let
+`(ω, L)` be a triangular basis at `y`. For the basis `ω' = imageBasis hi γ Z L`, the last vector
+`ω'_z` is `J₁`-orthogonal to `ω'_z - ω_z` and has `J₁`-square `-|L_zz|²`. -/
 private lemma imageBasis_last_J₁_entries :
     ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * (imageBasis hi γ Z L - ω)) (last i) (last i) = 0 ∧
       ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * imageBasis hi γ Z L) (last i) (last i) =
@@ -840,8 +847,9 @@ private lemma imageBasis_last_J₁_entries :
   have h_last : (imageBasis hi γ Z L).col (last i) = 𝔰.frameCols *ᵥ t • x := by
     have ht_mul : t * -x 𝔰.top = L (last i) (last i) := by simp [t, hx_ne]
     have h_coeff : (subframeBlock hi Z)⁻¹ *ᵥ L.col (last i) = t • c := by
-      rw [← one_mulVec (t • c), ← nonsing_inv_mul _ hδ.isUnit, ← mulVec_mulVec, mulVec_smul,
-        h_block_mulVec, hL_col, ← Pi.single_smul, smul_eq_mul, ht_mul]
+      rw [← one_mulVec (t • c), ← nonsing_inv_mul _ h.det_subframeBlock_ne_zero.isUnit,
+        ← mulVec_mulVec, mulVec_smul, h_block_mulVec, hL_col, ← Pi.single_smul, smul_eq_mul,
+        ht_mul]
     rw [imageBasis, col_mul_eq_mulVec_col, ← mulVec_mulVec, h_coeff, mulVec_smul, h_shared,
       mulVec_smul]
   set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L
@@ -857,17 +865,17 @@ private lemma imageBasis_last_J₁_entries :
 
 /-- **The last column, lower levels.** Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, so
 that the flags of `f` and `γ f` share a vector at `z`, and let `Z` be the products of the two
-frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)` be a triangular basis at
-`y`: the vectors `ω` lie in `y V₋`, have Gram matrix `-1` and lower triangular products `L` with the
-subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
-let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
+frames. Let `(ω, L)` be a triangular basis at `y`: the vectors `ω` lie in `y V₋`, have Gram
+matrix `-1` and lower triangular products `L` with the subframe `e₁, …, e_i, z`. Let `ω'` be
+the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and let `v_z`, the
+last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
 `|L_zz|² = 1 + |v_z|²`. -/
 lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ :
     (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
       (differenceX₀ hi γ Z ω L).col (last i) := by
   -- The last vector `ω'_z` is orthogonal to `ω'_z - ω_z`. Hence
   -- `-1 = ⟨ω_z, ω_z⟩ = ⟨ω'_z, ω'_z⟩ + |v_z|² = -|L_zz|² + |v_z|²`.
-  obtain ⟨h_orth, h_self⟩ := imageBasis_last_J₁_entries h hZ hγ hδ
+  obtain ⟨h_orth, h_self⟩ := imageBasis_last_J₁_entries h hZ hγ
   set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L
   have h_expand : ωᴴ * 𝔰.J₁ * ω = (ω' - ω)ᴴ * 𝔰.J₁ * (ω' - ω) + ω'ᴴ * 𝔰.J₁ * ω' -
       (ω'ᴴ * 𝔰.J₁ * (ω' - ω) + (ω'ᴴ * 𝔰.J₁ * (ω' - ω))ᴴ) := by
@@ -888,14 +896,14 @@ lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ :
 end LowerLevels
 
 /-- **The last column.** Let norm-one pairs occur for `γ ∈ G₁` from level `j ≤ n = ϱ + 1`, let
-`i = min ϱ j` and let `Z` be the products of the frames `f` and `γ f`, with invertible block of the
-subframe `e₁, …, e_i, z`. Let `y` have length (`besselLength`) at most `θ`, let `(ω, L)` be a
-triangular basis at `y`, and let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of
-`ω'_z - ω_z` for the basis `ω'` of the span of `γ e₁, …, γ e_i, γ z` with products `L` with the
-subframe. Then `|L_zz|² ≤ θ ^ (2 (j - i)) (1 + |v_z|²)`. -/
+`i = min ϱ j` and let `Z` be the products of the frames `f` and `γ f`. Let `y` have length
+(`besselLength`) at most `θ`, let `(ω, L)` be a triangular basis at `y`, and let `v_z`, the last
+column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z` for the basis `ω'` of the span
+of `γ e₁, …, γ e_i, γ z` with products `L` with the subframe `e₁, …, e_i, z`. Then
+`|L_zz|² ≤ θ ^ (2 (j - i)) (1 + |v_z|²)`. -/
 lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ = Z)
     (hγ : NormOnePairOccursFrom j γ) (hj : j ≤ 𝔰.n) (hij : i = min 𝔰.ϱ j)
-    (hδ : (subframeBlock hi Z).det ≠ 0) {θ : ℝ} (hθ : besselLength y ≤ θ) :
+    {θ : ℝ} (hθ : besselLength y ≤ θ) :
     ‖L (last i) (last i)‖ ^ 2 ≤ θ ^ (2 * (j - i)) *
       ‖(1 + vecMulVec ((differenceX₀ hi γ Z ω L).col (last i))
         (star ((differenceX₀ hi γ Z ω L).col (last i)))).det‖ := by
@@ -904,7 +912,7 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
   rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
   obtain h_low | h_top := le_or_gt j 𝔰.ϱ
   · obtain rfl : i = j := hij.trans (min_eq_right h_low)
-    rw [← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
+    rw [← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ]
     simp
   · have h_one_le : 1 ≤ ‖1 + star w ⬝ᵥ w‖ := by
       have h_nonneg : 0 ≤ (star w ⬝ᵥ w).re :=
@@ -912,7 +920,7 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
       exact Complex.one_le_norm_one_add h_nonneg
     have h_sub : j - i = 1 := by lia
     rw [h_sub, mul_one]
-    grw [h.norm_last_le hδ (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]
+    grw [h.norm_last_le (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]
 
 /-- The leading `i × i` block of `L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ`. -/
 private def leadingBlock (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) :
@@ -937,7 +945,7 @@ definite `G` with `‖L_last‖² ≤ θ ^ (2 e) ‖det G‖` and any shift `c`,
 `majorant hi Z L G c` over `A : Fin i → 𝔰.κ → ℂ` gives at most
 `(2 ρ²) ^ ((i + 1) i) (2 ^ (i + 1) θ ^ (2 e)) ^ k / ‖det Z_block‖ ^ (k + i)`. -/
 private lemma lintegral_majorant_le (h : IsTriangularBasis hi y Z ω L) {ρ θ : ℝ}
-    (hρ : y ∈ frameBox ρ) (hδ : (subframeBlock hi Z).det ≠ 0) (hk : 7 ≤ 𝔰.k)
+    (hρ : y ∈ frameBox ρ) (hk : 7 ≤ 𝔰.k)
     {G : Matrix 𝔰.κ 𝔰.κ ℂ} (hG : G.PosDef) (c : Matrix (Fin i) 𝔰.κ ℂ) {e : ℕ}
     (h_last_sq : ‖L (last i) (last i)‖ ^ 2 ≤ θ ^ (2 * e) * ‖G.det‖) :
     ∫⁻ A : Fin i → 𝔰.κ → ℂ, majorant hi Z L G c A ≤
@@ -966,7 +974,7 @@ private lemma lintegral_majorant_le (h : IsTriangularBasis hi y Z ω L) {ρ θ :
     _ ≤ (2 ^ (i + 1) * (ρ ^ (i + 1)) ^ 2) ^ i * (2 ^ (i + 1) * θ ^ (2 * e)) ^ 𝔰.k /
         ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i) := by
       gcongr
-      exact h.norm_det_le hδ hρ
+      exact h.norm_det_le hρ
     _ = _ := by ring
 
 end RealPlace.IsTriangularBasis
@@ -1004,7 +1012,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
   have hG : G.PosDef := PosDef.one.add_posSemidef (posSemidef_vecMulVec_self_star _)
   have h_zero (l : Fin i) : L l.castSucc (last i) = 0 := h.triangular _ _ (castSucc_lt_last l)
   refine ⟨IsTriangularBasis.majorant hi_le Z L G c, ?_,
-    h.lintegral_majorant_le hρ hδ hk hG c (h.norm_last_sq_le hZ₀ hγ₀ hj hij hδ hθ),
+    h.lintegral_majorant_le hρ hk hG c (h.norm_last_sq_le hZ₀ hγ₀ hj hij hθ),
     fun γ A hZ hγ h_shift ↦ ENNReal.ofReal_mono ?_⟩
   · exact (((measurable_det_add_conjTranspose_mul (IsTriangularBasis.leadingBlock L)ᴴ c
       G).norm.inv.pow_const _).const_mul _).ennreal_ofReal
@@ -1013,7 +1021,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
     have h_lower : ‖(subframeBlock hi_le Z).det‖ *
         ‖(1 + differenceX₀ hi_le γ Z ω L * (differenceX₀ hi_le γ Z ω L)ᴴ).det‖ ≤
           2 ^ (i + 1) * ‖L.det‖ ^ 2 * volumeRatio γ y :=
-      h.norm_det_mul_le_volumeRatio hZ hγ hij hδ
+      h.norm_det_mul_le_volumeRatio hZ hγ hij
     have h_split : 1 + differenceX₀ hi_le γ Z ω L * (differenceX₀ hi_le γ Z ω L)ᴴ =
         G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c) := by
       rw [differenceX₀_eq_add hi_le hδ h_shift]
