@@ -688,7 +688,7 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
   let E : CrysTest Amax := lineEnvelope t
   -- the algebra structures on `E` are fixed once, so that later steps do not search for them
   let algebra_A_E : Algebra A E := inferInstance
-  let algebra_preEnvelope_E : Algebra (preEnvelope {z}) E := inferInstance
+  let algebra_preEnvelope_E : Algebra (TauCeti.rationalPDPreEnvelope _ {z}) E := inferInstance
   let i : A ⟶ E := lineEnvelope.incl t
   let v : Multiplicative ℚ≥0 →* E := lineEnvelope.var t
   let x : (TimesBNat.incl _ ⋙ compatibleRootsAt (pdReduction integersToPdQuotient) ⟨⟦t⟧⟩) E :=
@@ -714,8 +714,8 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
   have hγ_pow (a : ℚ≥0) : γ' (v (.ofAdd a)) =
       algebraMap Amax E (e (.ofAdd a)) * v (.ofAdd a) := DFunLike.congr_fun hγ_v _
   -- the basis `v ^ a * y n` of the uncompleted envelope, with `z ^ n = n ! * y n`
-  obtain ⟨y, b, hb, hz⟩ : ∃ (y : ℕ → preEnvelope {z})
-      (b : Module.Basis (Set.Ico (0 : ℚ≥0) 1 × ℕ) A (preEnvelope {z})),
+  obtain ⟨y, b, hb, hz⟩ : ∃ (y : ℕ → TauCeti.rationalPDPreEnvelope _ {z})
+      (b : Module.Basis (Set.Ico (0 : ℚ≥0) 1 × ℕ) A (TauCeti.rationalPDPreEnvelope _ {z})),
       (∀ a n, b (a, n) = algebraMap A[ℚ≥0] _ (single (a : ℚ≥0) 1) * y n) ∧
         ∀ n, algebraMap A[ℚ≥0] _ z ^ n = n ! * y n :=
     exists_preEnvelope_basis A z ((basis ..).reindex NNRat.equivIcoProdNat) (single · 1)
@@ -731,10 +731,10 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
     (fun a n ↦ ?_) (fun n ↦ ?_) v_unit rfl
     h.p_cube_dvd_mu h.isUnit_mu γ' ?_ fun a ha ↦ ⟨e (.ofAdd (a : ℚ≥0)) - 1, ?_, ?_⟩
   · -- `hb`: the basis is `v ^ a` times the divided powers `y n`
-    exact (congrArg (algebraMap (preEnvelope {z}) E) (hb a n)).trans (map_mul ..)
+    exact (congrArg (algebraMap _ E) (hb a n)).trans (map_mul ..)
   · -- `hy`: `(t - v) ^ n = n ! * y n`
     have hz_E : algebraMap A[ℚ≥0] E z = algebraMap A E t - v (.ofAdd 1) := map_sub ..
-    simpa [← hz_E] using! congrArg (algebraMap (preEnvelope {z}) E) (hz n)
+    simpa [← hz_E] using! congrArg (algebraMap _ E) (hz n)
   · -- `hγv`: `γ v = (μ + 1) • v`, as `[ε] = μ + 1`
     simpa [e, ← epsPow_one, mu_eq, Algebra.smul_def] using hγ_pow 1
   · -- `hγu`: `γ (v ^ a) = (η + 1) • v ^ a` with `η = [ε ^ a] - 1`
@@ -1026,7 +1026,7 @@ private lemma exists_bijective_pointMap_cech_pdReductionLift
   have h_lift_pointMap (i : Fin (m + 1)) (b : G) :
       (((pointMap z).app B g).val i).val.2 b =
         g.down.hom.hom (algebraMap (MvPolynomial (Fin (m + 1) × G) S)
-          (PrincipalCompletion (preEnvelope {f | π f = 0}) p) (X (i, b))) :=
+          (PrincipalCompletion (TauCeti.rationalPDPreEnvelope _ {f | π f = 0}) p) (X (i, b))) :=
     rfl
   -- Both sides say that for each `i` and `b`, `g` sends `X (i, b)` to the `b`-lift of the
   -- `i`-th point of `e`.
