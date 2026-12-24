@@ -222,17 +222,18 @@ lemma constantCoeff_det_ne_zero
   exact (show B.det.val = (B.map (↑)).det from c.S.val.toRingHom.map_det B) ▸ p_dvd_iff.mpr hB₀
 
 /-- Frobenius step of the frame theorem. Let `U Z = E ^ h Q` with `Z` over `S_B`, let every `x`
-over `A_inf` with `U y = E ^ h x` for some `y` over `S_B` be `Q s` with `s` over `S` (`hspan`), let
-`φ(U) = v U F` with `F` over `S_B`, and let `u ∈ S_B` invert `φ(E)`. Then `Q B = v⁻¹ φ(Q)` for a
-matrix `B` over `S`; here `(ofAdd 1, 1)` in `FrobGal` acts as the Frobenius `φ`. -/
-lemma exists_mul_map_eq_frobenius_smul {F : Matrix d d BPlus} {u : BPlus}
+over `A_inf` with `U y = E ^ h x` for some `y` over `S_B` be `Q s` with `s` over `S` (`hspan`), and
+let `φ(U) = v U F` with `F` over `S_B`. Then `Q B = v⁻¹ φ(Q)` for a matrix `B` over `S`; here
+`(ofAdd 1, 1)` in `FrobGal` acts as the Frobenius `φ`. -/
+lemma exists_mul_map_eq_frobenius_smul {F : Matrix d d BPlus}
     (hZ : ∀ i j : d, Z i j ∈ c.bicommutant)
     (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus)
     (hspan : ∀ (x : d → Ainf) (y : d → BPlus), (∀ i : d, y i ∈ c.bicommutant) →
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x → ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
-    (hF : ∀ i j : d, F i j ∈ c.bicommutant) (hφU : U.map frobEnd = v • (U * F))
-    (hu : u ∈ c.bicommutant) (huE : u * ainfToBPlus (c.φ c.E) = 1) :
+    (hF : ∀ i j : d, F i j ∈ c.bicommutant) (hφU : U.map frobEnd = v • (U * F)) :
     ∃ B : Matrix d d c.S, Q * B.map (↑) = (v⁻¹ • 1) * ((.ofAdd 1, 1) : FrobGal) • Q := by
+  -- `φ E` has an inverse `u` in `S_B`.
+  obtain ⟨u, hu, huE⟩ := c.exists_bicommutant_mul_phi_E_eq_one
   have hU_frob : (v⁻¹ • 1 : Matrix d d Ainf).map ainfToBPlus * U.map frobEnd = U * F := by
     rw [hφU, Units.smul_def, Matrix.map_smul_one, smul_mul_assoc, one_mul, algebraMap_smul,
       ← Units.smul_def, inv_smul_smul]
@@ -268,15 +269,17 @@ lemma IsPeriodMatrix.exists_mul_smul_eq_of_fixesThetaZ (hU : c.IsPeriodMatrix U 
   exact ⟨(r : Ainf) ^ h • ρ, hact⟩
 
 /-- Saturation step of the frame theorem. Let `det Q ≠ 0`, `U Z = E ^ h Q` with `Z` over `S_B`,
-let `hspan` be as in `exists_basis`, and let `q ∈ S_B` invert `p`. If `p` divides every entry of
-`Q s` for `s` over `S`, then `p` divides every entry of `s`: `π (s i) = 0`. -/
-lemma constantCoeff_eq_zero_of_p_dvd_mulVec {q : BPlus} (hQ₀ : Q.det ≠ 0)
+and let `hspan` be as in `exists_basis`. If `p` divides every entry of `Q s` for `s` over `S`, then
+`p` divides every entry of `s`: `π (s i) = 0`. -/
+lemma constantCoeff_eq_zero_of_p_dvd_mulVec (hQ₀ : Q.det ≠ 0)
     (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus)
     (hspan : ∀ (x : d → Ainf) (y : d → BPlus), (∀ i : d, y i ∈ c.bicommutant) →
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x → ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
-    (hZ : ∀ i j : d, Z i j ∈ c.bicommutant) (hq : q ∈ c.bicommutant) (hqp : q * p = 1)
-    (s : d → c.S) (hs : ∀ j : d, ↑p ∣ (Q *ᵥ fun i : d ↦ (s i : Ainf)) j) (i : d) :
+    (hZ : ∀ i j : d, Z i j ∈ c.bicommutant) (s : d → c.S)
+    (hs : ∀ j : d, ↑p ∣ (Q *ᵥ fun i : d ↦ (s i : Ainf)) j) (i : d) :
     π (s i).val = 0 := by
+  -- `p` has an inverse `q` in `S_B`.
+  obtain ⟨q, hq, hqp⟩ := c.exists_bicommutant_mul_p_eq_one
   obtain ⟨s', hs'⟩ := c.S.val.toRingHom.exists_map_eq_mul_of_dvd_mulVec_of_spanning ainfToBPlus
     c.bicommutant (e := ainfToBPlus (c.E.val ^ h)) (p := (p : c.S))
     (mulVec_injective_of_det_ne_zero hQ₀) (by rw [algebraMap_smul]; exact hUZ) hZ
@@ -375,17 +378,14 @@ lemma IsPeriodMatrix.exists_frame (hU : c.IsPeriodMatrix U h v) :
   obtain ⟨U', hUU'⟩ := hU.exists_mul_eq_smul_one
   -- `hφU : φ U = v U F` with `F` over `S_B`
   obtain ⟨F, -, hF, -, hφU⟩ := hU.exists_frob
-  -- `φ E` and `p` have inverses `u`, `q` in `S_B`.
-  obtain ⟨u, hu, huE⟩ := c.exists_bicommutant_mul_phi_E_eq_one
-  obtain ⟨q, hq, hqp⟩ := c.exists_bicommutant_mul_p_eq_one
   -- `hφ : Q B = v⁻¹ φ(Q)` with `B` over `S`
-  obtain ⟨B, hφ⟩ := exists_mul_map_eq_frobenius_smul hZ hUZ hspan hF hφU hu huE
+  obtain ⟨B, hφ⟩ := exists_mul_map_eq_frobenius_smul hZ hUZ hspan hF hφU
   have h_smul_Q : ((.ofAdd 1, 1) : FrobGal) • Q = Q.map frobEnd := rfl
   have hB : Q.map frobEnd = v • (Q * B.map (↑)) := by simp [hφ, ← h_smul_Q]
   have hB₀ : π B.det.val ≠ 0 := constantCoeff_det_ne_zero hQ₀ hB
   have hp : ¬↑p ∣ Q.det :=
     not_dvd_det_of_frobenius
-      (constantCoeff_eq_zero_of_p_dvd_mulVec hQ₀ hUZ hspan hZ hq hqp) hφ hB₀
+      (constantCoeff_eq_zero_of_p_dvd_mulVec hQ₀ hUZ hspan hZ) hφ hB₀
       (hU.exists_eq_mul_smul_of_forall_smul_eq hZ hUZ)
   -- Every solution of `U Y = E ^ h X` has `X = Q L` over `Ainf`, by `hdvd` and `p ∤ det Q`.
   have hQ {X : Matrix d d Ainf} {Y : Matrix d d BPlus}
