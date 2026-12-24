@@ -93,13 +93,12 @@ private lemma New.Patching.eq_apply_partialHecke_top
   calc x = partialHecke ρ' m 0 x := (partialHecke_zero_right hx').symm
        _ = _ := partialHecke_dual hϖ hx i (by simpa using h_sum)
 
-/-- Let `x` be fixed by `GL_N(O_w)` and `ϖ` a uniformiser. The top partial Hecke sum
-`partialHecke ρ 0 N x` vanishes only for `x = 0`. -/
+/-- Let `x` be fixed by `GL_N(O_w)`. The top partial Hecke sum `partialHecke ρ 0 N x` vanishes only
+for `x = 0`. -/
 lemma New.Patching.eq_zero_of_partialHecke_zero_top
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) {ϖ : (LocField w)ˣ}
-    (hϖ : v ϖ.val = WithZero.exp (-1))
+    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w))
     (h_top : partialHecke ρ.ρ 0 N x = 0) : x = 0 := by
-  rw [eq_apply_partialHecke_top hx hϖ (Nat.zero_add N), h_top, map_zero]
+  rw [eq_apply_partialHecke_top hx (v_uniformizer w) (Nat.zero_add N), h_top, map_zero]
 
 section
 
@@ -230,7 +229,7 @@ lemma New.Patching.partialHecke_hyperplane_count_dual {ϖ : (LocField w)ˣ}
     (partialHecke ρ.ρ 0 N x = 0 → x = 0) := by
   intro a
   exact ⟨fun i j h_sum ↦ compactMean_apply_inv_partialHecke_one_succ hx hϖ h_sum,
-    apply_inv_partialHecke_zero_top hx hϖ, eq_zero_of_partialHecke_zero_top hx hϖ⟩
+    apply_inv_partialHecke_zero_top hx hϖ, eq_zero_of_partialHecke_zero_top hx⟩
 
 end
 
