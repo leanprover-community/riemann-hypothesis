@@ -775,14 +775,13 @@ private lemma liftDeterminant_one_div_eq {j : D.LiftIndex} {C : ℂ} {d : ℕ} (
 private noncomputable abbrev archimedeanHeightUnit (D : Data P) : ℝ :=
   D.f * D.m * D.b * D.logB ^ 2
 
-/-- For a regular family `θ` with denominator bound `β` at lift index `j`, if
+/-- For a regular family `θ` and a lift index `j`, if
 `Δ 1 = (liftCompression (comparisonOp j) 1).det ≠ 0`, then the determinant ratio
 `ι ↦ Δ ((θ ι).powTwist j) / Δ 1` has height at most
 `d * (3 * D.archimedeanHeightUnit) + d * (D.r * D.denominatorBudget)`, where
 `d = finrank ℂ (D.goodForms (D.spaceW j))`. -/
 private lemma heightLe_det_liftCompression_ratio {θ : PrimePadicIso → D.MFoldTwist}
-    (hθ : D.IsRegularFamily θ) {j : D.LiftIndex} {β : ℕ → ℝ} (hβ : D.IsDenominatorBound θ j β)
-    (hU : IsComparisonOperator j (comparisonOp j))
+    (hθ : D.IsRegularFamily θ) {j : D.LiftIndex} (hU : IsComparisonOperator j (comparisonOp j))
     (hΔ_ne : (liftCompression (comparisonOp j) 1).det ≠ 0) :
     let d : ℕ := finrank ℂ (D.goodForms (D.spaceW j))
     HeightLe (fun ι : PrimePadicIso ↦
@@ -790,7 +789,7 @@ private lemma heightLe_det_liftCompression_ratio {θ : PrimePadicIso → D.MFold
           (liftCompression (comparisonOp j) 1).det)
       (d * (3 * D.archimedeanHeightUnit) + d * (D.r * D.denominatorBudget)) := by
   intro d
-  obtain ⟨hβ_sum, hβ_denom⟩ := hβ
+  obtain ⟨β, hβ_sum, hβ_denom⟩ := hθ.exists_denominator_bound j
   let Δ (ϑ : D.Twist) : ℂ := (liftCompression (comparisonOp j) ϑ).det
   have h_arch (σ : ℂ ≃+* ℂ) : ‖σ (Δ 1)‖ ≤ exp (d * (3 * D.archimedeanHeightUnit)) :=
     hU.norm_map_det_liftCompression_le σ
@@ -830,7 +829,6 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
       (D.targetDim * (D.k * (D.logB * D.denominatorBudget - D.directionAmount))) := by
   -- The ratio is `det (pr U_ξ) / det (pr U_1)` times the `d`-th power of the inverse ratio of
   -- Hecke values.
-  obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℝ, D.IsDenominatorBound θ j β := hθ.exists_denominator_bound j
   rw [D.targetDim_eq_finrank_goodForms_spaceW j]
   have hU : IsComparisonOperator j (comparisonOp j) := isComparisonOperator_comparisonOp j
   set d : ℕ := finrank ℂ (D.goodForms (D.spaceW j))
@@ -844,7 +842,7 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
     right_ne_zero_of_mul ((h_cancel ϑ).trans_ne (mul_ne_zero hC (pow_ne_zero d (h_ratio ϑ))))
   have h_height : HeightLe (fun ι : PrimePadicIso ↦ Δ ((θ ι).powTwist j) / Δ 1)
       (d * (3 * D.archimedeanHeightUnit) + d * (D.r * D.denominatorBudget)) :=
-    heightLe_det_liftCompression_ratio hθ hβ hU (hΔ_ne 1)
+    heightLe_det_liftCompression_ratio hθ hU (hΔ_ne 1)
   have h_values := heightLe_inv_heckeValueProd_div_of_mainPair hθ j
     (heightLe_inv_ratio_mainPairHeightBound hθ j)
   refine (h_height.mul (h_values.pow d)).mono ?_ fun ι ↦ ?_
