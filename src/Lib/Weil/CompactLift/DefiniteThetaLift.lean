@@ -445,14 +445,13 @@ private lemma exists_realConv_smul_ofAlgForm_eq_algFormCoeff [DecidableEq n]
 linear form by `x ∈ GInf E 1` and any Fock polynomial `P`, there is a linear form `t'` such that
 for every index `o`, finite datum `Φ`, algebraic form `φ` and `h ∈ G E 1`, the theta integral
 against the coefficient of `φ` at the translate equals the coefficient at `t'` of the algebraic
-lift `(thetaKernel hκ c (ha o) (hb o) K).lift Φ φ`. Here `l`, `l'` are the parameters of `(κ, e)`
-and `(κ, ea)`, `hκ` lifts `(κ, e)` to rank `n'` along `eb`, `c ≠ 0` is the jet scale, `K` is a
-level, and `a o n`, `a o n'` have weights `ea`, `eb`. -/
+lift `(thetaKernel hκ c (ha o) (hb o) K).lift Φ φ`. Here `l` is a parameter of `(κ, e)`, `hκ`
+lifts `(κ, e)` to rank `n'` along `eb`, `c ≠ 0` is the jet scale, `K` is a level, and `a o n`,
+`a o n'` have weights `ea`, `eb`. -/
 private lemma isThetaLift_thetaKernel_translate [Nonempty n] [Nonempty n'] [DecidableEq n']
     [DecidableEq n] {O : Type*} {a : O → (n : Type) → [Fintype n] → AutChar E} {c : ℂ}
     {K : Subgroup (Gf E n)} [IsLevel K] {l : NumberField.InfinitePlace E → n → ℤ}
-    {l' : NumberField.InfinitePlace E → n' → ℤ} (hl : IsHCParam κ e l) (hl' : IsHCParam κ ea l')
-    {hκ : IsLiftWeight n n' κ eb e} (hc : c ≠ 0)
+    (hl : IsHCParam κ e l) {hκ : IsLiftWeight n n' κ eb e} (hc : c ≠ 0)
     {ψ ψ' : O → (w : FinPlace E) → MulChar (ResField w) ℂ}
     {ha : ∀ o : O, (a o n).HasWeight ea (ψ o)} {hb : ∀ o : O, (a o n').HasWeight eb (ψ' o)}
     (P : MvPolynomial (NumberField.InfinitePlace E × n' × n) ℂ) (x : GInf E (1 : n → ℤˣ)) :
@@ -466,6 +465,8 @@ private lemma isThetaLift_thetaKernel_translate [Nonempty n] [Nonempty n'] [Deci
             algFormCoeff 1 (gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e (s := 1) x) φ g
               ∂(stdSpace E n).quotMeasure =
           algFormCoeff 1 t' ((thetaKernel hκ c (ha o) (hb o) K).lift Φ φ) h := by
+  obtain ⟨l', hl'⟩ : ∃ l', IsHCParam (n := n') κ ea l' :=
+    ⟨_, isHCParam_hcParameter n' κ ea⟩
   -- By `New.IsEdge`, the lift with any Fock polynomial is a convolution over the real points of
   -- the lift with the joint harmonic.
   have h_edge : IsEdge (realPairWeil ea eb) (typeKernel l 1) (typeKernel l' 1)
@@ -527,17 +528,14 @@ lemma isThetaLift_thetaKernel [Nonempty n] [Nonempty n'] [DecidableEq n'] [Decid
   intro P t
   let l (w : NumberField.InfinitePlace E) : HCParam (1 : n → ℤˣ) :=
     fun i ↦ hcParameter κ e (Fintype.card n) w (Fintype.equivFin n i)
-  let l' (w : NumberField.InfinitePlace E) : HCParam (1 : n' → ℤˣ) :=
-    fun i ↦ hcParameter κ ea (Fintype.card n') w (Fintype.equivFin n' i)
   have hl : IsHCParam κ e l := isHCParam_hcParameter n κ e
-  have hl' : IsHCParam κ ea l' := isHCParam_hcParameter n' κ ea
   have h_span : t ∈ Submodule.span ℂ
       (.range fun x ↦ gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e (s := 1) x) := by
     simp [span_gramForm_highestVector_comp_eq_top hl.injective e]
   induction h_span using Submodule.span_induction with
   | mem t ht =>
     obtain ⟨x, rfl⟩ := ht
-    exact isThetaLift_thetaKernel_translate hl hl' hc P x
+    exact isThetaLift_thetaKernel_translate hl hc P x
   | zero =>
     refine ⟨0, fun o Φ φ h ↦ ?_⟩
     simp only [algFormCoeff_apply, LinearMap.zero_apply, mul_zero, integral_zero]
