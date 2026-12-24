@@ -446,14 +446,13 @@ include h
 
 /-- For `l ∈ Lg`, the coordinate `coordSection hN (t + l)` equals
 `c t (-l) • coordSection hN t`. -/
-private lemma coordSection_add_of_mem {U : H → Module.End R (N.H0 R)}
-    (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
-    {l : H} (hl : l ∈ Lg) (t : H) :
+private lemma coordSection_add_of_mem {l : H} (hl : l ∈ Lg) (t : H) :
     coordSection hN (t + l) = c t (-l) • coordSection hN t := by
-  -- `U t` sends `X l = X 0` to `c t l • X (t + l)` and to `c t 0 • X t = X t`.
-  have h_Ut : c t (-l) • U t (coordSection hN l) = c t (-l) • U t (coordSection hN 0) := by
+  obtain ⟨U, -, hU⟩ := h.theta_law 1 t
+  -- `U` sends `X l = X 0` to `c t l • X (t + l)` and to `c t 0 • X t = X t`.
+  have h_U : c t (-l) • U (coordSection hN l) = c t (-l) • U (coordSection hN 0) := by
     rw [h.coordSection_eq_of_mem l hl]
-  simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
+  simpa [hU, ← map_add_eq_mul, smul_smul] using h_U
 
 section SpanTop
 
@@ -472,7 +471,7 @@ private lemma sum_apply_mem_span_singleton {U : H → Module.End R (N.H0 R)}
   have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
     by_cases ht : t ∈ Lg
     · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
-    · simp [P, hU, h.coordSection_add_of_mem hU, ← sq, h.sum_sq_eq_zero t ht,
+    · simp [P, hU, h.coordSection_add_of_mem, ← sq, h.sum_sq_eq_zero t ht,
         ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul, smul_smul]
   -- the coordinates span, so the image of `P` lies in the line through `X 0`
   have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
