@@ -445,7 +445,7 @@ lemma Gauge.exists_center_of_isNear (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
   exact Γ.hasDualColumnSize_of_mem_closeBelow a h_box h_start h_move h_close
 
 /-- One floor up. Let `Γ` be a gauge (size bounds for the place data `F`), `k` a pairing kernel for
-`F` whose twist `d` commutes with G^(j) = `floorGroup j`, and `j ≤ l ≤ ϱ`. The cut square
+`F` whose twist `d` commutes with G^(l) = `floorGroup l`, and `l ≤ ϱ`. The cut square
 `Γ.cutSquare k l g y` is the squared modulus of the correlation `k` above floor `l`. It is set to
 zero where the positions of `(g, y)` in the position ball have measure zero. Its integral over `n`
 against `heisenbergMeasure l`, taken at `(g, n * y)`, is at most the step cost `Γ.climbConst l`
@@ -453,7 +453,7 @@ times the integral of `Γ.cutSquare k (l + 1)` at `(σ * g, σ * y)` against `F.
 Below the top floor this is Parseval's formula; on the top floor it is Cauchy–Schwarz on
 H = `T.besselH`. -/
 lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
-    (hK : F.IsPairingKernel j k d) (hjl : j ≤ l) (hl : l ≤ 𝔰.ϱ) (g y : T.G) :
+    (hK : F.IsPairingKernel l k d) (hl : l ≤ 𝔰.ϱ) (g y : T.G) :
     ∫⁻ n : T.G, Γ.cutSquare k l g (n * y) ∂heisenbergMeasure l ≤
       Γ.climbConst l *
         ∫⁻ σ : T.G, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂F.floorMeasure (l + 1) := by
@@ -494,7 +494,7 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
     have h_twist (s : T.G) (hs : s ∈ floorUnipotent l) :
         F.levelUnit⁻¹.val * (simpleRootSum (d * s * d⁻¹) - simpleRootSum (s ^ 0)) =
           F.levelUnit⁻¹.val * simpleRootSum s := by
-      simp [hK.conj_eq_self _ (floorGroup_anti hjl hs.1), simpleRootSum_eq_zero_of_mem_besselH]
+      simp [hK.conj_eq_self _ hs.1, simpleRootSum_eq_zero_of_mem_besselH]
     have h_supp (n : T.G) (hn : n ∈ floorUnipotent l) (h_ne : Γ.cutSquare k l g (n * y) ≠ 0) :
         n ∈ S := by
       obtain ⟨h_mass, h_up⟩ : Γ.closeMass l g (n * y) ≠ 0 ∧
@@ -510,7 +510,7 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
       exact ⟨t, ht, ν, hν, h_size, fun n ⟨hn, h_close, _⟩ ↦ h_lift n hn h_close⟩
     refine (Γ.parseval_heisenbergMeasure_le a (ξ := F.levelUnit⁻¹) (u := F.levelUnit) (ε := 0)
       (C := 1)
-      (hK.mono (hjl.trans l.le_succ)) g y h_twist
+      (hK.mono l.le_succ) g y h_twist
       (fun n hn h_ne ↦ ⟨h_supp n hn h_ne, by simp [a, cutSquare]⟩) h_centre).trans ?_
     -- The constant of Parseval's inequality is `Γ.floorConst l`.
     have h_freq : P.modulus (F.levelUnit⁻¹.val * F.levelUnit.val) = 1 := by simp
@@ -533,7 +533,7 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
 `Γ.cutSquare k l g` against `heisenbergMeasure l ∗ₘ ρ` is at most `Γ.climbConst l` times the
 double integral of `Γ.cutSquare k (l + 1) (σ * g) y` against `ρ` and `F.floorMeasure (l + 1)`. -/
 private lemma Gauge.lintegral_cutSquare_mconv_le [F.groupMeasure.IsHaarMeasure]
-    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
+    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel l k d)
     (hl : l ≤ 𝔰.ϱ) {ρ : Measure T.G} [SFinite ρ]
     (h_factor_succ : F.groupMeasure = ascConv heisenbergMeasure (l + 1) ∗ₘ ρ) (g : T.G) :
     ∫⁻ y, Γ.cutSquare k l g y ∂heisenbergMeasure l ∗ₘ ρ ≤
@@ -558,7 +558,7 @@ private lemma Gauge.lintegral_cutSquare_mconv_le [F.groupMeasure.IsHaarMeasure]
         lintegral_mconv_symm (by fun_prop)
     _ ≤ ∫⁻ y, Γ.climbConst l *
           ∫⁻ σ, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂F.floorMeasure (l + 1) ∂ρ :=
-        lintegral_mono fun y ↦ Γ.lintegral_cutSquare_le hK hjl hl g y
+        lintegral_mono fun y ↦ Γ.lintegral_cutSquare_le hK hl g y
     _ = Γ.climbConst l *
           ∫⁻ σ, ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂ρ ∂F.floorMeasure (l + 1) := by
         rw [lintegral_const_mul _ (by fun_prop), lintegral_lintegral_swap (by fun_prop)]
@@ -566,7 +566,7 @@ private lemma Gauge.lintegral_cutSquare_mconv_le [F.groupMeasure.IsHaarMeasure]
           ∫⁻ σ, ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) y ∂ρ ∂F.floorMeasure (l + 1) := by
         rw [lintegral_floorMeasure_congr rfl h_shift]
 
-/-- All floors above `l`. Let `k` be a pairing kernel at floor `j` and `j ≤ l ≤ ϱ + 1`. The Haar
+/-- All floors above `l`. Let `k` be a pairing kernel at floor `l ≤ ϱ + 1`. The Haar
 measure `F.groupMeasure` factors as the convolution of `ascConv heisenbergMeasure l`, the measure of
 the unipotent group of the first `l` floors, with an s-finite measure `ρ`; and the integral of the
 cut square against `ρ` and the floors up to `l`, times the costs of the floors below `l`, is at most
@@ -576,7 +576,7 @@ The factorization is a form of Weil's quotient integral formula for the unipoten
 first `l` floors, with an s-finite measure `ρ` on the group in place of the invariant measure on
 cosets. -/
 lemma Gauge.exists_factor_cutSquare_le [F.groupMeasure.IsHaarMeasure]
-    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
+    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel l k d)
     (hl : l ≤ 𝔰.ϱ + 1) :
     ∃ ρ : Measure T.G, SFinite ρ ∧
       F.groupMeasure = ascConv heisenbergMeasure l ∗ₘ ρ ∧
@@ -595,21 +595,21 @@ lemma Gauge.exists_factor_cutSquare_le [F.groupMeasure.IsHaarMeasure]
     · simp [cutSquare, partialCorrelation, descConv]
   | of_succ l hl ih =>
     -- By induction there is such a measure `ρ` for `l + 1`.
-    obtain ⟨ρ, hρ, h_factor_succ, h_mass⟩ := ih (by lia)
+    obtain ⟨ρ, hρ, h_factor_succ, h_mass⟩ := ih (hK.mono l.le_succ)
     have h_factor : F.groupMeasure = ascConv heisenbergMeasure l ∗ₘ (heisenbergMeasure l ∗ₘ ρ) := by
       rw [h_factor_succ, ascConv, mconv_assoc]
     refine ⟨heisenbergMeasure l ∗ₘ ρ, inferInstance, h_factor, le_trans ?_ h_mass⟩
     grw [prod_range_succ, mul_assoc, descConv_succ (l + 1), lintegral_mconv_symm (by fun_prop),
       ← lintegral_const_mul (Γ.climbConst l) (by fun_prop)]
     gcongr with g
-    exact Γ.lintegral_cutSquare_mconv_le hK hjl hl.le_pred h_factor_succ g
+    exact Γ.lintegral_cutSquare_mconv_le hK hl.le_pred h_factor_succ g
 
-/-- One frame, one pivot. Let `k` be a pairing kernel at floor `j` and `j ≤ l ≤ ϱ`. Over the
+/-- One frame, one pivot. Let `k` be a pairing kernel at floor `l ≤ ϱ`. Over the
 position ball `Γ.positionsOfSize`, the squared modulus of the correlation above floor `l`, weighted
 by `F.depthWeight l`, has integral at most the product of the costs `Γ.floorConst` of the floors
 times the squared L² norm of the kernel. -/
 theorem Gauge.lintegral_weightedSquare_le [F.groupMeasure.IsHaarMeasure]
-    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
+    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel l k d)
     (hl : l ≤ 𝔰.ϱ) :
     ∫⁻ x : T.G in Γ.positionsOfSize, ∫⁻ g : T.G, F.weightedSquare l k x g
         ∂descConv F.floorMeasure 0 (l + 1) ∂F.groupMeasure ≤
@@ -618,7 +618,7 @@ theorem Gauge.lintegral_weightedSquare_le [F.groupMeasure.IsHaarMeasure]
   -- Put `x = g⁻¹ ν y` with `ν` in the unipotent group of the first `l` floors. The modulus of the
   -- correlation does not depend on `ν`, and the weight has bounded integral over `ν`.
   have h_positions : MeasurableSet Γ.positionsOfSize := Γ.measurableSet_positionsOfSize
-  obtain ⟨ρ, hρ, h_factor, h_mass⟩ := Γ.exists_factor_cutSquare_le hK hjl hl.step
+  obtain ⟨ρ, hρ, h_factor, h_mass⟩ := Γ.exists_factor_cutSquare_le hK hl.step
   grw [← h_mass, lintegral_lintegral_swap (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
   gcongr with g
   suffices h_inner : ∀ y : T.G,
@@ -660,7 +660,7 @@ theorem Gauge.lintegral_weightedSquareIntegral_le [F.groupMeasure.IsHaarMeasure]
       𝔰.n * ((∏ l ∈ range 𝔰.ϱ, Γ.floorConst l) *
         ∫⁻ g : T.G, ∫⁻ y : T.G, ‖k g y‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 ∂F.quotientMeasureFrom 0) :=
   lintegral_weightedSquareIntegral_le_of_lintegral_le hK hj fun hjl hl ↦
-    Γ.lintegral_weightedSquare_le hK hjl hl
+    Γ.lintegral_weightedSquare_le (hK.mono hjl) hl
 
 /-- Let `p`, `q` be sequences of units of the ring `A` of the place `P`, with modulus |·|, let
 `j ≤ ϱ` and r_a = `𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))`. In the product over a < j of |p_a q_a|^(r_a) (the
