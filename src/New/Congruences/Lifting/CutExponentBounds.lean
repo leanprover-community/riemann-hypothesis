@@ -221,7 +221,7 @@ private lemma CutSizes.sum_cost_twoWindows_le {σ : k.Letter → ℤˣ} {s β : 
   have h_range : |centre| + (r + W : ℕ) ≤ (2 * b : ℕ) := by omega
   rw [hr]
   calc _ ≤ 8 * n + 2 * p.log (2 * b) + (4 * (r + W) + 2) * (k.differentBound + 3 * a) :=
-        sum_twoWindows_le (Fact.out : p.Prime) n (2 * b) h_width h_range
+        sum_twoWindows_le n (2 * b) h_width h_range
     _ ≤ 30 * X := by linarith [h_sizes.le_cost, Nat.zero_le (k.differentBound * G)]
 
 /-- The steps `i.windowSteps σ s β W J` are the pairs `(a, m)` of a level `a < 2 J + 2` and an
