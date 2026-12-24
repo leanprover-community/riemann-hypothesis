@@ -527,7 +527,7 @@ private lemma New.Selmer.HasFewLowJumps.notMem_Ico_of_lt_div_five {h μ η v : �
   have hu_le : 2 * u ≤ -h := h_low.two_mul_le g u hu_neg h_mem
   omega
 
-/-- Let `Γ → G_ℓ` be an open embedding, `ℓ ≥ 7`, and `O` the ring of integers of a finite Galois
+/-- Let `Γ → G_ℓ` be an open embedding and `O` the ring of integers of a finite Galois
 extension of `ℚ_ℓ`. The hypothesis `h_sizes` is the list of inequalities `Q² ≪ h`, `m ≪ h`,
 `W Q ≪ h`, `h³ ≪ G`, `h³ G ≪ b`, `Q η ≪ h³`, `2 log (4 b) < m` and `δ < η`. `InClass ⊤ ⊥ U` is the
 class of crystalline lattices whose Hodge–Tate jumps at each embedding `g` of `O` lie in `U g`; let
@@ -550,7 +550,7 @@ so that `O / ℓ` has length `1`, is at most `[G_ℓ : Γ] · y` for any
 `y ≥ 3200 rank L · K m + 33 μ v`. -/
 lemma New.Selmer.normLength_dualDefect_le_of_isGenericWindow {Q m h μ G b δ η W v K : ℕ}
     {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_sizes : CrystallineSizes Q m h G b δ η W)
-    {k : KummerChart Γ} (h_un : k.IsUnramified) (h_seven : 7 ≤ ℓ)
+    {k : KummerChart Γ} (h_un : k.IsUnramified)
     (h_index : k.f = Γ.overGp.toGp.range.index) (ζ : k.LetterRoot O)
     (h_open : Topology.IsOpenEmbedding Γ.overGp.toGp) (hL : InClass ⊤ ⊥ U' L)
     {T : k.Letter → Prop} [DecidablePred T] {s : k.Letter → ℤˣ}
@@ -567,8 +567,7 @@ lemma New.Selmer.normLength_dualDefect_le_of_isGenericWindow {Q m h μ G b δ η
   -- `n` jumps lie in `[-η, η]`, it is at most `f (n (16 (v + 1) + 1) + 3 rank L · (W + 1))` times
   -- the length of `O / ℓ`.
   obtain ⟨h_zero, h_defect_le⟩ :=
-    k.dualDefect_eq_zero_and_dualDefect_le ζ h_open h_un (by omega)
-      h_win (by omega) hL hU
+    k.dualDefect_eq_zero_and_dualDefect_le ζ h_open h_un h_win (by omega) hL hU
   by_cases h_few : h / 5 ≤ v ∧ HasFewLowJumps L h μ η U U'
   · -- At most `μ` low jumps, and `⌊h / 5⌋ ≤ v`: the bound `h_defect_le` is at most
     -- `f (33 μ v + 3 rank L · K)` times the length of `O / ℓ`, and `f` is the index.
@@ -676,7 +675,7 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
   have h_index : k.f = Γ.overGp.toGp.range.index := by
     obtain ⟨-, he_one : k.e = 1, -⟩ := h_un
     rw [← h_chart.e_mul_f_eq_index, he_one, one_mul]
-  exact normLength_dualDefect_le_of_isGenericWindow h_sizes h_un h_seven h_index ζ h_open hL
+  exact normLength_dualDefect_le_of_isGenericWindow h_sizes h_un h_index ζ h_open hL
     h_windows h_jumps hK (fun i ↦ h_win (theta (k.letterTeich i))) hy
 
 end CrystallineBound

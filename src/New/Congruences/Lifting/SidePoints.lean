@@ -127,6 +127,13 @@ structure IsGenericWindow (p a η W b : ℕ) : Prop where
   /-- No nonzero multiple of `p` lies within `2 (a + η + W)` of `0` or `± b`. -/
   gap : NoMultipleNear p (2 * (a + η + W)) b
 
+/-- A generic window starts above `2 a` and ends at or below `(p - 3) a`, so `p - 3 > 2`; in
+particular `5 ≤ p`. -/
+lemma IsGenericWindow.five_le {p a η W b : ℕ} (h : IsGenericWindow p a η W b) : 5 ≤ p := by
+  have h_lt : 2 * a < (p - 3) * a := by linarith [h.le, h.far]
+  have : 2 < p - 3 := lt_of_mul_lt_mul_right h_lt a.zero_le
+  omega
+
 /-- Among the integers within `n` of `c` at most `2 n / q + 1` are multiples of `q`. -/
 lemma card_filter_dvd_Icc_le (c : ℤ) (n : ℕ) {q : ℕ} (hq : 0 < q) :
     #{k ∈ Icc (c - n) (c + n) | (q : ℤ) ∣ k} ≤ 2 * n / q + 1 := by
