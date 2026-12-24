@@ -18,7 +18,7 @@ import Lib.Shimura.Transfer.MarkedPairs
   on each block of a partition that the group permutes, with finite support there, and the
   stabiliser of each point where it is non-zero is trivial.
 * `New.Variety.finsum_markedTerm_eq_finsum_definiteTerm`: the marked and the definite sums agree for
-  every weight; `New.Variety.finsum_countTerm_marked_eq_definite` says this in terms of `countTerm`.
+  every weight.
 
 Idea: both sums run over the classes of triples `(xK, y, μ)` under `GL n E`. Classes with
 irreducible characteristic polynomial are matched by a change of signs. For a reducible one, an
@@ -807,7 +807,9 @@ vectors of that level to `χ`-eigenvectors of `J`, acting through `conjAtSplit` 
 `w₀`, where `(J, χ)` is a cuspidal type (`χ` is non-trivial on `J` within each proper unipotent
 radical); and that with weight `1` finitely many classes have a non-zero marked term and finitely
 many a non-zero definite term. Then for every weight `w` the sums over all classes of the marked and
-of the definite terms are equal. -/
+of the definite terms are equal.
+
+Known result: the comparison of orbit sums in the simple trace formula on a definite group. -/
 lemma finsum_markedTerm_eq_finsum_definiteTerm
     (h_marked : (markedTerm f 1).support.Finite)
     (h_definite : (definiteTerm f 1).support.Finite) :
@@ -828,18 +830,6 @@ lemma finsum_markedTerm_eq_finsum_definiteTerm
     _ = ∑ᶠ c, definiteTerm f (w - u) c :=
       finsum_markedTerm_eq_of_irreducible hn f fun P hP ↦ sub_eq_zero.2 (ite_eq_right hP).symm
     _ = ∑ᶠ c, definiteTerm f w c := (h_split False h_definite).symm
-
-/-- The sums of `countTerm ε f w` over all classes agree for `ε = True` (the marked count) and
-`ε = False` (the definite count): the level `𝔑` is neat, the rank is odd, `f` is a regular Hecke
-function (its terms vanish unless the characteristic polynomial is separable) of cuspidal type
-`(J, χ)` at the split place `w₀`, and with weight `1` finitely many classes have a non-zero term.
-
-Known result: the comparison of orbit sums in the simple trace formula on a definite group. -/
-lemma finsum_countTerm_marked_eq_definite
-    (h_finite : ∀ ε : Prop, (countTerm ε f 1).support.Finite) :
-    ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), countTerm True f w c =
-      ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), countTerm False f w c :=
-  finsum_markedTerm_eq_finsum_definiteTerm hN hn h_regular hχ hJ w (h_finite True) (h_finite False)
 
 end Comparison
 

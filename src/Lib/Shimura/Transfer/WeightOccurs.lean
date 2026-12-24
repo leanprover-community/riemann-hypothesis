@@ -244,8 +244,8 @@ lemma New.Variety.trace_definiteForms_rep_eq_zero_of_isNullHecke {E : Type} [Fie
       (m * (a - 1 + a * (Core.numInfPlaces E - 1)) + l j) f) :
     (definiteForms.rep 𝔑 ξ f).trace ℂ (definiteForms 𝔑 ξ) = 0 := by
   -- The definite trace formula writes the trace as an orbit sum weighted by the `X ^ d`
-  -- coefficients of the local terms, divided by `mult`. By `finsum_countTerm_marked_eq_definite`
-  -- this equals the marked orbit sum, which `h_null` kills.
+  -- coefficients of the local terms, divided by `mult`. This equals the marked orbit sum by
+  -- `finsum_markedTerm_eq_finsum_definiteTerm`, and `h_null` kills that sum.
   set d : ℕ := m * (a - 1 + a * (Core.numInfPlaces E - 1)) + l j
   have h_fin : (countTerm True f 1).support.Finite := (h_null h_reg 1).left
   have h_sum (α : Fin (∑ σ, (q σ).totalDegree + 1) → 𝓞 E) :
@@ -266,14 +266,13 @@ lemma New.Variety.trace_definiteForms_rep_eq_zero_of_isNullHecke {E : Type} [Fie
       hq_other hy, ← h_char y hy,
       eq_div_iff h_mult]
     simp [d, mult]
-  have h_both : ∀ ε : Prop, (countTerm ε f 1).support.Finite :=
-    Prop.forall.mpr ⟨finite_support_countTerm_definite hN f 1, h_fin⟩
   have h_trace : (definiteForms.rep 𝔑 ξ f).trace ℂ (definiteForms 𝔑 ξ) =
       ∑ᶠ c, countTerm True f w c := by
     calc _ = ∑ᶠ c, countTerm False f w c :=
           trace_definiteForms_eq_finsum_countTerm ξ hN h_reg h_weight
       _ = _ :=
-          (finsum_countTerm_marked_eq_definite hN (by simpa using ha) h_reg hχ h_type w h_both).symm
+          (finsum_markedTerm_eq_finsum_definiteTerm hN (by simpa using ha) h_reg hχ h_type w h_fin
+            (finite_support_countTerm_definite hN f 1)).symm
   -- Both sums run over the finite set `h_fin.toFinset`, and the constant `mult` cancels.
   simpa [h_trace, finsum_countTerm_eq_sum _ h_fin, w, lagrange, mul_div_assoc', ← sum_div,
     h_mult] using finsum_countTerm_lagrange_mul_prod_eq_zero h_fin h_sum
