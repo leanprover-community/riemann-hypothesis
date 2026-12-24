@@ -2,6 +2,7 @@ module
 
 import Mathlib.Order.Interval.Finset.Box
 import Mathlib.Tactic.Linter.Style
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.DiscreteLog
 public import Lib.Cyclotomic.Stickelberger
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
@@ -9,7 +10,6 @@ import Lib.Adelic.Adeles.LocalFactors
 import Lib.ClassField.GreenbergWiles.SelmerLevels
 import Lib.ClassField.Places.TameInertia
 import Lib.Cyclotomic.Voronoi
-import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Kolyvagin's derivative cocycles from Gauss sums, for one set of primes
@@ -422,7 +422,7 @@ lemma telescoping_mem_principalUnits (hτ : IsFrob B 1 τ) (hφ : IsFrob B q φ)
     simp_rw [← natCast_zsmul, ← mul_zsmul', ← hk]
     linear_combination (norm := skip) Equiv.sum_comp (.mulLeft v) fun u ↦ lg u • (Y u - Y 0) - Y u
     simp [sub_smul, smul_sub, sub_nsmul, q.prop.one_le, Nat.totient_prime q.prop,
-      sum_eq_add_sum_units]
+      Fintype.sum_eq_add_sum_units]
     abel
   rw [h_eq]
   exact h_mem
@@ -647,7 +647,8 @@ private lemma derivativeSum_eq_of_sum_eq
               (G₁ + (d r - f r) • (H - F)) := by simp [h_vanish]
         _ = derivativeSum e ψ L (S.erase r) (T.piecewise d f) _ :=
             derivativeSum_congr hM h_dvd (fun q hq ↦ by simp [ne_of_mem_erase hq]) fun _ ↦ by
-              simp [G₁, H, hrT, mul_sum, sum_eq_add_sum_units, ← add_mul, ← sum_add_distrib]
+              simp [G₁, H, hrT, mul_sum, Fintype.sum_eq_add_sum_units, ← add_mul,
+                ← sum_add_distrib]
   exact (derivativeSum_congr hM (fun q hq ↦ hI_dvd q (hS hq)) (fun q hq ↦ by simp [hq])
     fun _ ↦ rfl).trans (step S le_rfl)
 

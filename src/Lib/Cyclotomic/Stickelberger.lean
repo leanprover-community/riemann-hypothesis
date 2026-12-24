@@ -6,6 +6,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.GaussSum.Basic
@@ -14,7 +15,6 @@ public import Lib.GaloisRep.Main.SelmerModules
 import Lib.Adelic.Adeles.LocalFactors
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.Algebra.ValuativeIntegrality
-import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # A weak form of Stickelberger's theorem for Gauss sums, and a family of Jacobi-type quotients
@@ -136,7 +136,7 @@ lemma exists_galUnitsRep_gaussSum_eq {ψ : AddChar (ZMod p) (𝓞 Ω)}
       (((χ s)⁻¹ (c σ) * gaussSum (χ s) ψ : 𝓞 Ω) : Ω) := by
     rw [gaussSum_mulShift_eq]
   simpa [K, c, DiscreteUnits.ext_iff, smul_eq_pow_cyclotomicCharMod (N := p),
-    smul_eq_pow_cyclotomicCharMod (N := r), hg, gaussSum, sum_eq_add_sum_units, smul_sum,
+    smul_eq_pow_cyclotomicCharMod (N := r), hg, gaussSum, Fintype.sum_eq_add_sum_units, smul_sum,
     NeZero.ne, ← RingHom.map_pow, ← pow_apply_coe, ← map_nsmul_eq_pow, natCast_self]
     using h_shift (cyclotomicCharMod Ω r σ * t)
 

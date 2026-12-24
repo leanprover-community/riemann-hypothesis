@@ -14,7 +14,7 @@ This file collects arithmetic lemmas on finite fields and on finite places of a 
 `P` irreducible over a finite field with `q` elements and a root `x` of `P` in an extension `K`, the
 roots of `P` in `K` are the Frobenius conjugates `x^(q^i)`, `i < deg P`. For a CM field `E` with a
 primitive root of unity of order `5040`, a place fixed by conjugation has a norm that is a square,
-so places of prime norm are split. The file also contains a summation lemma.
+so places of prime norm are split.
 
 * `New.FinPlace E`: the finite places `w` of `E`, that is, the nonzero primes of `𝓞 E`; `star w` is
   the complex conjugate of `w`.
@@ -230,11 +230,3 @@ lemma exists_pow_card_pow_eq_of_root {y : K} (hy : aeval y P = 0) :
 end IrreducibleRoot
 
 end New
-
-/-! ## Splitting a sum into zero and units -/
-
-/-- A sum over a finite group with zero separates into its term at `0` and the sum over units. -/
-lemma New.sum_eq_add_sum_units {K V : Type*} [GroupWithZero K] [Fintype K] [Fintype Kˣ]
-    [AddCommMonoid V] (f : K → V) : ∑ c : K, f c = f 0 + ∑ c : Kˣ, f c.val := by
-  classical
-  simp [Fintype.sum_eq_add_sum_subtype_ne f 0, ← unitsEquivNeZero.sum_comp]
