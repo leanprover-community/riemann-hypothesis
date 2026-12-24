@@ -53,11 +53,10 @@ prescribed completion at a split place.
   `HasEnoughRootsOfUnity L 5040`, then `L` has Weil data; in the construction `j` stays, `υ` is
   composed with the norm, and a new idele absorbs the relative different, which is assumed prime to
   the places fixed by conjugation.
-* `New.GaloisRep.exists_isStepOfLocalChar`, `New.GaloisRep.exists_step_of_local_char`: given a split
-  place `w` below `A` and a nontrivial tame character `χ` of `E_wˣ` killed by a prime `p`, a step
-  `E' / E` of degree `p`, again with Weil data, cut out by the symmetrisation of a Galois character
-  `ν` that is trivial at `w` and has symmetrisation `χ` there; the only place of `E'` above `w` is
-  split and lies under `A`.
+* `New.GaloisRep.exists_isStepOfLocalChar`: given a split place `w` below `A` and a nontrivial tame
+  character `χ` of `E_wˣ` killed by a prime `p`, a step `E' / E` of degree `p`, again with Weil
+  data, cut out by the symmetrisation of a Galois character `ν` that is trivial at `w` and has
+  symmetrisation `χ` there; the only place of `E'` above `w` is split and lies under `A`.
 
 Notions from other files:
 * `New.locIdele`: The homomorphism sending x ∈ K_v^× to the finite idele with component x at v and 1
@@ -973,14 +972,5 @@ lemma New.GaloisRep.exists_isStepOfLocalChar {E : Type} [Field E] [EmbeddedNumbe
       below_eq_iff := h_unique, isPlaceOver := hAu,
       abelianLift_artinAt := hν.abelianLift_artinAt,
       abelianLift_symmetrize_artinAt := hν.abelianLift_symmetrize_artinAt }⟩
-
-/-- `New.GaloisRep.exists_isStepOfLocalChar` with `χ ≠ 1` given by a point `x₀` where `χ x₀ ≠ 1`. -/
-lemma New.GaloisRep.exists_step_of_local_char {E : Type} [Field E] [EmbeddedNumberField E]
-    [CMType E] {w : FinPlace E} {A : ClosurePlace} [WeilData E] {p : ℕ} (hw : w.IsSplit)
-    (hA : IsPlaceOver A w) (hp : p.Prime) (χ : (LocField w)ˣ →* Multiplicative QZ)
-    {x₀ : (LocField w)ˣ} (hx₀ : χ x₀ ≠ 1) (hχ_pow : ∀ x : (LocField w)ˣ, χ x ^ p = 1)
-    (h_tame : ∀ x : (LocField w)ˣ, v x.val = 1 → χ (x ^ (w.q - 1)) = 1) :
-    ∃ (ν : QZChar Gal(Ω/E)) (u : FinPlace (stepField ν)), IsStepOfLocalChar A χ p ν u := by
-  exact exists_isStepOfLocalChar hw hA hp χ (DFunLike.ne_iff.mpr ⟨x₀, hx₀⟩) hχ_pow h_tame
 
 end GrunwaldStep

@@ -483,7 +483,7 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
   -- `stepField μ` cut out by `symmetrize μ` has degree `p` and one place `u` above `w`. Under the
   -- Artin map at `w`, `μ` is trivial (`hμw`) and `symmetrize μ` is `χ` (`hμχ`).
   obtain ⟨μ, u, ⟨_inst⟩, _hstep, -, hu, hbelow, hAu, hμw, hμχ⟩ :=
-    exists_step_of_local_char hw hA hp χ hχ₀ hχp h_tame
+    exists_isStepOfLocalChar hw hA hp χ (DFunLike.ne_iff.2 ⟨x₀, hχ₀⟩) hχp h_tame
   obtain rfl : u.below E = w := (hbelow u).2 rfl
   -- Base change `f` to `f'`, with eigencharacter `ξ i ∘ N` for the local norm `N`. What holds at
   -- `A` for its representation `r'` descends to `r`.
