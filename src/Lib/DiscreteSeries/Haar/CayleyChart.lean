@@ -20,6 +20,7 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Transport
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import Lib.General.LinearAlgebra.HermitianMatrices
 public import Lib.General.Measure.HaarNormalisation
 
@@ -179,7 +180,7 @@ theorem conjTranspose_logDerivU (h_diff : DifferentiableAtU Φ p) (v : V) :
 /-! ### Determinants -/
 
 /-- Real matrix coordinates on the skew-Hermitian matrices. -/
-private def skewCoordEquiv {ι : Type*} [DecidableEq ι] :
+def skewCoordEquiv {ι : Type*} [DecidableEq ι] :
     skewAdjoint.submodule ℝ (Matrix ι ι ℂ) ≃ₗ[ℝ] Matrix ι ι ℝ :=
   .ofLinearMap (skewCoords.domRestrict _)
     (skewOfReal.codRestrict _ fun y ↦ conjTranspose_skewOfReal y)
@@ -618,10 +619,6 @@ section CayleyChartLogDeriv
 variable (h_det : (cayleyDenom J y).det ≠ 0)
 include h_det
 
-theorem differentiableAtU_cayleyChart :
-    DifferentiableAtU (cayleyChart J) y :=
-  (logDerivU_cayleyChart h_det).1
-
 /-- Let S = `New.skewOfReal` y be the skew-hermitian matrix with coordinates y, put X = J⁻¹S/2, and
 assume that `cayleyDenom J y` = 1 − X has nonzero determinant. Then the Cayley chart `cayleyChart J`
 (the element 2(1 − X)⁻¹ − 1 of U(J)) is differentiable at y. Moreover, the linear map
@@ -772,7 +769,7 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
 /-- The project normalizes the Cayley measure by the compact unitary volume. In real skew
 coordinates the two densities agree because the Hermitian involution has determinant of norm one.
 Outside the regular chart Tau Ceti's density vanishes. -/
-private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInvolution J] :
+theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInvolution J] :
     haarU J = (ENNReal.ofReal (volU (card n)))⁻¹ •
       unitaryGroupOf.cayleyMeasure J (volume.map (skewCoordEquiv (ι := n)).symm) := by
   set e := (skewCoordEquiv (ι := n)).symm
@@ -830,6 +827,11 @@ instance : (volume (α := U J)).IsHaarMeasure := by
     (volume.map (skewCoordEquiv (ι := n)).symm) (A := J) isHermitian isUnit
   exact IsHaarMeasure.smul _ (by simp)
     (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (volU_pos _)).ne')
+
+/-- The Haar measure of `U J` is invariant under right translations. -/
+instance : (volume (α := U J)).IsMulRightInvariant :=
+  ⟨fun g ↦ (measurePreserving_haarU 1 g 1 (.mulRight g)
+    (by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property) (by simp)).map_eq⟩
 
 end
 
