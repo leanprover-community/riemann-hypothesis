@@ -100,7 +100,7 @@ lemma exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq n]
   obtain ⟨h, b, hb_tri, hb_det, h_eq, h_norm⟩ :=
     TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_prod_zpow_le
       ho.1 ho.2 (fun i j hi hj ↦ by simpa using hu i j hi hj) hB (by linarith) hv ht hy.le hη.le hη'
-  refine ⟨h, b, ⟨hb_tri, hb_det⟩, ?_, h_norm⟩
+  refine ⟨h, b, ⟨hb_tri, hb_det⟩, ?_, by rwa [diagChar_def]⟩
   simpa only [unitaryTransvection_neg_eq_sub_rankOne, signMatrix] using h_eq
 
 /-- Two transvections `1 - a y y^* J`, `1 - c y y^* J` along one vector `y` isotropic for
@@ -277,7 +277,7 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
       φ (fun w ↦ h w * b w) = (∏ w, diagChar (u w) (b w)) * F h := (hφ h b hb (by simp)).2
   let f (z : ℍ) : ℂ := φ (x z)
   have f_I : f .I = F 1 := by
-    simpa [f, x, diagChar, IsBorelMatrix, blockTriangular_one, mk_one_one] using φ_eq 1 1
+    simpa [f, x, IsBorelMatrix, blockTriangular_one, mk_one_one] using φ_eq 1 1
   have f_eq (z : ℍ) : f z = (∏ w, diagChar (u w) (b z w)) * F (h z) :=
     (congr_arg φ (funext (x_eq z))).trans (φ_eq _ _ (b_tri z))
   have f_le (z : ℍ) : ‖f z‖ ≤ C * ∏ w, (2 * A * η w).exp / √(1 + z.im * η w) := by

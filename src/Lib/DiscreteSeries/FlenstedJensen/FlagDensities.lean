@@ -17,8 +17,8 @@ import Lib.General.Measure.IdempotentKernel
 We study integrals over unitary groups `G = U(diag ε)` (`New.USign ε`) of functions that are
 continuous on invertible matrices and transform under triangular matrices by the modulus character.
 Here `New.IsBorelMatrix o b` says that `b` is invertible and upper triangular for the order `o`, `B`
-denotes these triangular matrices, `New.diagChar (New.twoRho o _) b = ∏ i, b i i ^ (2ρ) i`, and `o`
-is assumed injective. Integrals of such functions over `G` become integrals over an open part of
+denotes these triangular matrices, `Matrix.diagChar (New.twoRho o _) b = ∏ i, b i i ^ (2ρ) i`, and
+`o` is assumed injective. Integrals of such functions over `G` become integrals over an open part of
 `U(n)`, and their integral over `U(n)` is invariant under left translation by invertible matrices.
 As a consequence, a continuous function on the invertible block diagonal matrices `K_ℂ` that obeys
 the same rule block by block has an integral over `K` that is invariant under `K_ℂ`.
@@ -257,7 +257,7 @@ lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMa
         simp only [det_of_isUpperTriangular h_tri, abs_prod, Fintype.prod_prod_type, h_abs]
     _ = (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 :=
         prod_prod_ite_div_eq_prod_zpow_twoRho_sq ho fun i ↦ (hd_pos i).ne'
-    _ = ‖diagChar (twoRho o ⊤) b‖ ^ 2 := by simp [diagChar, ← hd, abs_of_pos (hd_pos _)]
+    _ = ‖diagChar (twoRho o ⊤) b‖ ^ 2 := by simp [diagChar_def, ← hd, abs_of_pos (hd_pos _)]
 
 /-- For injective `o`, a point of the open orbit is `g * b` with `g` in `U(diag ε)` and `b`
 triangular with positive diagonal. -/
@@ -701,7 +701,7 @@ omit [DecidableEq n] in
 blocks. -/
 theorem diagChar_signBlocks (w : n → ℤ) : diagChar w (signBlocks ε a b) =
     diagChar (fun i : PosIndex ε ↦ w i) a * diagChar (fun i : NegIndex ε ↦ w i) b := by
-  simp [diagChar, ← (Equiv.sumCompl fun i : n ↦ ε i = 1).prod_comp, signBlocks]
+  simp [diagChar_def, ← (Equiv.sumCompl fun i : n ↦ ε i = 1).prod_comp, signBlocks]
 
 end
 
@@ -816,10 +816,10 @@ private lemma isFlagDensity_signBlocks {l : n → ℤ} {F : Matrix n n ℂ → �
   have h_det (a : GL (PosIndex ε) ℂ) (b : GL (NegIndex ε) ℂ) : (signBlocks ε a b).det ≠ 0 := by
     simp [det_signBlocks, GeneralLinearGroup.det_ne_zero]
   refine ⟨fun y' s hs ↦ ?_, fun z' t ht ↦ ?_⟩
-  · simpa [diagChar] using
+  · simpa using
       apply_signBlocks_mul_of_isBorelMatrix hF_borel y' z (h_det y' z) hs
         ⟨blockTriangular_one, by simp⟩
-  · simpa [diagChar] using
+  · simpa using
       apply_signBlocks_mul_of_isBorelMatrix hF_borel y z' (h_det y z')
         ⟨blockTriangular_one, by simp⟩ ht
 

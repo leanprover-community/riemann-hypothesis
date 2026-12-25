@@ -58,7 +58,7 @@ Notions from other files:
 * `New.blockDiagAlg ε`: the matrices that commute with `diag ε` (`New.signMatrix ε`), that is the
   block diagonal matrices for the signs `ε`.
 * `New.IsBorelMatrix o b`: `b` is invertible and `b i j = 0` whenever `o j < o i`.
-* `New.diagChar w b`: the product `∏ i, b i i ^ w i` of powers of the diagonal entries.
+* `Matrix.diagChar w b`: the product `∏ i, b i i ^ w i` of powers of the diagonal entries.
 * `New.IsKDominant ε o w`: `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`.
 
 ## Relation to the literature
@@ -274,9 +274,6 @@ theorem eventually_exists_lowerMask_mul_borel {P Q : Set (Matrix n n ℂ)}
 variable {ε ε' : n → ℤˣ} {o : n → ℤ} {M X : Type*} [AddCommGroup M] [Module ℂ M]
   [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-private lemma diagChar_one (w : n → ℤ) : diagChar w (1 : Matrix n n ℂ) = 1 := by
-  simp only [diagChar, Matrix.one_apply_eq, _root_.one_zpow, prod_const_one]
-
 private lemma isBorelMatrix_one : IsBorelMatrix o (1 : Matrix n n ℂ) :=
   ⟨blockTriangular_one, by rw [det_one]; exact one_ne_zero⟩
 
@@ -385,6 +382,7 @@ theorem IsHolOfWeight.apply_mul_diagTorus {u : Φ → n → ℤ} {F : (Φ → US
     have h_eq := (hF' h (fun _ ↦ diagTorus ε t) (fun _ ↦ h_borel)
       (fun _ ↦ ⟨mem_blockDiagAlg_one, mem_blockDiagAlg_one⟩)).right
     refine h_eq.trans (congrArg (· * F h) (Finset.prod_congr rfl fun τ _ ↦ ?_))
+    rw [diagChar_def]
     exact Finset.prod_congr rfl fun i _ ↦ by
       rw [show (diagTorus ε t : Matrix n n ℂ) i i = t i from diagonal_apply_eq _ i]
   have as_unitary : F' z = F (h * fun _ ↦ diagTorus ε t) := by
@@ -510,7 +508,7 @@ include ho hx hc
 algebra). Right multiplication by an element `t` of `U(diag ε)` that is triangular for `o`
 multiplies `c h x` by `diagChar u t = ∏ i, t i i ^ u i`. -/
 theorem coef_mul_triangular (h t : USign ε) (ht : IsBorelMatrix o t) :
-    c (h * t) x = diagChar u t • c h x := by
+    c (h * t) x = diagChar u (t : Matrix n n ℂ) • c h x := by
   -- `t` is diagonal with entries `exp (θ i * I)`, so `t = exp Y` with `Y` diagonal.
   obtain ⟨θ, hθ⟩ := ht.exists_eq_diagonal_exp ho
   obtain ⟨Y, hY, exp_Y⟩ := exists_expU_eq_of_eq_diagonal_exp hθ
@@ -534,9 +532,9 @@ theorem coef_mul_triangular (h t : USign ε) (ht : IsBorelMatrix o t) :
   have hf1 : f 1 = c (h * t) x := by
     dsimp only [f]
     rw [Complex.ofReal_one, sub_self, zero_mul, Complex.exp_zero, one_smul, one_smul, exp_Y]
-  have hf0 : f 0 = diagChar u t • c h x := by
+  have hf0 : f 0 = diagChar u (t : Matrix n n ℂ) • c h x := by
     dsimp only [f]
-    rw [Complex.ofReal_zero, sub_zero, one_mul, zero_smul, expU_zero, mul_one, diagChar]
+    rw [Complex.ofReal_zero, sub_zero, one_mul, zero_smul, expU_zero, mul_one, diagChar_def]
     congr 1
     rw [exp_sum]
     exact Finset.prod_congr rfl fun a _ ↦ by
@@ -557,9 +555,8 @@ theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb 
   have ht : IsBorelMatrix o t := by
     have h_prod := hb.mul hb'.inv
     rwa [mul_nonsing_inv_cancel_right _ _ (isUnit_iff_ne_zero.2 hb'.2)] at h_prod
-  have char_mul : diagChar u (t * b') = diagChar u b' * diagChar u t := by
-    simpa only [diagChar, Matrix.diagChar_def] using
-      (ht.1.diagChar_mul hb'.1 ho u).trans (mul_comm _ _)
+  have char_mul : diagChar u ((t : Matrix n n ℂ) * b') = diagChar u b' * diagChar u t :=
+    (ht.1.diagChar_mul hb'.1 ho u).trans (mul_comm _ _)
   rw [hx.coef_mul_triangular ho hc h t ht, smul_smul, char_mul]
 
 end CoeffMap
@@ -709,8 +706,9 @@ private lemma HCParam.IsKHighest.differentiableAt_borelExtension (ho : o.Injecti
              map_smul' _ _ := rfl } : Matrix n n ℂ →ₗ[ℂ] ℂ)
           ((continuous_apply i).comp (continuous_apply i))).analyticAt 0)
     have h_char : DifferentiableAt ℂ
-        (fun Z : Matrix n n ℂ ↦ diagChar u (1 + Z) * diagChar u b) 0 :=
-      ((Finset.analyticAt_fun_prod univ fun i _ ↦
+        (fun Z : Matrix n n ℂ ↦ diagChar u (1 + Z) * diagChar u b) 0 := by
+      simp only [diagChar_def]
+      exact ((Finset.analyticAt_fun_prod univ fun i _ ↦
         (h_entry i).zpow (by rw [add_zero, Matrix.one_apply_eq]; exact one_ne_zero)).mul
           analyticAt_const).differentiableAt
     exact .smul h_char (hx.differentiableAt_coeffMap_expU ho hc hc_cont h)
@@ -721,7 +719,7 @@ private lemma HCParam.IsKHighest.differentiableAt_borelExtension (ho : o.Injecti
   refine (comp_diff.comp y shift.differentiableAt).congr_of_eventuallyEq (factor.mono ?_)
   rintro y' ⟨tri_borel, h_factor⟩
   change extend y' = inChart (ψ (shift y'))
-  simp only [← extend_eq y' _ h_factor, inChart, diagChar, tri_borel.mul_apply_diag ho hb,
+  simp only [← extend_eq y' _ h_factor, inChart, diagChar_def, tri_borel.mul_apply_diag ho hb,
     tri_diag, mul_zpow, prod_mul_distrib]
 
 /-- Let `o` be injective. For each `τ` let `x τ` be a `K`-highest vector of weight `u τ` in the
@@ -825,8 +823,7 @@ lemma eventually_exists_isCircleFactorization (ho : o.Injective) {w : n → ℤ}
         (AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ hfac.analyticAt i j s)
       apply_zero := hfac.apply_zero
       weightMinors_eq := by
-        rw [weightMinors_eq_principalMinorProd hx_det, hfac.principalMinorProd_eq,
-          Matrix.diagChar_def, diagChar]
+        rw [weightMinors_eq_principalMinorProd hx_det, hfac.principalMinorProd_eq]
       diagonal_mul_eq := hfac.diagonal_mul_eq }, hA_mem⟩
 
 namespace IsHolOfWeight
@@ -846,8 +843,7 @@ private theorem toTauCeti {u : Φ → n → ℤ} {F : (Φ → USign ε) → ℂ}
         ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ blockDiagAlg ε' :=
     ⟨mem_blockDiagAlg_iff_tauCeti.2 (hmem τ).1, mem_blockDiagAlg_iff_tauCeti.2 (hmem τ).2⟩
   obtain ⟨han, heq⟩ := hF' (fun τ ↦ ofTauCetiUSign (h τ)) (fun τ ↦ (b τ : GL n ℂ)) hb hblk
-  refine ⟨han.comp (e.toContinuousLinearMap.analyticAt _), ?_⟩
-  simpa only [ofTauCetiUSign, Matrix.diagChar_def, diagChar] using heq
+  exact ⟨han.comp (e.toContinuousLinearMap.analyticAt _), heq⟩
 
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
 `ε'` be `1` or `ε`, and let `F` on `(USign ε)^Φ`, the tuples in the unitary group of `diag ε`, be

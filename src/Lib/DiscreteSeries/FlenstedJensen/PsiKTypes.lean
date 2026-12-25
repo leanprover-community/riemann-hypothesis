@@ -292,7 +292,7 @@ private lemma New.weightMinors_div_eq_circle_integrand {o ν Λ μ : n → ℤ} 
   let t' : Matrix n n ℂ := T s⁻¹
   have h_factor : t' * y = A s * (t' * C) := by simpa [t', T] using hy.diagonal_mul_eq s
   have h_diag : diagChar μ (t' * C * t) = diagChar μ C := by
-    simp [t, t', T, diagChar, zpow_ne_zero, mul_comm]
+    simp [t, t', T, diagChar_def, zpow_ne_zero, mul_comm]
   have h_denom : weightMinors μ (w * (t' * y * t)) =
       weightMinors μ (w * A s) * diagChar μ C := by
     rw [h_factor, mul_assoc (A s), ← mul_assoc w, ← h_diag]

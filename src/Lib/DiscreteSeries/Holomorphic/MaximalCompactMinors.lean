@@ -91,8 +91,8 @@ end MaximalCompact
 `New.IsHolOfWeight ε o u F` says that `F`, a function of a family of elements of `U(diag ε)` indexed
 by `Φ`, extends analytically to the products `h * b` with `b` invertible and triangular for the
 order `o` (`New.IsBorelMatrix`) and block diagonal for optional signs `ε'` (by default `1`, which
-imposes no condition). The extension is `F h` times `∏ τ, New.diagChar (u τ) (b τ)`, where
-`New.diagChar w b = ∏ i, b i i ^ w i`.
+imposes no condition). The extension is `F h` times `∏ τ, Matrix.diagChar (u τ) (b τ)`, where
+`Matrix.diagChar w b = ∏ i, b i i ^ w i`.
 -/
 
 section MinorEquivariance
@@ -136,7 +136,7 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   refine ⟨hF_an.mul hG_an, ?_⟩
   have h_char (τ : Φ) :
       diagChar ((u + v) τ) (b τ) = diagChar (u τ) (b τ) * diagChar (v τ) (b τ) :=
-    diagChar_add _ _ ((hb_borel τ).diag_ne_zero ho)
+    diagChar_add ((hb_borel τ).diag_ne_zero ho)
   simp_rw [Pi.mul_apply, hF_eq, hG_eq, h_char, prod_mul_distrib]
   ring
 
@@ -156,10 +156,8 @@ theorem IsKDominant.weightMinors_mul_borel (ho : o.Injective) (hw : IsKDominant 
     weightMinors w (x * b) = weightMinors w x * diagChar w b := by
   rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hx hb_borel.2),
     weightMinors_eq_principalMinorProd hx]
-  -- Tau Ceti's `Matrix.diagChar` is `New.diagChar`.
-  exact (TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
-    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x).trans
-    (by rw [Matrix.diagChar_def, diagChar])
+  exact TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` for `o`, not `-o`
 (`New.IsKDominant ε o w`: `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Left multiplication of
@@ -174,9 +172,8 @@ lemma IsKDominant.weightMinors_oppBorel_mul (ho : o.Injective) (hw : IsKDominant
     fun i j hij ↦ hb_borel.1 (neg_lt_neg (OrderDual.toDual_lt_toDual.mp hij))
   rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hb_borel.2 hx),
     weightMinors_eq_principalMinorProd hx]
-  exact (TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
-    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x).trans
-    (by rw [Matrix.diagChar_def, diagChar])
+  exact TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x
 
 /-- For a weight that decreases weakly along the injective order `o`, multiplying by an invertible
 lower triangular `b'` on the left and an upper triangular `b` on the right multiplies
