@@ -4,6 +4,7 @@ import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Data.Finset.CastCard
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
+public import TauCeti.Algebra.MonoidAlgebra.SignedAlternant
 public import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 public import Lib.GLn.SchurModule.SchurMatrix
 public import Lib.General.Groups.BesselGroups
@@ -29,8 +30,8 @@ torus by `New.Orbital.torusEval`.
   `l b < l a`, where `r` is `Eq` for the compact roots and `Ne` for the noncompact roots.
   `New.Orbital.rootProd_mem_leadingMonomials` finds its top monomial, whose exponent
   `New.HCParam.lowerCount l r a` counts such `b`.
-* `New.Orbital.alternant`, `New.Orbital.IsWeylAntisymm`: the alternants `∑ sgn(w) x ^ (μ ∘ w)` over
-  the Weyl group, and functions of the exponent that are antisymmetric.
+* `New.Orbital.torusEval_alternant`: the value on the torus of the alternant `∑ sgn(w) x ^ (μ ∘ w)`
+  over the Weyl group (`TauCeti.signedAlternant ℂ ε μ`) as a determinant.
 * `New.HCParam.kTypeChar`: the average over conjugation of the matrix coefficient
   `New.weightMinors ν` (a product of principal minors), divided by `New.HCParam.kTypeNormSq ν`.
 * `New.Orbital.weyl_character_kTypeChar`, `New.Orbital.weyl_denominator`: Weyl's character and
@@ -64,7 +65,7 @@ See also `Lib.DiscreteSeries.Character.FormalDegree`.
 
 noncomputable section
 
-open Matrix Finset
+open Matrix Finset TauCeti
 
 namespace New.Orbital
 
@@ -106,16 +107,6 @@ omit [DecidableEq n] in
 lemma mem_oppositePairs {ε : n → ℤˣ} {p : n × n} :
     p ∈ oppositePairs ε ↔ ε p.1 = 1 ∧ ε p.2 ≠ 1 := by
   simp [oppositePairs]
-
-/-- The Laurent polynomial `∑ sgn(w) x ^ (l ∘ w)`, summed over the permutations `w` that preserve
-the signs `ε` (the Weyl group of `K`). -/
-def alternant (ε : n → ℤˣ) (l : n → ℤ) : ℂ[n → ℤ] :=
-  ∑ w : Perm n, if ε ∘ w = ε then AddMonoidAlgebra.single (l ∘ w) w.sign else 0
-
-/-- The function `t` on `ℤⁿ` is antisymmetric under the Weyl group of `K`:
-`t (γ ∘ w) = sgn(w) t γ` for the permutations `w` preserving the signs `ε`. -/
-def IsWeylAntisymm (ε : n → ℤˣ) (t : (n → ℤ) → ℂ) : Prop :=
-  ∀ w : Perm n, ε ∘ w = ε → ∀ γ : n → ℤ, t (γ ∘ w) = w.sign * t γ
 
 /-- The monoid of pairs `(a, P)`, where `P` is a Laurent polynomial with coefficient `1` at `x ^ a`,
 all exponents `γ` of `P` are nonnegative, and every `γ` other than `a` has a lower level:
@@ -217,20 +208,16 @@ lemma torusEval_rootProd_ne_zero {x : n → Circle} (hx : Injective x) :
   exact prod_ne_zero_iff.2 fun a _ ↦ prod_ne_zero_iff.2 fun b _ ↦
     sub_ne_zero.2 (Circle.coe_injective.ne (hx.ne (by grind)))
 
-/-- The coefficient of `x ^ γ` in the alternant of `ν` is the sum of the signs of the permutations
-`w` that preserve `ε` and satisfy `ν ∘ w = γ`. -/
-lemma alternant_apply (γ : n → ℤ) :
-    (alternant ε ν).coeff γ = ∑ w : Perm n, if ε ∘ w = ε ∧ ν ∘ w = γ then (w.sign : ℂ) else 0 := by
-  simp [alternant, ite_and, Finsupp.single_apply, sum_ite, eq_comm]
-
 /-- At a point `x` of the torus, the alternant of `ν` is the determinant of the matrix with
 `(a, b)` entry `x a ^ ν b` if `ε a = ε b` and `0` otherwise. -/
 lemma torusEval_alternant (x : n → Circle) :
-    torusEval x (alternant ε ν) =
+    torusEval x (signedAlternant ℂ ε ν) =
       det (Matrix.of fun a b : n ↦ if ε a = ε b then (x a : ℂ) ^ ν b else 0) := by
-  calc torusEval x (alternant ε ν)
+  classical
+  calc torusEval x (signedAlternant ℂ ε ν)
     _ = ∑ w : Perm n, if ε ∘ w = ε then (w.sign : ℂ) * ∏ a : n, (x a : ℂ) ^ ν (w a) else 0 := by
-      simp [alternant, torusEval, apply_ite (lift ℂ ℂ (n → ℤ) _)]
+      simp [signedAlternant_def, torusEval, sum_filter, funext_iff,
+        apply_ite (lift ℂ ℂ (n → ℤ) _)]
     _ = ∑ w : Perm n, (w.sign : ℂ) * ∏ a : n, if ε a = ε (w a) then (x a : ℂ) ^ ν (w a) else 0 := by
       simp [prod_ite_zero, funext_iff, eq_comm]
     _ = _ := by simp [← det_transpose (Matrix.of _), -transpose_of, det_apply']
@@ -301,17 +288,11 @@ lemma torusEval_comp_eq_mul_iff {c : ℂ} :
 end
 
 /-- On the torus, permuting the coordinates by an element `w` of the Weyl group of `K` multiplies
-the alternant by the sign of `w`, since it permutes the rows of the determinant. -/
+the alternant by the sign of `w`, since its coefficients are antisymmetric. -/
 lemma torusEval_alternant_comp (hw : ε ∘ w = ε) (x : n → Circle) :
-    torusEval (x ∘ w) (alternant ε ν) = w.sign * torusEval x (alternant ε ν) := by
-  rw [torusEval_alternant, torusEval_alternant, ← det_permute]
-  congr with a b
-  simp [show ε (w a) = ε a from congrFun hw a]
-
-/-- Alternants are antisymmetric under the Weyl group of `K`: the coefficient of `x ^ γ` in
-`alternant ε ν` is antisymmetric as a function of `γ`. -/
-lemma isWeylAntisymm_alternant : IsWeylAntisymm ε (alternant ε ν).coeff :=
-  fun w hw ↦ (torusEval_comp_eq_mul_iff w).1 (torusEval_alternant_comp w hw)
+    torusEval (x ∘ w) (signedAlternant ℂ ε ν) = w.sign * torusEval x (signedAlternant ℂ ε ν) :=
+  (torusEval_comp_eq_mul_iff w).2
+    ((isWeylAntisymm_signedAlternant ε ν).apply (comp_eq_self_iff_mem_fiberSubgroup.1 hw)) x
 
 /-- Let `K = maxCompactU ε`, and let `diagTorusK x` be the diagonal matrix with entries `x`. If `f`
 on the torus and `d` on `K` satisfy `d (y * diagTorusK x * y⁻¹) = f x` for all `y` and `x`, then `f`
@@ -379,7 +360,8 @@ lemma torusEval_rootProd_noncompact_comp {l : HCParam ε} {w : Perm n} (hl : l.I
 coefficient of the alternant of `ν + δ` at `ν' + δ` is `1` if `ν' = ν` and `0` otherwise. -/
 lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl : l.Injective)
     (hν : IsKDominant ε (-l) ν) (hν' : IsKDominant ε (-l) ν') :
-    (alternant ε (ν + l.lowerCount Eq)).coeff (ν' + l.lowerCount Eq) = if ν' = ν then 1 else 0 := by
+    (signedAlternant ℂ ε (ν + l.lowerCount Eq)).coeff (ν' + l.lowerCount Eq) =
+      if ν' = ν then 1 else 0 := by
   -- Both `ν + δ` and `ν' + δ` are strictly dominant, so `(ν + δ) ∘ w = ν' + δ` forces `w = 1`.
   set δ : n → ℤ := l.lowerCount Eq
   have h_strict {μ : n → ℤ} {i j : n} (hμ : IsKDominant ε (-l) μ) (hε : ε i = ε j)
@@ -389,9 +371,11 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
       ((ssubset_iff_of_subset fun b hb ↦ by
         simp only [mem_filter, mem_univ, true_and] at hb ⊢
         exact ⟨hε.trans hb.1, hb.2.trans hji⟩).2 ⟨j, by simp [hε, hji], by simp⟩)))
-  rw [alternant_apply, sum_eq_single 1 (fun w _ h_ne ↦ ite_eq_right ?_) (by simp)]
-  · simp [comm]
+  classical
+  rw [coeff_signedAlternant, sum_filter]
+  refine Eq.trans (Fintype.sum_eq_single 1 fun w h_ne ↦ ite_eq_right ?_) (by simp [comm])
   rintro ⟨hw, h_eq⟩
+  rw [mem_fiberSubgroup] at hw
   -- Let `i` be the moved index of largest `l`, and `w j = i`; `w i` and `j` are moved too.
   obtain ⟨i, hi, h_max⟩ := w.supportFinset.exists_max_image l
     (nonempty_of_ne_empty (mt Perm.supportFinset_eq_empty_iff.1 h_ne))
@@ -405,9 +389,9 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
   have hji : l j < l i := (h_max j hj_supp).lt_of_ne (hl.ne hj_ne_i)
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm
-    _ < (ν + δ) i := h_strict hν (congrFun hw i).symm hwi
+    _ < (ν + δ) i := h_strict hν (hw i).symm hwi
     _ = (ν' + δ) j := by rw [← h_eq, Function.comp_apply, hj]
-    _ < (ν' + δ) i := h_strict hν' (by simpa [hj] using congrFun hw j) hji
+    _ < (ν' + δ) i := h_strict hν' (by simpa [hj] using hw j) hji
 
 omit [DecidableEq n] in
 /-- Let `l` be injective. Every exponent `γ` can be sorted by a permutation `w` that preserves the
@@ -463,7 +447,7 @@ lemma exists_sign_isKDominant {l : HCParam ε} (hl : l.Injective) (γ : n → �
     refine ⟨0, 0, by simp [IsKDominant], fun t ht ↦ ?_⟩
     have h_neg : t γ = -t γ := by
       simpa [show γ ∘ swap i j = γ from funext (apply_swap_eq_self hγ), hij] using
-        ht (swap i j) (funext (apply_swap_eq_self hε)) γ
+        ht.apply (swap_mem_fiberSubgroup hε) γ
     simpa using self_eq_neg.1 h_neg
   -- Otherwise `γ` is injective on each class of `ε`, and sorting makes it strictly monotone.
   obtain ⟨w, hw, h_mono⟩ := exists_perm_comp_eq_and_apply_le_apply hl γ
@@ -471,7 +455,7 @@ lemma exists_sign_isKDominant {l : HCParam ε} (hl : l.Injective) (γ : n → �
     refine (h_mono a b hε hab.le).lt_of_ne fun h_eq ↦ hab.ne (congrArg l (w.injective ?_))
     exact h_inj (w a) (w b) ((congrFun hw a).trans (hε.trans (congrFun hw b).symm)) h_eq
   refine ⟨w.sign, γ ∘ w - l.lowerCount Eq, isKDominant_sub_lowerCount hl h_strict, fun t ht ↦ ?_⟩
-  rw [sub_add_cancel, ht w hw]
+  rw [sub_add_cancel, ht.apply (comp_eq_self_iff_mem_fiberSubgroup.1 hw)]
   simp [← mul_assoc, ← cast_mul]
 
 end LaurentAlternants
@@ -800,7 +784,7 @@ dominant for the order of `l`. The product of `x a - x b` over `ε a = ε b`, `l
 permutations preserving `ε`. -/
 lemma torusEval_rootProd_mul_kTypeChar_eq_alternant (x : n → Circle) :
     torusEval x (l.rootProd Eq) * ν.kTypeChar (diagTorusK x) =
-      torusEval x (alternant ε (ν + l.lowerCount Eq)) := by
+      torusEval x (signedAlternant ℂ ε (ν + l.lowerCount Eq)) := by
   -- The character is a twisted trace of Schur modules, and `weyl_character` (the formula for
   -- Schur modules of `GL`) applies to each block.
   set δ : n → ℤ := l.lowerCount Eq
@@ -809,7 +793,7 @@ lemma torusEval_rootProd_mul_kTypeChar_eq_alternant (x : n → Circle) :
   -- and the denominator is a product of Vandermonde determinants.
   let Z : Matrix n n ℂ := of fun a b ↦ if ε a = ε b then (x a : ℂ) ^ (ν + δ) b else 0
   have h_tri : Z.BlockTriangular ε := fun a b hab ↦ ite_eq_right hab.ne'
-  have h_alt : torusEval x (alternant ε (ν + δ)) = ∏ τ : ℤˣ, (Z.toSquareBlock ε τ).det :=
+  have h_alt : torusEval x (signedAlternant ℂ ε (ν + δ)) = ∏ τ : ℤˣ, (Z.toSquareBlock ε τ).det :=
     (torusEval_alternant x).trans h_tri.det_fintype
   rw [torusEval_rootProd_eq_prod_vandermonde q hq, h_char, mul_rotate', weyl_character q,
     ← prod_mul_distrib, h_alt]
@@ -832,7 +816,7 @@ lemma weyl_character_kTypeChar :
       ν.kTypeChar (diagTorusK x) = torusEval x P) ∧
     ∀ x : n → Circle,
       torusEval x (l.rootProd Eq) * ν.kTypeChar (diagTorusK x) =
-        torusEval x (alternant ε (ν + l.lowerCount Eq)) :=
+        torusEval x (signedAlternant ℂ ε (ν + l.lowerCount Eq)) :=
   ⟨exists_kTypeChar_diagTorusK_eq_torusEval hl hν,
     torusEval_rootProd_mul_kTypeChar_eq_alternant hl hν⟩
 
@@ -841,7 +825,7 @@ end
 /-- Weyl's denominator formula for `K`: for injective `l`, the product of `x a - x b` over
 `ε a = ε b`, `l b < l a` is `∑ sgn(w) x ^ (δ ∘ w)` over the permutations `w` that preserve
 `ε`, where `δ a` is the number of such `b`. -/
-lemma weyl_denominator : l.rootProd Eq = alternant ε (l.lowerCount Eq) := by
+lemma weyl_denominator : l.rootProd Eq = signedAlternant ℂ ε (l.lowerCount Eq) := by
   -- the case `ν = 0` of the character formula, where the character is `1`
   refine eq_of_torusEval_eq fun x ↦ ?_
   have h_char : kTypeChar (0 : HCParam ε) (diagTorusK x) = 1 := by

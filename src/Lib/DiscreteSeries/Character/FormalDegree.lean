@@ -20,7 +20,7 @@ The formal degree, with its constant, is read off from one coefficient in this c
 
 Conventions: `New.HCParam.rootProd l r` is the product of `x_a - x_b` over the pairs with
 `r (ε a) (ε b)` and `l b < l a`, and `New.HCParam.lowerCount l r a` counts these `b`;
-`New.Orbital.alternant ε κ` is the alternant over the permutations that preserve the signs `ε`;
+`TauCeti.signedAlternant ℂ ε κ` is the alternant over the permutations that preserve the signs `ε`;
 `New.Orbital.torusEval x` evaluates a Laurent polynomial at a point `x` of the torus.
 
 Notions from other files:
@@ -50,27 +50,27 @@ Representation Theory of Semisimple Groups (1986), Thm 12.7.
 
 namespace New.Orbital
 
-open Finset AddMonoidAlgebra Equiv Fintype Matrix HCParam
+open Finset AddMonoidAlgebra Equiv Fintype Matrix HCParam TauCeti
 
 variable {n : Type _} [Fintype n] [DecidableEq n]
 
 /-- Antisymmetrising the alternant over the Weyl group of `K` (the permutations that fix the signs
 `ε`) gives the alternant over all permutations, as many times as that group has elements. -/
 lemma sum_sign_mul_eval_alternant (ε : n → ℤˣ) (κ : n → ℤ) (x : n → Circle) :
-    ∑ τ : Perm n, τ.sign * torusEval (x ∘ τ) (alternant ε κ) =
-      #{σ : Perm n | ε ∘ σ = ε} * torusEval x (alternant 1 κ) := by
+    ∑ τ : Perm n, τ.sign * torusEval (x ∘ τ) (signedAlternant ℂ ε κ) =
+      #{σ : Perm n | ε ∘ σ = ε} * torusEval x (signedAlternant ℂ (1 : n → ℤˣ) κ) := by
   -- Each `w` contributes `w.sign` times the determinant of `(x a ^ κ (w b))`, which is the
   -- determinant of `(x a ^ κ b)`.
   have det_eq (w : Perm n) :
       ∑ τ : Perm n, (w.sign : ℂ) * (τ.sign * ∏ a, (x (τ a) : ℂ) ^ κ (w a)) =
-        torusEval x (alternant 1 κ) := by
-    simpa [alternant, torusEval, det_apply', mul_sum, Function.swap] using
-      (det_permute' w⁻¹ (of fun a b : n ↦ (x a : ℂ) ^ κ (w b))).symm.trans (det_transpose _).symm
-  calc ∑ τ : Perm n, τ.sign * torusEval (x ∘ τ) (alternant ε κ)
+        torusEval x (signedAlternant ℂ (1 : n → ℤˣ) κ) := by
+    simpa [torusEval_alternant, det_apply', mul_sum] using
+      (det_permute' w⁻¹ (of fun a b : n ↦ (x a : ℂ) ^ κ (w b))).symm
+  calc ∑ τ : Perm n, τ.sign * torusEval (x ∘ τ) (signedAlternant ℂ ε κ)
       = ∑ w ∈ {w : Perm n | ε ∘ w = ε},
           ∑ τ : Perm n, (w.sign : ℂ) * (τ.sign * ∏ a, (x (τ a) : ℂ) ^ κ (w a)) := by
         rw [sum_comm]
-        simp [alternant, torusEval, mul_sum, ← sum_filter, mul_left_comm]
+        simp [signedAlternant_def, torusEval, mul_sum, funext_iff, mul_left_comm]
     _ = _ := by simp [det_eq]
 
 /-- Here the level of an exponent is its dot product with `o = (-l).compactForm.lowerCount Eq`, the
@@ -112,20 +112,20 @@ lemma lowerCount_dotProduct_lt_of_coeff_ne_zero [Nonempty n] {ε : n → ℤˣ} 
       linarith [pow_pos c_pos 3, pow_pos c_pos 5]
 
 /-- Let `ε : n → ℤˣ` be signs, let `o` strictly reverse the order of the injective parameter `l`,
-and let each exponent of the series `t` occur in `alternant ε μ` for some `μ` with `μ - a` in the
-positive root cone of `l`. Write `D = (-l).rootProd Ne` and `δ = (-l).lowerCount Ne`, let
+and let each exponent of the series `t` occur in `signedAlternant ℂ ε μ` for some `μ` with `μ - a`
+in the positive root cone of `l`. Write `D = (-l).rootProd Ne` and `δ = (-l).lowerCount Ne`, let
 `b = a + k • δ`, and let `(k • δ, D ^ k)` lie in `leadingMonomials o`. If `β` is an exponent of
-`D ^ k` and `t (-β + γ) ≠ 0`, then some permutation `w` with `ε ∘ w = ε` gives
+`D ^ k` and `t (-β + γ) ≠ 0`, then some permutation `w` in `fiberSubgroup ε` gives
 `o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ b`, strictly unless `β ∘ w = k • δ`. -/
 private lemma exists_perm_dotProduct_comp_add_le {ε : n → ℤˣ} {l : HCParam ε} {o a b γ β : n → ℤ}
     {k : ℕ} {t : (n → ℤ) → ℂ} (hl : l.Injective) (ho : ∀ i j : n, l j < l i → o i < o j)
     (ht : ∀ γ : n → ℤ, t γ ≠ 0 →
-      ∃ μ : n → ℤ, (alternant ε μ).coeff γ ≠ 0 ∧ μ - a ∈ l.rootCone)
+      ∃ μ : n → ℤ, (signedAlternant ℂ ε μ).coeff γ ≠ 0 ∧ μ - a ∈ l.rootCone)
     (hab : a + k • (-l).lowerCount Ne = b)
     (h_mem : (Multiplicative.ofAdd (k • (-l).lowerCount Ne), (-l).rootProd Ne ^ k) ∈
       leadingMonomials o)
     (hc : ((-l).rootProd Ne ^ k).coeff β * t (-β + γ) ≠ 0) :
-    ∃ w : Perm n, ε ∘ w = ε ∧
+    ∃ w ∈ fiberSubgroup ε,
       o ⬝ᵥ γ ∘ w + (if β ∘ w = k • (-l).lowerCount Ne then 0 else 1) ≤ o ⬝ᵥ b := by
   -- A non-zero term has `(-β + γ) ∘ w ∈ a + l.rootCone`, and `β ∘ w` is again an exponent of
   -- `D ^ k`.
@@ -133,33 +133,32 @@ private lemma exists_perm_dotProduct_comp_add_le {ε : n → ℤˣ} {l : HCParam
   set δ : n → ℤ := (-l).lowerCount Ne
   obtain ⟨-, level_lt⟩ := (mem_leadingMonomials_iff o).1 h_mem
   obtain ⟨μ, μ_alt, μ_cone⟩ := ht (-β + γ) (right_ne_zero_of_mul hc)
-  obtain ⟨w, hw, rfl⟩ : ∃ w : Perm n, ε = ε ∘ w ∧ μ = (-β + γ) ∘ w := by
+  obtain ⟨w, hw, rfl⟩ : ∃ w ∈ fiberSubgroup ε, μ = (-β + γ) ∘ w := by
     -- The alternant of `μ` has a term at `-β + γ`; invert its permutation.
-    rw [alternant_apply] at μ_alt
-    obtain ⟨v, -, _⟩ := exists_ne_zero_of_sum_ne_zero μ_alt
-    obtain ⟨v_fixes, v_eq⟩ : ε ∘ v = ε ∧ μ ∘ v = -β + γ := by simp_all
-    exact ⟨v.symm, (v.eq_comp_symm _ _).2 v_fixes, (v.eq_comp_symm _ _).2 v_eq⟩
+    obtain ⟨v, hv, v_eq⟩ := exists_of_coeff_signedAlternant_ne_zero μ_alt
+    exact ⟨v⁻¹, inv_mem hv, (v.eq_comp_symm _ _).2 v_eq⟩
   have cone_le : o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ β ∘ w + o ⬝ᵥ a := by
     simpa [Pi.add_comp, Pi.neg_comp] using μ_cone o ho
   have invariant : (D ^ k).coeff (β ∘ w) = 1 * (D ^ k).coeff β := by
     refine (torusEval_comp_eq_mul_iff w).mp ?_ β
-    simp [D, torusEval_rootProd_noncompact_comp (l := -l) (neg_injective.comp hl) hw.symm]
+    simp [D, torusEval_rootProd_noncompact_comp (l := -l) (neg_injective.comp hl)
+      (comp_eq_self_iff_mem_fiberSubgroup.2 hw)]
   have top_or_lt : β ∘ w = k • δ ∨ o ⬝ᵥ β ∘ w < o ⬝ᵥ k • δ :=
     (level_lt _ (by simpa [invariant] using left_ne_zero_of_mul hc)).2
   -- Add `cone_le` to the level bound for `β ∘ w`, which is strict unless `β ∘ w = k • δ`.
-  exact ⟨w, hw.symm, by grind [dotProduct_add]⟩
+  exact ⟨w, hw, by grind [dotProduct_add]⟩
 
 /-- Let `o` strictly reverse and `b` strictly keep the order of the injective parameter `l`. Let
 `P = D ^ k · t` with `D = (-l).rootProd Ne`, where `t` is a formal series with `t a = 1` and each
-exponent of `t` occurs in `alternant ε μ` for some `μ` with `μ - a` in the positive root cone of `l`
-(`IsConeSeriesMultiple`). Let `δ = (-l).lowerCount Ne` be the exponent of the highest-level term of
-`D` and suppose `a + k • δ = b`; then `P` has coefficient `1` at `b`, and for every exponent `γ` of
-`P` some permutation `w` with `ε ∘ w = ε` gives `o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ b`. -/
+exponent of `t` occurs in `signedAlternant ℂ ε μ` for some `μ` with `μ - a` in the positive root
+cone of `l` (`IsConeSeriesMultiple`). Let `δ = (-l).lowerCount Ne` be the exponent of the
+highest-level term of `D` and suppose `a + k • δ = b`; then `P` has coefficient `1` at `b`, and for
+every exponent `γ` of `P` some permutation `w` in `fiberSubgroup ε` gives `o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ b`. -/
 lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a b : n → ℤ} {k : ℕ}
     {P : ℂ[n → ℤ]} (hl : l.Injective) (ho : ∀ i j : n, l j < l i → o i < o j)
     (hb : ∀ i j : n, l j < l i → b j < b i) (hP : IsConeSeriesMultiple l a ((-l).rootProd Ne ^ k) P)
     (hab : a + k • (-l).lowerCount Ne = b) :
-    P.coeff b = 1 ∧ ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ b := by
+    P.coeff b = 1 ∧ ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w ∈ fiberSubgroup ε, o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ b := by
   obtain ⟨t, coeff_P, t_a, ht⟩ := hP
   set D : ℂ[n → ℤ] := (-l).rootProd Ne
   set δ : n → ℤ := (-l).lowerCount Ne
@@ -168,7 +167,7 @@ lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a
     pow_mem (rootProd_mem_leadingMonomials (-l) Ne o fun i j h_lt ↦ ho j i (by simpa using h_lt)) k
   obtain ⟨coeff_top, -⟩ := (mem_leadingMonomials_iff o).1 h_mem
   have exists_perm_level_le (γ β : n → ℤ) (hc : (D ^ k).coeff β * t (-β + γ) ≠ 0) :
-      ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w + (if β ∘ w = k • δ then 0 else 1) ≤ o ⬝ᵥ b :=
+      ∃ w ∈ fiberSubgroup ε, o ⬝ᵥ γ ∘ w + (if β ∘ w = k • δ then 0 else 1) ≤ o ⬝ᵥ b :=
     exists_perm_dotProduct_comp_add_le hl ho ht hab h_mem hc
   refine ⟨?_, fun γ hγ ↦ ?_⟩
   · -- At `γ = b` only `β = k • δ` contributes: `o ⬝ᵥ b ∘ w ≤ o ⬝ᵥ b` forces `w = 1`.
@@ -264,45 +263,23 @@ products of `Q` with the alternants of `κ` over all permutations and over those
 lemma coeff_mul_alternant_of_level_le {ε : n → ℤˣ} {o κ : n → ℤ} {h m : ℤ} {Q : ℂ[n → ℤ]}
     (ho : ∀ i j : n, κ j < κ i → o i < o j) (gap : ∀ i j : n, ε i ≠ ε j → h ≤ |κ i - κ j|)
     (level : ∀ β : n → ℤ, Q.coeff β ≠ 0 → m < o ⬝ᵥ κ + o ⬝ᵥ β + h) (γ : n → ℤ) (hγ : o ⬝ᵥ γ ≤ m) :
-    (Q * alternant 1 κ).coeff γ = (Q * alternant ε κ).coeff γ := by
+    (Q * signedAlternant ℂ (1 : n → ℤˣ) κ).coeff γ = (Q * signedAlternant ℂ ε κ).coeff γ := by
   -- A permutation `v` that moves a sign raises the level of `κ` by at least `h`, which `level`
   -- excludes.
   have fixes (β : n → ℤ) (hβ : Q.coeff β ≠ 0) (v : Perm n) (hv : κ ∘ v = -β + γ) :
-      ε ∘ v = ε := by
-    funext i
+      v ∈ fiberSubgroup ε := by
+    refine mem_fiberSubgroup.2 fun i ↦ ?_
     by_contra ne
     have gain : o ⬝ᵥ κ + |κ i - κ (v i)| ≤ o ⬝ᵥ κ ∘ v :=
       TauCeti.dotProduct_add_abs_sub_le_comp_perm o κ ho v i
     rw [hv, dotProduct_add, dotProduct_neg] at gain
     linarith [level β hβ, gap i (v i) (Ne.symm ne)]
-  simp only [coeff_mul_apply_left, alternant_apply, Finsupp.sum]
-  refine sum_congr rfl fun β hβ ↦ congrArg _ (sum_congr rfl fun v _ ↦ if_congr ?_ rfl rfl)
+  simp only [coeff_mul_apply_left, coeff_signedAlternant, Finsupp.sum]
+  refine sum_congr rfl fun β hβ ↦ ?_
+  congr! 3 with v
   simpa using fixes β (Finsupp.mem_support_iff.1 hβ) v
 
-/-- The coefficient of `κ` in the alternant `alternant ε κ` equals `1` when `κ` is injective. -/
-lemma coeff_alternant_self (ε : n → ℤˣ) {κ : n → ℤ} (hκ : κ.Injective) :
-    (alternant ε κ).coeff κ = 1 := by
-  rw [alternant_apply, Fintype.sum_eq_single 1 fun w hw ↦
-    ite_eq_right fun ⟨_, h_eq⟩ ↦ hw (Perm.ext fun a ↦ hκ (congrFun h_eq a))]
-  simp
-
 variable {ε : n → ℤˣ}
-
-/-- Let `P` and `Q` be antisymmetric under the Weyl group of `K`, and let each of their exponents
-have a Weyl conjugate of level at most `m`. If `P` and `c • Q` agree up to level `m`, they are
-equal. -/
-lemma eq_smul_of_coeff_eq_of_level_le {o : n → ℤ} {m : ℤ} {c : ℂ} {P Q : ℂ[n → ℤ]}
-    (P_anti : IsWeylAntisymm ε P.coeff) (Q_anti : IsWeylAntisymm ε Q.coeff)
-    (P_low : ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ m)
-    (Q_low : ∀ γ : n → ℤ, Q.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ m)
-    (h_low : ∀ γ : n → ℤ, o ⬝ᵥ γ ≤ m → P.coeff γ = c * Q.coeff γ) : P = c • Q := by
-  ext γ
-  by_contra ne
-  obtain ⟨w, hw, low_w⟩ : ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ m :=
-    if P_γ : P.coeff γ = 0 then Q_low γ fun Q_γ ↦ ne (by simp [P_γ, Q_γ]) else P_low γ P_γ
-  have conj_eq : w.sign * P.coeff γ = c * (w.sign * Q.coeff γ) := by
-    rw [← P_anti w hw γ, ← Q_anti w hw γ, h_low _ low_w]
-  exact ne (by simpa [mul_left_comm c] using conj_eq)
 
 omit [DecidableEq n] in
 /-- The number of entries of `l` above `l i` strictly reverses the order of `l`. -/
@@ -321,7 +298,7 @@ include hgap
 of the lowest `K`-type is the full alternant of `numeratorExponent l`. -/
 lemma torusEval_rootProd_mul_kTypeChar (x : n → Circle) :
     torusEval x (l.compactForm.rootProd Eq) * l.compactForm.lowestKType.kTypeChar (diagTorusK x) =
-      torusEval x (alternant 1 (numeratorExponent l)) := by
+      torusEval x (signedAlternant ℂ (1 : n → ℤˣ) (numeratorExponent l)) := by
   -- The compact form has no noncompact roots.
   have exponent : l.compactForm.lowestKType + l.compactForm.lowerCount Eq = numeratorExponent l :=
     (lowestKType_add_lowerCount_eq 1 l).trans (by simp [numeratorExponent, lowerCount, funext_iff])
@@ -352,8 +329,10 @@ lemma coeff_pow_mul_alternant_one_of_level_le [Nonempty n] {l : HCParam ε}
     (hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ)) (γ : n → ℤ)
     (hγ : (-l).compactForm.lowerCount Eq ⬝ᵥ γ ≤ (-l).compactForm.lowerCount Eq ⬝ᵥ
       (numeratorExponent l + (4 * card n ^ 2) • (-l).lowerCount Ne)) :
-    ((-l).rootProd Ne ^ (4 * card n ^ 2) * alternant 1 (numeratorExponent l)).coeff γ =
-      ((-l).rootProd Ne ^ (4 * card n ^ 2) * alternant ε (numeratorExponent l)).coeff γ := by
+    ((-l).rootProd Ne ^ (4 * card n ^ 2) *
+        signedAlternant ℂ (1 : n → ℤˣ) (numeratorExponent l)).coeff γ =
+      ((-l).rootProd Ne ^ (4 * card n ^ 2) *
+        signedAlternant ℂ ε (numeratorExponent l)).coeff γ := by
   set h : ℕ := 500 * card n ^ 3 + 10 * card n ^ 5 with hh
   set κ : n → ℤ := numeratorExponent l
   have two_κ (a : n) : l a + card n - 1 = 2 * κ a := two_mul_numeratorExponent hgap a
@@ -373,27 +352,30 @@ lemma coeff_pow_mul_alternant_one_of_level_le [Nonempty n] {l : HCParam ε}
 of `κ` is antisymmetric under the permutations that fix the signs `ε`. -/
 lemma isWeylAntisymm_pow_mul_alternant {l : HCParam ε} (hl : l.Injective)
     (κ : n → ℤ) (N : ℕ) :
-    IsWeylAntisymm ε ((-l).rootProd Ne ^ N * alternant ε κ).coeff := fun w hw ↦ by
-  refine (torusEval_comp_eq_mul_iff w).1 fun x ↦ ?_
-  have D_invariant : torusEval (x ∘ w) ((-l).rootProd Ne) = torusEval x ((-l).rootProd Ne) :=
-    torusEval_rootProd_noncompact_comp (neg_injective.comp hl) hw x
-  have alt_anti := torusEval_alternant_comp (ν := κ) w hw x
-  simp only [map_mul, map_pow, D_invariant, alt_anti, mul_left_comm]
+    IsWeylAntisymm ε ((-l).rootProd Ne ^ N * signedAlternant ℂ ε κ).coeff := by
+  refine (isWeylAntisymm_signedAlternant ε κ).mul_left fun w hw γ ↦ ?_
+  have D_invariant (x : n → Circle) :
+      torusEval (x ∘ w) ((-l).rootProd Ne) = torusEval x ((-l).rootProd Ne) :=
+    torusEval_rootProd_noncompact_comp (neg_injective.comp hl)
+      (comp_eq_self_iff_mem_fiberSubgroup.2 hw) x
+  simpa using (torusEval_comp_eq_mul_iff w (c := 1)).1 (by simp [D_invariant]) γ
 
 /-- For injective `κ`, a power of the product of the negative noncompact roots times the alternant
 of `κ` is that power times a series `t` with `t κ = 1` whose exponents each occur in some
-`alternant ε μ` with `μ - κ` in the positive root cone of `l` (`IsConeSeriesMultiple`): the series
-is the alternant. -/
+`signedAlternant ℂ ε μ` with `μ - κ` in the positive root cone of `l` (`IsConeSeriesMultiple`): the
+series is the alternant. -/
 lemma isConeSeriesMultiple_pow_mul_alternant (l : HCParam ε) {κ : n → ℤ}
     (hκ : κ.Injective) (N : ℕ) :
-    IsConeSeriesMultiple l κ ((-l).rootProd Ne ^ N) ((-l).rootProd Ne ^ N * alternant ε κ) :=
-  ⟨(alternant ε κ).coeff, coeff_mul_apply_left _ _, coeff_alternant_self ε hκ,
+    IsConeSeriesMultiple l κ ((-l).rootProd Ne ^ N)
+      ((-l).rootProd Ne ^ N * signedAlternant ℂ ε κ) :=
+  ⟨(signedAlternant ℂ ε κ).coeff, coeff_mul_apply_left _ _,
+    coeff_signedAlternant_self fun _ _ h ↦ hκ (Prod.ext_iff.1 h).2,
     fun γ hγ ↦ ⟨κ, hγ, by simp [rootCone]⟩⟩
 
-/-- The cleared orbital numerator `(-l).rootProd Ne ^ (4 n²) * alternant ε' (numeratorExponent l)`
-for signs `ε'`. -/
+/-- The cleared orbital numerator
+`(-l).rootProd Ne ^ (4 n²) * signedAlternant ℂ ε' (numeratorExponent l)` for signs `ε'`. -/
 private noncomputable abbrev orbitalNumerator (l : HCParam ε) (ε' : n → ℤˣ) : ℂ[n → ℤ] :=
-  (-l).rootProd Ne ^ (4 * card n ^ 2) * alternant ε' (numeratorExponent l)
+  (-l).rootProd Ne ^ (4 * card n ^ 2) * signedAlternant ℂ ε' (numeratorExponent l)
 
 /-- The highest exponent `numeratorExponent l + (4 n²) • (-l).lowerCount Ne` of
 `orbitalNumerator l ε`. -/
@@ -407,11 +389,11 @@ complex scalar `c` with `‖c‖ = l.formalDegree * l.compactForm.lowestKType.kT
 private lemma exists_smul_eq_orbitalNumerator [Nonempty n] {l : HCParam ε}
     (hg : l.HasLargeGap (10 * card n ^ 5)) {P : ℂ[n → ℤ]}
     (hP : IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 * card n ^ 2 + 1)) P)
-    (P_low : ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧
+    (P_low : ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w ∈ fiberSubgroup ε,
       (-l).compactForm.lowerCount Eq ⬝ᵥ γ ∘ w ≤
         (-l).compactForm.lowerCount Eq ⬝ᵥ orbitalTop l)
     (numerator_low : ∀ γ : n → ℤ, (orbitalNumerator l ε).coeff γ ≠ 0 →
-      ∃ w : Perm n, ε ∘ w = ε ∧
+      ∃ w ∈ fiberSubgroup ε,
         (-l).compactForm.lowerCount Eq ⬝ᵥ γ ∘ w ≤
           (-l).compactForm.lowerCount Eq ⬝ᵥ orbitalTop l) :
     ∃ c : ℂ, ‖c‖ = l.formalDegree * l.compactForm.lowestKType.kTypeNormSq ∧
@@ -452,7 +434,7 @@ private lemma exists_smul_eq_orbitalNumerator [Nonempty n] {l : HCParam ε}
       hγ.trans_lt (level_add_lt_of_coeff_ne_zero hgap Eq (paramAddRho l) (right_ne_zero_of_mul hβ))
   refine ⟨scalar, ?_, ?_⟩
   · simp [scalar, Λ, noncompactSign, abs_of_pos, formalDegree_pos hg, norm_σ]
-  · refine eq_smul_of_coeff_eq_of_level_le hP.antisymm
+  · refine eq_smul_of_coeff_eq_on (L := {γ | o ⬝ᵥ γ ≤ o ⬝ᵥ orbitalTop l}) hP.antisymm
       (isWeylAntisymm_pow_mul_alternant hgap.injective (numeratorExponent l) (4 * card n ^ 2))
       P_low numerator_low fun γ hγ ↦ ?_
     have numerator_one : (orbitalNumerator l 1).coeff γ = (orbitalNumerator l ε).coeff γ :=
@@ -462,12 +444,12 @@ private lemma exists_smul_eq_orbitalNumerator [Nonempty n] {l : HCParam ε}
 /-- Let the Harish-Chandra parameter `l` for the signs `ε` have gap `500 n³ + 10 n⁵`
 (`HasLargeGap (10 * n ^ 5)`), let `D = (-l).rootProd Ne` be the product of the negative noncompact
 roots, and let `N = 4 n²`. Then `l.formalDegree` times the squared norm `kTypeNormSq` of the lowest
-`K`-type of the compact form equals `1`. Moreover `Vc · D ^ (N + 1) · Θ = D ^ N · alternant ε
-(numeratorExponent l)` (`IsOrbitalLaurent`), where `Θ x` is `l.formalDegree` times
-`∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g)`, the normalised orbital integral of `l.dsCoeff`
-on the diagonal torus, `Vc` is the Weyl denominator of `K`, the alternant is summed over the Weyl
-group of `K`, and `numeratorExponent l` is the numerator exponent in Weyl's character formula for
-the compact form.
+`K`-type of the compact form equals `1`. Moreover
+`Vc · D ^ (N + 1) · Θ = D ^ N · signedAlternant ℂ ε (numeratorExponent l)` (`IsOrbitalLaurent`),
+where `Θ x` is `l.formalDegree` times `∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g)`, the
+normalised orbital integral of `l.dsCoeff` on the diagonal torus, `Vc` is the Weyl denominator of
+`K`, the alternant is summed over the Weyl group of `K`, and `numeratorExponent l` is the numerator
+exponent in Weyl's character formula for the compact form.
 
 The second part is Harish-Chandra's character formula on the compact torus, for the normalised
 orbital integral of `l.dsCoeff`, with denominators cleared and only for parameters of this gap. -/
@@ -475,7 +457,7 @@ lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {l : HCPara
     (hg : l.HasLargeGap (10 * card n ^ 5)) :
     l.formalDegree * l.compactForm.lowestKType.kTypeNormSq = 1 ∧
     IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 * card n ^ 2 + 1))
-      ((-l).rootProd Ne ^ (4 * card n ^ 2) * alternant ε (numeratorExponent l)) := by
+      ((-l).rootProd Ne ^ (4 * card n ^ 2) * signedAlternant ℂ ε (numeratorExponent l)) := by
   -- Let `Θ x` be `l.formalDegree` times the orbital integral of `l.dsCoeff` at `x`. By
   -- `exists_laurent_orbital_integral`, `P = l.rootProd Eq * D ^ (N + 1) * Θ` is a Laurent
   -- polynomial. Every nonzero exponent of `P` and of `orbitalNumerator l ε` has a Weyl conjugate of
@@ -524,19 +506,19 @@ private noncomputable abbrev compactWeylDenom (l : HCParam ε) : ℂ[n → ℤ] 
 private noncomputable abbrev noncompactRootSign (ε : n → ℤˣ) : ℂ :=
   (-1) ^ #(oppositePairs ε)
 
-/-- Divide the Laurent polynomial `D ^ N * alternant ε κ` of the orbital integral of `l` by `D ^ N`
-at a regular torus point `x ∘ τ` to express `torusEval x (compactWeylDenom l) *
+/-- Divide the Laurent polynomial `D ^ N * signedAlternant ℂ ε κ` of the orbital integral of `l` by
+`D ^ N` at a regular torus point `x ∘ τ` to express `torusEval x (compactWeylDenom l) *
 noncompactRootSign ε * l.formalDegree * ∫ g, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g)` as
-`τ.sign * torusEval (x ∘ τ) (alternant ε (numeratorExponent l))`. -/
+`τ.sign * torusEval (x ∘ τ) (signedAlternant ℂ ε (numeratorExponent l))`. -/
 private lemma torusEval_rootProd_mul_integral_dsCoeff [Nonempty n] {l : HCParam ε}
     (hg : l.HasLargeGap (10 * card n ^ 5)) {x : n → Circle} (x_inj : x.Injective) (τ : Perm n) :
     torusEval x (compactWeylDenom l) * noncompactRootSign ε * l.formalDegree *
         ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g :) =
-      τ.sign * torusEval (x ∘ τ) (alternant ε (numeratorExponent l)) := by
+      τ.sign * torusEval (x ∘ τ) (signedAlternant ℂ ε (numeratorExponent l)) := by
   let κ : n → ℤ := numeratorExponent l
   let N : ℕ := 4 * card n ^ 2
   let D : ℂ[n → ℤ] := (-l).rootProd Ne
-  have hP : IsOrbitalLaurent l (D ^ (N + 1)) (D ^ N * alternant ε κ) :=
+  have hP : IsOrbitalLaurent l (D ^ (N + 1)) (D ^ N * signedAlternant ℂ ε κ) :=
     (formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent hg).2
   have V_anti : torusEval (x ∘ τ) (compactWeylDenom l) =
       τ.sign * torusEval x (compactWeylDenom l) := by
@@ -550,7 +532,7 @@ private lemma torusEval_rootProd_mul_integral_dsCoeff [Nonempty n] {l : HCParam 
     rw [V_eq, ← mul_smul_comm, ← D_eq, pow_succ, mul_left_comm]
   -- Evaluate at `x ∘ τ` and cancel `D ^ N`.
   set I : ℂ := ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g :)
-  have eval_P : torusEval (x ∘ τ) (D ^ N * alternant ε κ) =
+  have eval_P : torusEval (x ∘ τ) (D ^ N * signedAlternant ℂ ε κ) =
       torusEval (x ∘ τ) (l.rootProd Eq * D ^ (N + 1)) * (l.formalDegree * I) :=
     hP.torusEval_eq (x ∘ τ)
   have sign_sq : (τ.sign : ℂ) * τ.sign = 1 := by simp [← Int.cast_mul]
@@ -586,11 +568,11 @@ theorem neg_one_pow_mul_sum_integral_dsKernel [Nonempty n] {l : HCParam ε}
   calc torusEval x (compactWeylDenom l) *
         star (noncompactRootSign ε *
           ∑ τ : Perm n, ∫ g : USign ε, l.dsKernel (g⁻¹ * diagTorus ε (x ∘ τ) * g))
-      = ∑ τ : Perm n, τ.sign * torusEval (x ∘ τ) (alternant ε κ) := by
+      = ∑ τ : Perm n, τ.sign * torusEval (x ∘ τ) (signedAlternant ℂ ε κ) := by
         simp only [star_mul', show star (noncompactRootSign ε) = noncompactRootSign ε by
           simp [noncompactRootSign], star_sum, kernel, mul_sum, ← mul_assoc]
         exact Finset.sum_congr rfl fun τ _ ↦ torusEval_rootProd_mul_integral_dsCoeff hg x_inj τ
-    _ = #{σ : Perm n | ε ∘ σ = ε} * torusEval x (alternant 1 κ) :=
+    _ = #{σ : Perm n | ε ∘ σ = ε} * torusEval x (signedAlternant ℂ (1 : n → ℤˣ) κ) :=
         sum_sign_mul_eval_alternant ε κ x
     _ = _ := by simp [κ, ← torusEval_rootProd_mul_kTypeChar hg, mul_left_comm]
 

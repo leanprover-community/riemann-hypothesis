@@ -419,15 +419,16 @@ many are not zero.
 
 Conventions: `ℂ[n → ℤ]` is the ring of Laurent polynomials, `P.coeff` the coefficient function,
 `New.Orbital.torusEval x` evaluation at a point of the torus. `New.HCParam.rootProd l r` is the
-product of `x_a - x_b` over the pairs with `r (ε a) (ε b)`, `l b < l a`. `New.Orbital.alternant ε μ`
-is the alternant ∑ sgn(w) x^(μ ∘ w) over the permutations w that preserve `ε`; for injective `l`,
-δ = `l.lowerCount Eq` is the exponent whose alternant is the Weyl denominator `l.rootProd Eq`.
+product of `x_a - x_b` over the pairs with `r (ε a) (ε b)`, `l b < l a`.
+`TauCeti.signedAlternant ℂ ε μ` is the alternant ∑ sgn(w) x^(μ ∘ w) over the permutations w that
+preserve `ε`; for injective `l`, δ = `l.lowerCount Eq` is the exponent whose alternant is the Weyl
+denominator `l.rootProd Eq`.
 -/
 
 section OrbitalLaurent
 
 open Matrix MeasureTheory Finset AddMonoidAlgebra Equiv ConjAct InnerProductSpace ContinuousMap
-  CStarRing Norms.L2Operator Fintype Metric Int
+  CStarRing Norms.L2Operator Fintype Metric Int TauCeti
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} (l : New.HCParam ε)
 
@@ -438,13 +439,13 @@ noncomputable abbrev New.Orbital.toL2K (ε : n → ℤˣ) :
   toLp 2 (haarK ε) ℂ
 
 /-- `P` is `D` times a formal series `t` with `t a = 1`, each of whose exponents occurs in the
-alternant `New.Orbital.alternant ε μ` for some `μ` such that `μ - a` lies in the cone of positive
-roots `New.HCParam.rootCone l`. -/
+alternant `TauCeti.signedAlternant ℂ ε μ` for some `μ` such that `μ - a` lies in the cone of
+positive roots `New.HCParam.rootCone l`. -/
 def New.Orbital.IsConeSeriesMultiple (a : n → ℤ) (D P : ℂ[n → ℤ]) : Prop :=
   ∃ t : (n → ℤ) → ℂ,
     (∀ γ : n → ℤ, P.coeff γ = D.coeff.sum fun (β : n → ℤ) (c : ℂ) ↦ c * t (-β + γ)) ∧
     t a = 1 ∧
-    ∀ γ : n → ℤ, t γ ≠ 0 → ∃ μ : n → ℤ, (alternant ε μ).coeff γ ≠ 0 ∧ μ - a ∈ l.rootCone
+    ∀ γ : n → ℤ, t γ ≠ 0 → ∃ μ : n → ℤ, (signedAlternant ℂ ε μ).coeff γ ≠ 0 ∧ μ - a ∈ l.rootCone
 
 /-- Let `n` be nonempty, `u` in `U(diag ε)` and `t` a point of the torus, and put `g = u⁻¹ t u`.
 For the operator norms `(‖u‖ / 2)² |∏ (t_a - t_b)| ≤ (2 ‖g‖)^m`, the product being over the
@@ -571,12 +572,12 @@ lemma New.Orbital.exists_alternant_eq_rootProd_mul {γ ν : n → ℤ} {s : ℤ}
     (hs : ∀ t : (n → ℤ) → ℂ, IsWeylAntisymm ε t → t γ = s * t (ν + l.lowerCount Eq)) :
     ∃ P : ℂ[n → ℤ], (∀ (y : maxCompactU ε) (x : n → Circle),
         s * (toHCParam ε ν).kTypeChar (y * diagTorusK x * y⁻¹) = torusEval x P) ∧
-      alternant ε γ = l.rootProd Eq * P := by
+      signedAlternant ℂ ε γ = l.rootProd Eq * P := by
   obtain ⟨⟨P, hP⟩, formula⟩ := weyl_character_kTypeChar hl hν
   refine ⟨s * P, fun y x ↦ by simp [kTypeChar_mul_mul_inv, ← hP], eq_of_torusEval_eq fun x ↦ ?_⟩
-  -- `γ ↦ torusEval x (alternant ε γ)` is antisymmetric, being a determinant
-  have antisymm : IsWeylAntisymm ε fun γ ↦ torusEval x (alternant ε γ) := by
-    simp +contextual [IsWeylAntisymm, torusEval_alternant, ← det_permute', submatrix, funext_iff]
+  -- Permuting `γ` multiplies its alternant by the sign.
+  have antisymm : IsWeylAntisymm ε fun γ ↦ torusEval x (signedAlternant ℂ ε γ) :=
+    isWeylAntisymm_iff.2 fun w hw γ ↦ by simp [signedAlternant_comp_perm hw]
   simp [hs _ antisymm, ← formula, hP, field]
 
 /-- Let `h` be a continuous class function on K, and suppose that for each Laurent polynomial the
@@ -615,7 +616,7 @@ structure New.Orbital.IsWeylFamily (X : (n → ℤ) → C(maxCompactU ε, ℂ))
   apply_conj (γ : n → ℤ) (y : maxCompactU ε) (x : n → Circle) :
     X γ (y * diagTorusK x * y⁻¹) = torusEval x (Y γ)
   /-- The alternant of γ is the Weyl denominator times `Y γ`. -/
-  alternant_eq (γ : n → ℤ) : alternant ε γ = l.rootProd Eq * Y γ
+  alternant_eq (γ : n → ℤ) : signedAlternant ℂ ε γ = l.rootProd Eq * Y γ
 
 namespace New.Orbital.IsWeylFamily
 
@@ -629,13 +630,13 @@ of K. -/
 lemma torusEval_rootProd_mul (p : ℂ[n → ℤ]) (x : n → Circle) :
     torusEval x (l.rootProd Eq * Finsupp.linearCombination ℂ Y p.coeff) =
       ∑ w : {w : Perm n // ε ∘ w = ε}, w.val.sign * torusEval (x ∘ w.val) p := by
-  have alternant_eval (γ : n → ℤ) : torusEval x (alternant ε γ) =
+  have alternant_eval (γ : n → ℤ) : torusEval x (signedAlternant ℂ ε γ) =
       ∑ w : {w : Perm n // ε ∘ w = ε}, (w.val.sign : ℂ) * ∏ i, (x (w.val i) : ℂ) ^ γ i := by
     rw [← sum_subtype {w : Perm n | ε ∘ w = ε} (by simp)
       (fun w ↦ (w.sign : ℂ) * ∏ i, (x (w i) : ℂ) ^ γ i)]
     simp [torusEval_alternant, det_apply', Fintype.prod_ite_zero, ← sum_filter, funext_iff]
   calc
-    _ = ∑ γ ∈ p.coeff.support, p.coeff γ * torusEval x (alternant ε γ) := by
+    _ = ∑ γ ∈ p.coeff.support, p.coeff γ * torusEval x (signedAlternant ℂ ε γ) := by
       simp [Finsupp.linearCombination_apply, hXY.alternant_eq, Finsupp.sum, mul_sum]
     _ = _ := by
       simp_rw [alternant_eval, mul_sum]
@@ -755,7 +756,7 @@ lemma eq_linearCombination (hl : l.Injective) {ι : Type*}
 denominator times the same combination of the class functions `X γ`. -/
 lemma torusEval_linearCombination_alternant {ι : Type*}
     (μ : ι → n → ℤ) (a : ι →₀ ℂ) (y : maxCompactU ε) (x : n → Circle) :
-    torusEval x (Finsupp.linearCombination ℂ (fun i : ι ↦ alternant ε (μ i)) a) =
+    torusEval x (Finsupp.linearCombination ℂ (fun i : ι ↦ signedAlternant ℂ ε (μ i)) a) =
       torusEval x (l.rootProd Eq) *
         Finsupp.linearCombination ℂ (fun i : ι ↦ X (μ i)) a (y * diagTorusK x * y⁻¹) := by
   simp [Finsupp.linearCombination_apply, hXY.alternant_eq, hXY.apply_conj, mul_left_comm,
@@ -788,8 +789,8 @@ include hs hl
 the alternant of μ + δ, where δ = `l.lowerCount Eq`, is `s γ` if `ν γ = μ` and `0` otherwise. -/
 lemma coeff_alternant {μ : n → ℤ}
     (hμ : IsKDominant ε (-l) μ) (γ : n → ℤ) :
-    (alternant ε (μ + l.lowerCount Eq)).coeff γ = s γ * if ν γ = μ then 1 else 0 := by
-  rw [hs.apply_eq γ _ isWeylAntisymm_alternant,
+    (signedAlternant ℂ ε (μ + l.lowerCount Eq)).coeff γ = s γ * if ν γ = μ then 1 else 0 := by
+  rw [hs.apply_eq γ _ (isWeylAntisymm_signedAlternant ε _),
     alternant_coeff_of_isKDominant hl hμ (hs.isKDominant γ)]
 
 /-- For a straightening `s`, `ν` and injective `l`, an exponent `μ + δ` with μ dominant is
@@ -810,19 +811,20 @@ lemma exists_isWeylFamily :
 /-- For a straightening `s`, `ν` of exponents and injective `l`, the inner product in L²(K) of
 the virtual characters of γ and μ is the coefficient of `x ^ γ` in the alternant of μ. -/
 lemma inner_virtualChar (γ μ : n → ℤ) :
-    ⟪toL2K ε (virtualChar ε s ν γ), toL2K ε (virtualChar ε s ν μ)⟫_ℂ = (alternant ε μ).coeff γ := by
+    ⟪toL2K ε (virtualChar ε s ν γ), toL2K ε (virtualChar ε s ν μ)⟫_ℂ =
+      (signedAlternant ℂ ε μ).coeff γ := by
   -- Brauer's rule with d the virtual character of μ and f = 1; by orthogonality to the trivial
   -- character, the coefficients of 1 are those of the Weyl denominator.
   have inner_one (β : n → ℤ) :
       ⟪toL2K ε (virtualChar ε s ν β), toL2K ε 1⟫_ℂ =
-        (alternant ε (l.lowerCount Eq)).coeff β := by
+        (signedAlternant ℂ ε (l.lowerCount Eq)).coeff β := by
     rw [← zero_add (l.lowerCount Eq), hs.coeff_alternant hl (fun _ _ _ _ ↦ le_rfl),
       ← integral_conj_kTypeChar (ε := ε)]
     simp [virtualChar, inner_smul_left, inner_toLp]
   obtain ⟨Y, hY⟩ := hs.exists_isWeylFamily hl
   calc
     _ = (Y μ).coeff.sum fun (β : n → ℤ) (c : ℂ) ↦
-        c * (alternant ε (l.lowerCount Eq)).coeff (-β + γ) := by
+        c * (signedAlternant ℂ ε (l.lowerCount Eq)).coeff (-β + γ) := by
       rw [← mul_one (virtualChar ε s ν μ), hY.inner_toLp_mul (hY.apply_conj μ)]
       simp only [inner_one]
     _ = _ := by rw [hY.alternant_eq μ, weyl_denominator hl, mul_comm, coeff_mul_apply_left]
@@ -989,14 +991,14 @@ private lemma New.Orbital.exists_eq_linearCombination_virtualChar (hl : l.Inject
   exact ⟨a, hXY.eq_linearCombination hl orthonormal (hs.virtualChar_mem_span hl) h_class
     fun _ ↦ rfl⟩
 
-/-- The finite `ℂ`-linear combination `∑ a_i alternant ε (i + δ)` (with `δ = l.lowerCount Eq`)
-satisfies `IsOrbitalLaurent l D` (Weyl antisymmetry, the torus evaluation identity, and
-`IsConeSeriesMultiple`) under the following conditions on `K = maxCompactU ε`. The parameter `l`
-is injective with `K`-dominant `l.lowestKType`, `s` and `ν` satisfy `IsStraightening l s ν`, and
-`virtualChar ε s ν` satisfies `IsWeylFamily l`. The function `h` is the matching combination
-`∑ a_i virtualChar ε s ν (i + δ)` and equals `D` times the normalized orbital integral on the
-diagonal torus `diagTorusK`. Its `L²(K)` inner product against `virtualChar ε s ν γ` equals
-`∑ β, D.coeff β * (s (-β + γ) * m (-β + γ))` for multiplicities `m : (n → ℤ) → ℕ` such that
+/-- The finite `ℂ`-linear combination `∑ a_i signedAlternant ℂ ε (i + δ)` (with
+`δ = l.lowerCount Eq`) satisfies `IsOrbitalLaurent l D` (Weyl antisymmetry, the torus evaluation
+identity, and `IsConeSeriesMultiple`) under the following conditions on `K = maxCompactU ε`. The
+parameter `l` is injective with `K`-dominant `l.lowestKType`, `s` and `ν` satisfy
+`IsStraightening l s ν`, and `virtualChar ε s ν` satisfies `IsWeylFamily l`. The function `h` is the
+matching combination `∑ a_i virtualChar ε s ν (i + δ)` and equals `D` times the normalized orbital
+integral on the diagonal torus `diagTorusK`. Its `L²(K)` inner product against `virtualChar ε s ν γ`
+equals `∑ β, D.coeff β * (s (-β + γ) * m (-β + γ))` for multiplicities `m : (n → ℤ) → ℕ` such that
 `m γ = 1` when `ν γ = l.lowestKType` and `ν γ - l.lowestKType ∈ l.rootCone` when `m γ ≠ 0`. -/
 private lemma New.Orbital.isOrbitalLaurent_linearCombination_alternant (hl : l.Injective)
     (hΛ : IsKDominant ε (-l) l.lowestKType) {s : (n → ℤ) → ℤ} {ν : (n → ℤ) → n → ℤ}
@@ -1013,12 +1015,12 @@ private lemma New.Orbital.isOrbitalLaurent_linearCombination_alternant (hl : l.I
     (m_top : ∀ γ : n → ℤ, ν γ = l.lowestKType → m γ = 1)
     (m_cone : ∀ γ : n → ℤ, m γ ≠ 0 → ν γ - l.lowestKType ∈ l.rootCone) :
     IsOrbitalLaurent l D
-      (Finsupp.linearCombination ℂ (fun i ↦ alternant ε (i.val + l.lowerCount Eq)) a) := by
+      (Finsupp.linearCombination ℂ (fun i ↦ signedAlternant ℂ ε (i.val + l.lowerCount Eq)) a) := by
   let t (γ : n → ℤ) : ℂ := s γ * m γ
   refine ⟨?_, fun x ↦ ?_, t, ?_, ?_, fun γ hγ ↦ ⟨ν γ + l.lowerCount Eq, ?_⟩⟩
   · -- Alternants are antisymmetric.
-    simp +contextual [Finsupp.linearCombination_apply, IsWeylAntisymm, isWeylAntisymm_alternant _,
-      mul_left_comm (a _), Finsupp.sum, mul_sum]
+    simp +contextual [Finsupp.linearCombination_apply, isWeylAntisymm_iff,
+      (isWeylAntisymm_signedAlternant ε _).apply, mul_left_comm (a _), Finsupp.sum, mul_sum]
   · -- Weyl's formula applies to each character.
     calc
       _ = torusEval x (l.rootProd Eq) * h (diagTorusK x) := by
@@ -1071,7 +1073,7 @@ lemma New.Orbital.exists_laurent_orbital_integral [Nonempty n]
     ⟨∑ β ∈ D.coeff.support,
         Z.coeff β * (s (-β + (i.val + l.lowerCount Eq)) * m (-β + (i.val + l.lowerCount Eq))),
       by simp [coeff_eq, ← hZ, Finsupp.sum]⟩
-  -- The witness is `P = ∑ a_i alternant ε (i + l.lowerCount Eq)`.
+  -- The witness is `P = ∑ a_i signedAlternant ℂ ε (i + l.lowerCount Eq)`.
   exact ⟨_, isOrbitalLaurent_linearCombination_alternant l hl hg.isKDominant_lowestKType hs hXY
     h_eq (fun x ↦ by simpa using h_apply 1 x) coeff_eq m_top m_cone⟩
 
