@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
+public import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Polar
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -20,7 +21,6 @@ public import Lib.DiscreteSeries.Bessel.Basic
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
 import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
-import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.GaussianIntegral
 

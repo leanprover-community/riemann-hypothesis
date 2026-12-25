@@ -12,7 +12,6 @@ public import Lib.DiscreteSeries.FlenstedJensen.FlagDensities
 public import Lib.General.Analysis.GaussianIntegral
 import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
-import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.General.Measure.IdempotentKernel

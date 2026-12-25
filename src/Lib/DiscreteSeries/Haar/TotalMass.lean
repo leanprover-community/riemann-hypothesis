@@ -4,12 +4,11 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Order.CompletePartialOrder
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
-import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 public import Lib.DiscreteSeries.Haar.CayleyChart
-public import Lib.DiscreteSeries.Haar.GramCoordinates
-import Lib.DiscreteSeries.Haar.GramPolar
+import Lib.DiscreteSeries.Haar.Reindex
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Measure.IntegralOperators
 
@@ -18,20 +17,16 @@ import Lib.General.Measure.IntegralOperators
 
 The measure `volume` on `U J` is the compact dual measure `New.haarU J`, normalised by
 `New.volU n = ∏ i < n, 2 π ^ (i + 1) / i!`, the product of the areas of the unit spheres of
-`ℂ, …, ℂ ^ n`. The first part shows that U(n) has mass one, by computing the image of Lebesgue
-measure under the Gram map in two ways. For the second part let `J` be a hermitian involution of
+`ℂ, …, ℂ ^ n`. The first part shows that U(n) has mass one, by comparison with Tau
+Ceti's Cayley measure. For the second part let `J` be a hermitian involution of
 size `n`, `j : S →* U J` a proper homomorphism, and `ν` a right invariant measure on `S` that is
 finite on compact sets. Then norm balls are compared by a covering argument, with operator norms
 throughout.
 
 ## Main definitions and results
 
-* `New.exists_hasGramDensity`: near the identity, the image of Lebesgue measure under the
-  Gram map `Y ↦ Yᴴ Y` of square matrices is `volU n / 2 ^ n` times Lebesgue measure. Tau Ceti
-  gives the density on Hermitian matrices. The change to the project's coordinates preserves the
-  sum of squares, so Gaussian normalization identifies the two Lebesgue measures.
-* `New.isProbabilityMeasure_haarU`: for `J = 1` the measure has mass one, by comparison with the
-  polar formula `New.IsGramSection.lintegral_eq`. The same holds for the sign matrix with all signs
+* `New.isProbabilityMeasure_haarU`: for `J = 1` the measure has mass one, by Tau Ceti's
+  `Matrix.unitaryGroupOf.cayleyMeasure_one_univ`. The same holds for the sign matrix with all signs
   equal to 1.
 * `New.DiscreteSeries.measure_ball_le_covering`: for `D, R ≥ 1` the set `‖j s * y‖ ≤ R` has at most
   `(3 D R²) ^ (2 n²)` times the measure of the ball `‖j s - 1‖ ≤ 1 / D`.
@@ -40,8 +35,6 @@ throughout.
   `16 ^ c` times the measure of `‖j s - 1‖ ≤ 1`.
 
 Notions from other files:
-* `New.gramCoords J Y`: the real coordinates `skewCoords (I • (Yᴴ J Y))` of the hermitian matrix
-  `Yᴴ J Y`: with `x = I • (Yᴴ J Y)` they are `(x a b).re + (x a b).im`, divided by `√2` for `a ≠ b`.
 * `New.U J`: the group of matrices `g` with `gᴴ J g = J`; thus `U 1` is the unitary group.
 * `New.sphereDensity k r`: the number `2 π ^ k r ^ (k - 1) / (k - 1)!`.
 
@@ -105,117 +98,8 @@ lemma measurePreserving_normSq_sphereDensity [Nonempty κ] :
     ring
   simpa only [h_fn, h_dens] using TauCeti.measurePreserving_sum_norm_sq (ι := κ)
 
-/-- The Gram map `Y ↦ gramCoords 1 Y`, the real coordinates of `Yᴴ Y` for square matrices `Y`, has
-density `c` on the set `W` of real matrices: on `W` it carries Lebesgue measure to `c` times
-Lebesgue measure. -/
-def HasGramDensity (W : Set (Matrix n n ℝ)) (c : ENNReal) : Prop :=
-  ∀ G : Matrix n n ℝ → ENNReal, Measurable G → G.support ⊆ W →
-    ∫⁻ Y : Matrix n n ℂ, G (gramCoords 1 Y) = c * ∫⁻ t : Matrix n n ℝ, G t
-
-/-- The project's real coordinates carry Lebesgue measure to Hermitian Lebesgue measure.
-The orthogonal change on each off-diagonal pair preserves the Gaussian integral. -/
-private theorem exists_measurePreserving_hermitianEquiv (k : ℕ) :
-    ∃ e : Matrix (Fin k) (Fin k) ℝ ≃ₜ selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ),
-      MeasurePreserving e volume (TauCeti.hermitianLebesgue k) ∧
-        ∀ t, (e t : Matrix (Fin k) (Fin k) ℂ) = hermOfReal t := by
-  let H : Matrix (Fin k) (Fin k) ℝ →ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) :=
-    (-I • skewOfReal).codRestrict _ fun t ↦ conjTranspose_hermOfReal t
-  let C := TauCeti.hermitianCoordinates k
-  let L := C.toLinearMap.comp H
-  have hpair (t : Matrix (Fin k) (Fin k) ℝ) (i j : Fin k) :
-      L t (i, j) ^ 2 + L t (j, i) ^ 2 = t i j ^ 2 + t j i ^ 2 := by
-    wlog hij : i ≤ j generalizing i j
-    · simpa only [add_comm] using this j i (le_of_not_ge hij)
-    rcases hij.eq_or_lt with rfl | hij
-    · simp [L, C, H, skewOfReal, Complex.mul_re, Complex.mul_im]
-    · simp [L, C, H, hij, hij.le, hij.ne, skewOfReal, Complex.mul_re, Complex.mul_im, div_pow]
-      ring
-  have hnorm (t : Matrix (Fin k) (Fin k) ℝ) :
-      ∑ p, L t p ^ 2 = ∑ i, ∑ j, t i j ^ 2 := by
-    have h := Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦
-      Finset.sum_congr rfl fun j (_ : j ∈ Finset.univ) ↦ hpair t i j
-    simp only [Finset.sum_add_distrib] at h
-    rw [Finset.sum_comm (f := fun i j ↦ L t (j, i) ^ 2),
-      Finset.sum_comm (f := fun i j ↦ t j i ^ 2)] at h
-    rw [Fintype.sum_prod_type]
-    linarith only [h]
-  have hrank : Module.finrank ℝ (Matrix (Fin k) (Fin k) ℝ) =
-      Module.finrank ℝ (Fin k × Fin k → ℝ) := by simp [Module.finrank_matrix]
-  obtain ⟨E, hE, hE_apply⟩ := HasGaussianIntegral.exists_measurePreserving_equiv L hnorm hrank
-  refine ⟨E.symm.toContinuousLinearEquiv.toHomeomorph.trans C.symm.toHomeomorph,
-    (TauCeti.measurePreserving_hermitianCoordinates_symm k).comp
-      (hE.symm E.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv), fun t ↦ ?_⟩
-  change ((C.symm (E.symm t)) : Matrix (Fin k) (Fin k) ℂ) = hermOfReal t
-  rw [show E.symm t = C (H t) from congrFun hE_apply t, C.symm_apply_apply]
-  rfl
-
-private def matrixReindexHomeomorph {m n : Type} (R : Type) [TopologicalSpace R] (e : m ≃ n) :
-    Matrix m m R ≃ₜ Matrix n n R where
-  toEquiv := Matrix.reindex e e
-  continuous_toFun := continuous_id.matrix_reindex e e
-  continuous_invFun := continuous_id.matrix_reindex e.symm e.symm
-
-/-- Reindexing both rows and columns of an `m × m` matrix by `e : m ≃ n` preserves product measure:
-it factors through row and column permutations (`volume_measurePreserving_piCongrLeft`) and the
-measurable equivalence between matrices and nested pi-types. -/
-private theorem measurePreserving_matrixReindex {m n R : Type} [Fintype m] [Fintype n]
-    [TopologicalSpace R] [MeasureSpace R] [SigmaFinite (volume : Measure R)] (e : m ≃ n) :
-    MeasurePreserving (matrixReindexHomeomorph R e) volume volume := by
-  have hr := (volume_measurePreserving_piCongrLeft (fun _ : m ↦ m → R) e.symm).symm _
-  have hc := (volume_measurePreserving_piCongrLeft (fun _ : m ↦ R) e.symm).symm _
-  have h := (volume_preserving_pi (fun _ : n ↦ hc)).comp hr
-  exact (Matrix.volume_preserving_ofMeasurableEquiv n n R).comp
-    (h.comp ((Matrix.volume_preserving_ofMeasurableEquiv m m R).symm _))
-
 private theorem unitaryGroupVolume_eq_volU (k : ℕ) : TauCeti.unitaryGroupVolume k = volU k := by
   simpa [volU, sphereDensity] using TauCeti.unitaryGroupVolume_add 0 k
-
-/-- There is an open set `W` of real `n × n` matrices containing `gramCoords 1 1` on which the Gram
-map `Y ↦ gramCoords 1 Y` has density `volU (card n) / 2 ^ card n`. Here `gramCoords 1 Y` is the
-vector of real coordinates, in the sense of `hermOfReal` (which takes real coordinates back to the
-hermitian matrix), of `Yᴴ Y` for complex square matrices `Y`. Having this density means that on `W`
-the map carries Lebesgue measure to that constant times Lebesgue measure, where
-`volU j = ∏ i < j, 2 π ^ (i + 1) / i!`. -/
-theorem exists_hasGramDensity :
-    ∃ W : Set (Matrix n n ℝ), IsOpen W ∧ gramCoords 1 (1 : Matrix n n ℂ) ∈ W ∧
-      HasGramDensity W (ENNReal.ofReal (volU (card n) / 2 ^ card n)) := by
-  let e := equivFin n
-  let c := matrixReindexHomeomorph ℂ e
-  obtain ⟨F, hF, hF_apply⟩ := exists_measurePreserving_hermitianEquiv (card n)
-  let r := (matrixReindexHomeomorph ℝ e).trans F
-  have hgram (Y : Matrix n n ℂ) : r (gramCoords 1 Y) = Matrix.hermitianGram (c Y) := by
-    apply Subtype.ext
-    change (F ((gramCoords 1 Y).submatrix e.symm e.symm)).val = _
-    rw [hF_apply, Matrix.coe_hermitianGram]
-    change _ = (Y.submatrix e.symm e.symm)ᴴ * Y.submatrix e.symm e.symm
-    rw [conjTranspose_submatrix, submatrix_mul_equiv]
-    have h := hermOfReal_gramCoords Matrix.isHermitian_one Y
-    rw [Matrix.mul_one] at h
-    rw [← h]
-    ext i j
-    simp [hermOfReal, skewOfReal]
-  obtain ⟨U, hU, h1, hμ⟩ := TauCeti.exists_lintegral_hermitianGram_eq (card n)
-  refine ⟨r ⁻¹' U, hU.preimage r.continuous, ?_, ?_⟩
-  · change r (gramCoords 1 1) ∈ U
-    rw [hgram]
-    convert h1 using 1
-    apply Subtype.ext
-    simp [show c 1 = 1 from Matrix.submatrix_one_equiv e.symm]
-  · intro G hG hs
-    have hsupport : Function.support (G ∘ r.symm) ⊆ U := fun t ht ↦ by
-      simpa only [Set.mem_preimage, Homeomorph.apply_symm_apply] using hs ht
-    -- Pull the test function back through the real coordinates before applying the density formula.
-    have h := hμ (G ∘ r.symm) (hG.comp r.symm.continuous.measurable) hsupport
-    have hr : MeasurePreserving r volume (TauCeti.hermitianLebesgue (card n)) :=
-      hF.comp (measurePreserving_matrixReindex e)
-    have hcoord : (∫⁻ t, G (r.symm t) ∂TauCeti.hermitianLebesgue (card n)) = ∫⁻ t, G t :=
-      (hr.symm r.toMeasurableEquiv).lintegral_comp_emb r.symm.measurableEmbedding G
-    simp only [Function.comp_apply] at h
-    have hc : MeasurePreserving c volume volume := measurePreserving_matrixReindex e
-    rw [← hc.lintegral_comp_emb c.measurableEmbedding
-      (fun Y ↦ G (r.symm (Matrix.hermitianGram Y)))] at h
-    simpa only [← hgram, Homeomorph.symm_apply_apply, hcoord,
-      unitaryGroupVolume_eq_volU] using h
 
 /-- The compact unitary group `U(n)` has total mass one for the measure `New.haarU 1`, which is
 the `volume` of `U 1`.
@@ -225,30 +109,13 @@ This is a special case of [Macdonald, *The volume of a compact Lie group*
 instance isProbabilityMeasure_haarU :
     IsProbabilityMeasure (volume : Measure (U (1 : Matrix n n ℂ))) where
   measure_univ := by
-    -- Compute the volume of the matrices with Gram matrix in a small open set `S` in two ways: by
-    -- the polar formula over a section `σ`, and by the density of the Gram map near the identity.
-    obtain ⟨W, hW_open, hW_one, hW⟩ := exists_hasGramDensity (n := n)
-    obtain ⟨V, σ, hσ, hV_one, -⟩ := exists_isGramSection (1 : Matrix n n ℂ)
-    obtain ⟨O, hO_one, hO_open, hO_fin⟩ :=
-      exists_isOpen_measure_lt_top volume (gramCoords 1 (1 : Matrix n n ℂ))
-    let S : Set (Matrix n n ℝ) := V ∩ W ∩ O
-    have hS : IsOpen S := (hσ.isOpen.inter hW_open).inter hO_open
-    have hS_pos : volume S ≠ 0 := hS.measure_ne_zero volume ⟨_, ⟨hV_one, hW_one⟩, hO_one⟩
-    have hS_fin : volume S ≠ ⊤ := ((measure_mono inter_subset_right).trans_lt hO_fin).ne
-    set c : ENNReal := ENNReal.ofReal (volU (card n) / 2 ^ card n)
-    have hc : c ≠ 0 := by simp [c, volU_pos]
-    rw [← ENNReal.mul_left_inj hS_pos hS_fin, ← ENNReal.mul_right_inj hc ENNReal.ofReal_ne_top]
-    calc c * (volume (univ : Set (U (1 : Matrix n n ℂ))) * volume S)
-        = c * ∫⁻ t : Matrix n n ℝ in S, ∫⁻ g : U (1 : Matrix n n ℂ), 1 := by
-          simp [Set.univ_inter]
-      _ = ∫⁻ Y : Matrix n n ℂ in gramCoords 1 ⁻¹' S, 1 :=
-          ((hσ.mono hS (by grind)).lintegral_eq measurable_const).symm
-      _ = ∫⁻ Y : Matrix n n ℂ, S.indicator 1 (gramCoords 1 Y) :=
-          (lintegral_indicator ((continuous_gramCoords 1).measurable hS.measurableSet) _).symm
-      _ = c * (1 * volume S) := by
-          simpa [hS.measurableSet, Set.univ_inter] using
-            hW _ (measurable_one.indicator hS.measurableSet)
-              (support_indicator_subset.trans (by grind))
+    have h := (measurePreserving_reindexU (1 : Matrix n n ℂ)).measure_preimage
+      MeasurableSet.univ.nullMeasurableSet
+    have h_one : Matrix.reindex (equivFin n) (equivFin n) (1 : Matrix n n ℂ) = 1 := by simp
+    rw! [Set.preimage_univ, h_one] at h
+    rw [h, smul_apply, unitaryGroupOf.cayleyMeasure_one_univ, unitaryGroupVolume_eq_volU,
+      smul_eq_mul, ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 (volU_pos _)).ne'
+        ENNReal.ofReal_ne_top]
 
 /-- For all signs equal to one, the unitary group of the sign matrix `signMatrix 1`, which equals
 `1` by `signMatrix_one`, has total mass one. -/

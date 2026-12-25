@@ -20,6 +20,10 @@ gives two ways to get it, for a base measure that is positive on open sets and l
 * `New.isLeFiberMeasure_of_measurePreserving`: the same when a map `φ` carries `ν × ρ` to `μ` and
   `π (φ (t, p)) = t`.
 
+Moreover `New.isLeFiberMeasure_iff_of_homeomorph` says that the relation does not depend on the
+coordinates: homeomorphisms of `X` and `B` that preserve the measures and commute with `π` carry it
+over.
+
 ## Relation to the literature
 
 Fibre measures: Weil, Sur la formule de Siegel dans la théorie des groupes classiques, no. 6.
@@ -66,5 +70,28 @@ theorem isLeFiberMeasure_of_measurePreserving [OpensMeasurableSpace X] [OpensMea
     (h_cont : ∀ p : P, ContinuousAt (fun t : B ↦ φ (t, p)) b) :
     IsLeFiberMeasure μ ν π b (ρ.map fun p : P ↦ φ (b, p)) :=
   hφ.isLeFiberMeasure hπ (ν.finiteAt_nhds b) (fun t ↦ .of_forall (h_fibre t)) (.of_forall h_cont)
+
+/-- Being at most the fibre measure is unchanged by homeomorphisms of the space and of the base that
+preserve the measures and commute with the maps. -/
+theorem isLeFiberMeasure_iff_of_homeomorph {X' B' : Type*} [TopologicalSpace X']
+    [MeasurableSpace X'] [BorelSpace X] [BorelSpace X'] [TopologicalSpace B'] [MeasurableSpace B']
+    [BorelSpace B] [BorelSpace B'] {μ' : Measure X'} {ν' : Measure B'} {π' : X' → B'}
+    {l : Measure X} {x : X} {c : X ≃ₜ X'} (hc : MeasurePreserving c μ μ') {φ : B ≃ₜ B'}
+    (hφ : MeasurePreserving φ ν ν') (hπ : Measurable π) (hπ' : Measurable π')
+    (h : ∀ y : X, φ (π y) = π' (c y)) :
+    IsLeFiberMeasure μ ν π (π x) l ↔ IsLeFiberMeasure μ' ν' π' (π' (c x)) (l.map c) := by
+  have h_comp : φ ∘ π = π' ∘ c := funext h
+  refine ⟨fun hl ↦ ?_, fun hl ↦ ?_⟩
+  · have hl' := hl.comp_homeomorph φ hφ
+    rw [h_comp, h] at hl'
+    simpa only [hc.map_eq] using hl'.map c.continuous.measurable c.continuous hπ'
+  · have h_symm : φ.symm ∘ π' = π ∘ c.symm := funext fun y ↦ by
+      simpa using (congrArg φ.symm (h (c.symm y))).symm
+    have hl' := hl.comp_homeomorph φ.symm (hφ.symm φ.toMeasurableEquiv)
+    rw [h_symm, ← h, φ.symm_apply_apply] at hl'
+    have hl'' := hl'.map c.symm.continuous.measurable c.symm.continuous hπ
+    rwa [show μ'.map c.symm = μ from (hc.symm c.toMeasurableEquiv).map_eq,
+      Measure.map_map c.symm.continuous.measurable c.continuous.measurable, c.symm_comp_self,
+      Measure.map_id] at hl''
 
 end New
