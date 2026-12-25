@@ -72,7 +72,7 @@ namespace New
 
 section HolomorphicMinor
 
-open Finset DiscreteSeries Int MeasureTheory ComplexConjugate Complex Circle
+open Matrix Finset DiscreteSeries Int MeasureTheory ComplexConjugate Complex Circle
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ} {Φ : Type}
   {F : (Φ → USign ε) → ℂ} [Fintype Φ] {u : Φ → n → ℤ}
@@ -187,7 +187,7 @@ theorem isHolOfWeight_holMinorsPi : IsHolOfWeight ε o u (holMinorsPi ε u) := b
   -- The characters of weights `u + c` and `c` divide to the character of weight `u`.
   have h_char : ∏ τ : Φ, diagChar ((u + c) τ) (b τ) =
       (∏ τ : Φ, diagChar (u τ) (b τ)) * ∏ τ : Φ, diagChar (c τ) (b τ) := by
-    simp only [Pi.add_apply, diagChar_add _ _ ((hb _).diag_ne_zero ho.1), prod_mul_distrib]
+    simp only [Pi.add_apply, diagChar_add ((hb _).diag_ne_zero ho.1), prod_mul_distrib]
   refine ⟨h_an₁.div h_an₂ (h_eq₂.trans_ne (mul_ne_zero h_char_ne (shiftMinors_ne_zero u h))), ?_⟩
   rw [Pi.div_apply, h_eq₁, h_eq₂, h_char, holMinorsPi_eq_div u h]
   field_simp
@@ -345,7 +345,7 @@ theorem IsInCornerBlock.isBorelMatrix_and_diagChar_eq_one {s : ℤˣ} {x : Matri
     have h_ne : i ≠ j := fun h_eq ↦ hij.ne (congrArg o h_eq.symm)
     simpa [h_ne] using hx i j fun ⟨hi, hj⟩ ↦ (h_first i j hi hj).not_gt hij
   exact ⟨⟨h_tri, by simp [h_tri.det_eq_prod_diag ho, h_diag]⟩,
-    fun w ↦ by simp [diagChar, h_diag]⟩
+    fun w ↦ by simp [diagChar_def, h_diag]⟩
 
 /-- A block diagonal matrix that is invertible and upper triangular for the order `o`
 (`New.IsBorelMatrix`) is so for every order `o'` whose strict inequalities inside the blocks hold
@@ -440,7 +440,7 @@ theorem holMinors_oppBorel_mul_mul_borel (ho : IsPosFirstOrder ε o) {w : n → 
     diagChar w b' * diagChar w b * (weightMinors (w + c) y / weightMinors c y)
   rw [h_num.weightMinors_mul_mul_of_isBorelMatrix ho.1 hb' hy hb,
     h_den.weightMinors_mul_mul_of_isBorelMatrix ho.1 hb' hy hb,
-    diagChar_add w c hb'_diag, diagChar_add w c hb_diag]
+    diagChar_add hb'_diag, diagChar_add hb_diag]
   field_simp [diagChar_ne_zero c hb'_diag, diagChar_ne_zero c hb_diag]
 
 open Norms.L2Operator in
@@ -495,11 +495,11 @@ private lemma weightMinors_conj_corner_mul_mul_corner (hl : l.HasGap h)
       weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * a * k) := by
   have h_dom : IsKDominant 1 l (-paramAddRho l) := hl.isKDominant_neg_paramAddRho
   obtain ⟨h_left, h_left_char⟩ : IsBorelMatrix (-l) ((k : Matrix n n ℂ)ᴴ * x' * k) ∧
-      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x' * k) = 1 :=
+      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x' * (k : Matrix n n ℂ)) = 1 :=
     (hx'.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.neg.injective
       fun i j hi hj ↦ neg_lt_neg (h_cross j i hj hi)
   obtain ⟨h_right, h_right_char⟩ : IsBorelMatrix l ((k : Matrix n n ℂ)ᴴ * x * k) ∧
-      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x * k) = 1 :=
+      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x * (k : Matrix n n ℂ)) = 1 :=
     (hx.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.injective h_cross
   have h_split : (k : Matrix n n ℂ)ᴴ * (x' * a * x) * k =
       (k : Matrix n n ℂ)ᴴ * x' * k * ((k : Matrix n n ℂ)ᴴ * a * k) *

@@ -10,6 +10,7 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 import TauCeti.Data.Finset.Basic
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
@@ -397,8 +398,8 @@ end RhoArithmetic
 
 An integer vector `o`, usually injective, orders the indices; weights are integer vectors.
 
-* `New.IsBorelMatrix`, `New.diagChar`, `New.blockDiagAlg`, `New.diagTorus`: the matrices of the
-  Borel subgroup for `o`, their characters, the algebra of block diagonal matrices and the map
+* `New.IsBorelMatrix`, `New.blockDiagAlg`, `New.diagTorus`: the matrices of the Borel subgroup for
+  `o` (their characters are `Matrix.diagChar`), the algebra of block diagonal matrices and the map
   from tuples in the circle to diagonal elements of the group.
 -/
 
@@ -409,21 +410,11 @@ open Matrix Norms.L2Operator
 variable {n Φ : Type} [Fintype n] [DecidableEq n] (ε : n → ℤˣ) (o w : n → ℤ) (b : Matrix n n ℂ)
   [Fintype Φ] (u : Φ → n → ℤ)
 
-/-- For an integer vector w and a complex square matrix b, the product over i of the diagonal
-entries b_ii raised to the power w_i. -/
-def diagChar : ℂ := ∏ i : n, b i i ^ w i
-
-omit [DecidableEq n] in
-/-- On a matrix with nonzero diagonal, adding weights multiplies their diagonal characters. -/
-theorem diagChar_add (u v : n → ℤ) {b : Matrix n n ℂ} (hb : ∀ i, b i i ≠ 0) :
-    diagChar (u + v) b = diagChar u b * diagChar v b := by
-  simp [diagChar, zpow_add₀, hb, Finset.prod_mul_distrib]
-
 omit [DecidableEq n] in
 /-- A diagonal character is nonzero when all diagonal entries are nonzero. -/
 theorem diagChar_ne_zero (w : n → ℤ) {b : Matrix n n ℂ} (hb : ∀ i, b i i ≠ 0) :
     diagChar w b ≠ 0 :=
-  Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb i)
+  (diagChar_def w b).trans_ne <| Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb i)
 
 /-- The matrix b is invertible and block upper triangular for o: b_ij = 0 whenever o_j < o_i. For
 injective o it is upper triangular in the order given by o. -/
@@ -452,8 +443,8 @@ for the signs ε. -/
 def blockDiagAlg : Subalgebra ℂ (Matrix n n ℂ) := Subalgebra.centralizer ℂ {signMatrix ε}
 
 /-- F on U(diag ε)^Φ is holomorphic of weight u: some function F' of tuples of matrices is analytic
-at all products hb, with F'(hb) = ∏_τ `New.diagChar` (u τ) (b τ) · F(h). Here h is in the group, b
-is invertible and o-triangular, and both commute with diag(ε'), which is no condition for the
+at all products hb, with F'(hb) = ∏_τ `Matrix.diagChar` (u τ) (b τ) · F(h). Here h is in the group,
+b is invertible and o-triangular, and both commute with diag(ε'), which is no condition for the
 default ε' = 1. -/
 def IsHolOfWeight (F : (Φ → USign ε) → ℂ) (ε' : n → ℤˣ := 1) : Prop :=
   ∃ F' : (Φ → Matrix n n ℂ) → ℂ, ∀ (h : Φ → USign ε) (b : Φ → Matrix n n ℂ),

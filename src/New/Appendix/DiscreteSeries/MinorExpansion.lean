@@ -230,7 +230,7 @@ lemma flenstedJensen_shift_eq_conj (hl : l.HasGap h) {u : Matrix n n ℂ}
   -- The triangular factor has diagonal entries 1, so its character is trivial.
   have h := flenstedJensen_triangular_mul_mul_triangular hl hu_mem hu_borel (b := 1)
     (one_mem _) ⟨blockTriangular_one, by simp⟩ hX (by simpa using huX)
-  simpa [diagChar, show ∀ i, u i i = 0 from fun i ↦ hu i i (by simp)] using h
+  simpa [diagChar_def, show ∀ i, u i i = 0 from fun i ↦ hu i i (by simp)] using h
 
 /-- If `‖u‖ ≤ ‖X‖`, then `‖X - u - u * X‖ ≤ ‖X‖ + ‖X‖ + ‖X‖ * ‖X‖`. -/
 private lemma norm_sub_sub_mul_le {X u : Matrix n n ℂ} (hu : ‖u‖ ≤ ‖X‖) :

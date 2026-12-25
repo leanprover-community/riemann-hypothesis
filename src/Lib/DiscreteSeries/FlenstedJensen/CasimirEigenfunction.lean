@@ -128,7 +128,7 @@ theorem fderiv_eq_of_borel_equivariant (ε : n → ℤˣ) {s v : Matrix n n ℂ}
       (if i = a ∧ j = b then t else 0) := by simp [Y, single, Matrix.one_apply]
   have h_mem : 1 + t • Y ∈ blockDiagAlg ε := mem_blockDiagAlg.2 fun a b hab ↦ by grind
   have h_tri : (1 + t • Y).BlockTriangular (-o) := fun a b (hab : -o b < -o a) ↦ by grind
-  simpa [diagChar] using ht (1 + t • Y) h_mem ⟨h_tri, ht_det⟩ (h_direction t)
+  simpa [diagChar_def] using ht (1 + t • Y) h_mem ⟨h_tri, ht_det⟩ (h_direction t)
 
 /-! ### Analyticity of the coefficient -/
 
@@ -269,7 +269,7 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   have hz : (yᴴ * (r * g⁻¹ * p) * y).det ≠ 0 := (h_acc.conjTranspose_mul_mul hy).det_ne_zero
   have hb'_mem : bᴴ ∈ blockDiagAlg ε := conjTranspose_mem_blockDiagAlg hb_mem
   have hb_adj : IsBorelMatrix (- -l) bᴴ := isBorelMatrix_conjTranspose (by rwa [neg_neg])
-  have h_adj (w : n → ℤ) : diagChar w bᴴ = conj (diagChar w b) := by simp [diagChar]
+  have h_adj (w : n → ℤ) : diagChar w bᴴ = conj (diagChar w b) := by simp [diagChar_def]
   -- The rule `m_w(b' z b) = b'^w b^w m_w(z)` for `b'` lower and `b` upper triangular, applied to
   -- each of the three factors.
   have h_p_factor : weightMinors l.lowestKType (p * (y * b)) =
@@ -289,7 +289,7 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   have h_char : diagChar l.lowestKType b =
       diagChar (paramAddRho l) b * diagChar (-twoRho l fun i j ↦ ε i = ε j) b := by
     change diagChar (paramAddRho l - twoRho l _) b = _
-    rw [sub_eq_add_neg, diagChar_add _ _ (hb.diag_ne_zero h_inj)]
+    rw [sub_eq_add_neg, diagChar_add (hb.diag_ne_zero h_inj)]
   have h_ne : diagChar (paramAddRho l) b ≠ 0 :=
     diagChar_ne_zero _ (hb.diag_ne_zero h_inj)
   simp only [HCParam.splittingIntegrand, h_p_factor, h_r_factor, h_denom, h_char, map_mul,
@@ -583,7 +583,8 @@ theorem splitCoeff_triangular_mul_mul_triangular {l : HCParam ε} (hl : l.HasGap
     rw [mul_assoc]
     exact hl.isKDominant_lowestKType.weightMinors_oppBorel_mul hl.neg.injective
       (by simp [hx, GeneralLinearGroup.det_ne_zero]) ha_mem (by rwa [neg_neg])
-  have h_char : conj (diagChar l.lowestKType bᴴ) = diagChar l.lowestKType b := by simp [diagChar]
+  have h_char : conj (diagChar l.lowestKType bᴴ) = diagChar l.lowestKType b := by
+    simp [diagChar_def]
   have h_split : b' * (p * z * qᴴ) * b = b' * p * z * (bᴴ * q)ᴴ := by simp [mul_assoc]
   have hb'p : (b' * p).det ≠ 0 := by simp [hb'.right, hp_det]
   have hbq : (bᴴ * q).det ≠ 0 := by simp [hb.right, hq_det]
@@ -707,7 +708,7 @@ theorem fderiv_flenstedJensen_integrand_single [DecidableEq n] {l : HCParam (n :
       hl.isKDominant_neg_paramAddRho.weightMinors_mul_borel hl.injective
         (h_acc.conjTranspose_mul_mul (GeneralLinearGroup.det_ne_zero _)).det_ne_zero t_mem
         (by rwa [neg_neg] at t_tri)]
-    simp [diagChar, field]
+    simp [diagChar_def, field]
   -- Differentiate along `t = 1 + s • single i j 1`, which is triangular as `l i ≤ l j`.
   have h_direction (s : ℂ) : ↑y + s • c (single i j 1) = c (1 + s • single i j 1) := by
     simp [c, mul_add, add_mul, -smul_single]

@@ -472,7 +472,7 @@ lemma weightMinors_conjTranspose_mul_mul_borel (hl : l.Injective) {w : n → ℤ
   have hz : ((y : Matrix n n ℂ)ᴴ * M * y).det ≠ 0 := by
     simp [GeneralLinearGroup.det_ne_zero, hM_det]
   have h_conj : diagChar w bᴴ * diagChar w b = ‖diagChar w b‖ ^ 2 := by
-    simp only [diagChar, conjTranspose_apply, star_def, ↓← conj_mul', map_prod, map_zpow₀]
+    simp only [diagChar_def, conjTranspose_apply, star_def, ↓← conj_mul', map_prod, map_zpow₀]
   simpa only [conjTranspose_mul, Matrix.mul_assoc, h_conj] using
     hw.weightMinors_mul_mul_of_isBorelMatrix hl hb' hz hb
 
@@ -484,7 +484,7 @@ lemma diagChar_div_diagChar_eq_twoRho (hl : l.Injective) {b : Matrix n n ℂ}
     (hb : IsBorelMatrix l b) :
     diagChar (-l.compactForm.lowestKType) b / diagChar (-paramAddRho l) b =
       diagChar (twoRho l ⊤) b := by
-  simp only [diagChar, ← prod_div_distrib, ← zpow_sub₀ (hb.diag_ne_zero hl _)]
+  simp only [diagChar_def, ← prod_div_distrib, ← zpow_sub₀ (hb.diag_ne_zero hl _)]
   simp only [Pi.neg_apply, lowestKType, paramAddRho, twoRho, Pi.top_apply, «Prop».top_eq_true,
     true_and, Pi.one_apply, neg_sub, sub_neg_eq_add, sub_add_cancel]
 
