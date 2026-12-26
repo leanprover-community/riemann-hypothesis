@@ -61,6 +61,10 @@ Notions from other files:
 
 ## The errors per dimension
 
+For the comparison we use the following budgets, rounding up the size and index bounds of
+Theorem A. The normalization costs at most `3 f a log³ b` in size and each translate costs
+at most `512 f a log b` in index per source dimension.
+
 | source   | where             | amount                              |
 |----------|-------------------|-------------------------------------|
 | size     | Theorem A (a)     | `f a log⁴ b`                        |
@@ -87,7 +91,7 @@ namespace New
 open Real Finset Data Module Submodule
 
 /-- Given a finite set `t` of translates whose normalized Poincaré images have dimension at least
-`r` and satisfy `#t * dim(source) * (2 * D.errorUnit) ≤ δ`, together with a spanning set `S` of
+`r` and satisfy `#t * dim(source) * (512 f a log b) ≤ δ`, together with a spanning set `S` of
 integral source forms whose translates all have squared norm at most `exp B` at every embedding,
 there is a linearly independent family `y : Fin n → D.targetForms` of size `n ≥ r` whose lifts have
 log-covolume at most `n * B` and index at most `δ`. -/
@@ -97,7 +101,7 @@ private lemma exists_independent_targetForms_bounds {P : Parameters} (D : Data P
     (hS_norm : ∀ φ ∈ S, ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
       (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp B)
     (hS_span : span ℂ S = ⊤)
-    (h_translate_budget : #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit) ≤ δ)
+    (h_translate_budget : #t * finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB) ≤ δ)
     (h_span_dimension : r ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range)) :
     ∃ (n : ℕ) (y : Fin n → D.targetForms),
       LinearIndependent ℂ y ∧
@@ -120,7 +124,7 @@ private lemma exists_independent_targetForms_bounds {P : Parameters} (D : Data P
     obtain ⟨g, -, φ, hφ, hφ_eq⟩ := h_image_short i
     rw [normSqAt_targetLattice, ← hφ_eq]
     exact hS_norm φ hφ g σ
-  -- Index: each translate in `t` contributes `2 · errorUnit` per dimension of the source.
+  -- Index: each translate in `t` contributes `512 f a log b` per dimension of the source.
   have h_index_upper : D.targetLattice.IndexLe y δ := by
     have hy_int (i : Fin n) : ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' D.integralRamified := by
       obtain ⟨g, hg, φ, hφ, hφ_eq⟩ := h_image_short i
@@ -147,18 +151,25 @@ theorem star_inequality {P : Parameters} (D : Data P) :
   let indexBudgetPerDim : ℝ := 10 * log (1 + 2 * D.b ^ 2) * D.errorUnit
   let short : Set D.ramifiedSourceForms :=
     {φ ∈ D.integralRamified | ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
-      (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp logNormBound}
+      (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤
+        exp (D.mainAmount - D.m * D.totalRemainder + 3 * D.errorUnit)}
+  have h_norm (φ) (h : φ ∈ short) (g : D.chosenGL) (σ : ℂ ≃+* ℂ) :
+      (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp logNormBound := by
+    have h_size : 3 * D.errorUnit ≤ sizeError := D.le_of_hasLogBound
+    exact (h.2 g σ).trans (exp_le_exp.mpr (add_le_add_right h_size _))
   have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
   have h_index_budget :
-      #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit) ≤
+      #t * finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB) ≤
         D.targetDim * indexBudgetPerDim := by
-    calc #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)
-        ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) * (2 * D.errorUnit) := by grw [h_translate_budget]
+    calc #t * finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB)
+        ≤ #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit) :=
+          mul_le_mul_of_nonneg_left D.le_of_hasLogBound (by positivity)
+      _ ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) * (2 * D.errorUnit) := by grw [h_translate_budget]
       _ = D.targetDim * indexBudgetPerDim := by ring
   obtain ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩ :=
     exists_independent_targetForms_bounds D (B := logNormBound)
       (δ := D.targetDim * indexBudgetPerDim) (r := (1 - 4 / D.b ^ 2) * D.targetDim)
-      (S := short) (fun _ h ↦ h.1) (fun _ h ↦ h.2) D.span_short_integralRamified_eq_top
+      (S := short) (fun _ h ↦ h.1) h_norm D.span_short_integralRamified_eq_top
       h_index_budget h_span_dimension
   have hn_le : n ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
   -- C: apply the lower bound to the same family and cancel the main amount.

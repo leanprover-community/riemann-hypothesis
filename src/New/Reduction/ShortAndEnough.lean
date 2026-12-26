@@ -78,16 +78,18 @@ private abbrev levelPrimeNat : Nat.Primes := ⟨D.N, D.N_prime⟩
 /-- The primes entering `D.invGainFactor`: `D.N` together with `D.smallGainPrimes`. -/
 private abbrev gainPrimes : Finset Nat.Primes := insert D.levelPrimeNat D.smallGainPrimes
 
-/-- The number `c_B = D.invGainFactor` satisfies `log c_B ≤ -∑ gain_l log l + errorUnit + b`, the
-sum taken over the non-split primes `l` below the cut-off `x₁ = D.x₁`. -/
+/-- The number `c_B = D.invGainFactor` satisfies `log c_B ≤ -∑ gain_l log l + 256 f a log b + b`,
+summing over the non-split primes `l` below the cut-off `x₁ = D.x₁`. -/
 lemma log_invGainFactor_le :
-    log D.invGainFactor ≤ -∑ l ∈ D.smallNonsplitPrimes, D.gain l * log l + D.errorUnit + D.b := by
+    log D.invGainFactor ≤ -∑ l ∈ D.smallNonsplitPrimes, D.gain l * log l +
+      256 * D.f * D.a * D.logB + D.b := by
   have h_small (p : Nat.Primes) (hp : p ∈ D.smallGainPrimes) : (p.val : ℝ) ≤ D.x₁ :=
     ((mem_smallNonsplitPrimes_iff_isSmallNonsplit.mp (mem_subtype.mp hp)).1).le
   -- The level `N` is at least `x₁`, so it has no gain.
   have h_level : 0 ≤ D.gain D.levelPrimeNat.val := (D.gain_eq_zero (.inr D.le_of_hasLogBound)).ge
   let e : Nat.Primes ↪ ℕ := ⟨(↑), Nat.Primes.coe_nat_injective⟩
-  have h_budget : ∑ p ∈ D.gainPrimes, D.allowedLoss p.val * log p.val ≤ D.errorUnit :=
+  have h_budget : ∑ p ∈ D.gainPrimes, D.allowedLoss p.val * log p.val ≤
+      256 * D.f * D.a * D.logB :=
     (sum_map D.gainPrimes e (fun l ↦ D.allowedLoss l * log l)).symm.trans_le
       (D.sum_allowedLoss_mul_log_le _)
   have h_log := log_inverseGainFactor_insert_le D.smallGainPrimes D.levelPrimeNat
@@ -178,8 +180,8 @@ lemma normSqAt_normalizedPoincare (s : D.chosenGL) (φ : D.ramifiedSourceForms) 
 /-! ### Theorem A -/
 
 /-- **Theorem A (a).** The source is spanned by the forms `φ` that are integral at every prime `l`
-and `l`-adic place of `ℂ` and satisfy `‖Θ₁ s 𝔭 φ‖_σ² ≤ exp (main - m rem + f a log⁴ b)` for all `s`
-in the finite group `D.chosenGL` and all automorphisms `σ` of `ℂ`. Here
+and `l`-adic place of `ℂ` and satisfy `‖Θ₁ s 𝔭 φ‖_σ² ≤ exp (main - m rem + 3 f a log³ b)`
+for all `s` in the finite group `D.chosenGL` and all automorphisms `σ` of `ℂ`. Here
 `s 𝔭 = D.normalizedPoincare s` maps the source to the target, `Θ₁ = D.Θ 1` is the chain of `m = D.m`
 lifts for the trivial twist, and `‖·‖_σ²` is the squared norm of the conjugate form. In the bound:
 * `main = D.mainAmount` is `m k ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))`, summed over all infinite places
@@ -192,7 +194,7 @@ lifts for the trivial twist, and `‖·‖_σ²` is the squared norm of the conj
 theorem span_short_integralRamified_eq_top :
     span ℂ {φ ∈ D.integralRamified | ∀ (s : D.chosenGL) (σ : ℂ ≃+* ℂ),
       (D.Θ 1 (D.normalizedPoincare s φ)).normSqAt σ ≤
-        exp (D.mainAmount - D.m * D.totalRemainder + D.f * D.a * D.logB ^ 4)} = ⊤ := by
+        exp (D.mainAmount - D.m * D.totalRemainder + 3 * D.errorUnit)} = ⊤ := by
   -- The short forms span the source, so it suffices to bound the lifts for a short form `φ`.
   refine eq_top_mono (span_mono ?_) D.span_isShort_ramifiedSourceForms_eq_top
   rintro φ ⟨h_integral, h_size⟩
@@ -218,7 +220,7 @@ theorem span_short_integralRamified_eq_top :
       (D.Θ 1 (D.projectedPoincare s φ)).normSqAt σ ≤
         exp (D.x ^ 99 + (D.errorUnit + chainLogBound)) :=
     normSqAt_goodProjTranslate_le h_composite_size
-  have h_error_budget : D.x ^ 99 + 4 * D.errorUnit + 2 * D.b ≤ D.f * D.a * D.logB ^ 4 :=
+  have h_error_budget : D.x ^ 99 + 512 * D.f * D.a * D.logB + 2 * D.b ≤ D.errorUnit :=
     D.le_of_hasLogBound
   -- The rational normalization adds `2 log c_B` to the log squared norm, cancelling the
   -- finite-place gains. The rounding and allowed local losses enter the error budget.
@@ -277,18 +279,18 @@ lemma normalizedPoincare_mem_integralVectors {ι : PrimePadicIso} (s : D.chosenG
 
 /-- Fix `s` in the finite group `D.chosenGL`. A finite family `y` of target forms
 `s 𝔭 φ = D.normalizedPoincare s φ`, with each `φ` a ramified source form integral at every `ι`, has
-logarithmic index at most `δ = dim src · 2 · D.errorUnit` in `D.targetLattice`. Here `src` is the
-space `D.ramifiedSourceForms`, and `D.errorUnit` is the unit of loss `D.f * D.a * D.logB ^ 3`. -/
+logarithmic index at most `δ = dim src · 512 f a log b` in `D.targetLattice`, where `src` is
+`D.ramifiedSourceForms`. -/
 lemma indexLe_of_mem_image_normalizedPoincare (s : D.chosenGL) {n : ℕ} {y : Fin n → D.targetForms}
     (hy : ∀ i : Fin n, y i ∈ D.normalizedPoincare s '' D.integralRamified) :
-    D.targetLattice.IndexLe y (finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)) := by
+    D.targetLattice.IndexLe y (finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB)) := by
   -- At `ι ∣ l` the map `s 𝔭` takes a submodule of colength `j ≤ err_l D_X` to integral target
   -- forms, `D_X` being the dimension of the space of all source forms. So `e l = D_X err_l` serves,
   -- and `D_X ≤ 2 dim src`.
   refine TwistedLattice.indexLe_of_colengthDvd
     (e := fun l ↦ finrank ℂ D.SourceForm * D.allowedLoss l)
     (fun l ↦ mul_nonneg (by positivity) (D.allowedLoss_nonneg l)) (fun U _ ↦ ?_) fun ι ↦ ?_
-  · have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
+  · have h_logB : 0 < D.logB := HasLogBound.pos D
     simp only [mul_assoc _ (D.allowedLoss _), ← mul_sum]
     grw [sum_allowedLoss_mul_log_le, finrank_sourceForm_le_two_mul]
     push_cast
@@ -314,10 +316,11 @@ lemma indexLe_of_mem_image_normalizedPoincare (s : D.chosenGL) {n : ℕ} {y : Fi
 
 /-- **Theorem A (b).** A finite family `y` of target forms `s 𝔭 φ = D.normalizedPoincare s φ`, with
 `s` in a set `t` of translates and `φ` in the source `src = D.ramifiedSourceForms` integral at every
-`ι`, has logarithmic index at most `δ = #t · dim src · 2 f a log³ b` in the target lattice. -/
+`ι`, has logarithmic index at most `δ = #t · dim src · 512 f a log b` in the target lattice. -/
 theorem indexLe_normalizedPoincare (t : Finset D.chosenGL) {n : ℕ} {y : Fin n → D.targetForms}
     (hy : ∀ i : Fin n, ∃ s ∈ t, y i ∈ D.normalizedPoincare s '' D.integralRamified) :
-    D.targetLattice.IndexLe y (#t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)) := by
+    D.targetLattice.IndexLe y
+      (#t * finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB)) := by
   -- Sort the family by translates; indices add over a union of families.
   rw [mul_assoc]
   exact TwistedLattice.indexLe_card_mul t
