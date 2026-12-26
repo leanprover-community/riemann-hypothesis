@@ -89,9 +89,10 @@ p ≡ ±1 modulo m. -/
 def IsPlusMinusOneModLifts : Prop := D.m ∣ p - 1 ∨ D.m ∣ p + 1
 
 open scoped Classical in
-/-- The unit of the allowed losses at a non-split p < x₁: f a (log b)²/p, times m if p ≡ ±1 modulo
-m. -/
-def loss : ℝ := D.f * D.logB ^ 2 * (D.a / p * (if D.IsPlusMinusOneModLifts p then D.m else 1))
+/-- The unit of the allowed losses at a non-split p < x₁: 16 f a/p, times m if p ≡ ±1 modulo m.
+The fixed factor covers the loss of 5 in the jet bound and the 14 plus rounding in the
+Hecke index bound. -/
+def loss : ℝ := D.f * (16 : ℝ) * (D.a / p * (if D.IsPlusMinusOneModLifts p then D.m else 1))
 
 /-- The least natural number 𝔯 with m ≤ p^𝔯 (for p > 1). -/
 def ceilLogLifts : ℕ := p.clog D.m

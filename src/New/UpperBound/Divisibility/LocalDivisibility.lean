@@ -150,7 +150,7 @@ private lemma neg_divisibilityBound_le {j : ℕ} (hj : j < D.m) (hp_small : D.Is
     -D.divisibilityBound p j S ≤ D.collisionSum p S + (D.loss p - D.gain p) / D.m -
       piPrimeValuation P.d p * #(D.aPlaces ∩ S) * (D.a / D.x₁) := by
   have hm : 0 ≤ (D.m : ℝ) := (HasLogBound.pos D).le
-  have h_loss : D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.loss p / D.m :=
+  have h_loss : D.f * (16 : ℝ) * (D.a / p) / D.m ≤ D.loss p / D.m :=
     div_le_div_of_nonneg_right (D.le_loss p) hm
   rw [sub_div]
   linarith only [le_divisibilityBound hj hp_small S, h_loss]
@@ -224,7 +224,7 @@ lemma gaugeLe_restrictedChain_one (hN : p ≠ D.N) (hd : p ≠ P.d) :
 image under the combination `restrictedChain ϑ Ψ` of chains of `m` theta lifts has valuation at
 least `gain p - loss p - m * collisionSum p ∅`.
 
-Here `gain p` is the divisibility asked of the chain at `p` and `loss p = f a (log b)² / p`, times
+Here `gain p` is the divisibility asked of the chain at `p` and `loss p = 16 f a / p`, times
 `m` if `p ≡ ±1` modulo `m`. -/
 lemma gaugeLe_restrictedChain_collisionSum (hp_small : D.IsSmallNonsplit p) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p ∅ + D.loss p - D.gain p)) (restrictedChain ϑ Ψ v) := by
@@ -291,7 +291,7 @@ and let `Y` be the product of the scaled Hecke operators at its members. The res
 `gain p - 2 * loss p - m * C`. Each lift pays the collision sum `C` outside the places inducing
 `Λ`. A full mark covers every conjugate pair and gives `C = 0`. Equivalently, the `p`-adic
 gauge is at most `p ^ (m * C + 2 * loss p - gain p)`. Here `gain p` is the divisibility asked of
-the chain. At an exceptional prime `loss p = f a (log b)² / p` since `p ≢ ±1` modulo `m`. -/
+the chain. At an exceptional prime `loss p = 16 f a / p` since `p ≢ ±1` modulo `m`. -/
 theorem gaugeLe_restrictedChain_of_isMarked (hΛ : D.IsMarked Λ) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
@@ -308,7 +308,7 @@ disjoint from its conjugate and each of its primes is induced by an a-place. Let
 `j_p = collisionExponent p = ⌈2 m f a / p⌉`, `m` the number of lifts and `f` the number of infinite
 places of `E`. Then `m` times the sum over `l ∈ Λ` of `12 A_l / (m p) + j_p / (m ^ 2 f)`, the
 colength exponent per dimension of the scaled Hecke operator at `l`, is at most `loss p`, which is
-`f a (log b)² / p`, times `m` if `p ≡ ±1` modulo `m`. -/
+`16 f a / p`, times `m` if `p ≡ ±1` modulo `m`. -/
 lemma IsMarked.mul_sum_heckeScalingExponent_le_loss (hΛ : D.IsMarked Λ) :
     D.m * ∑ l ∈ Λ, (12 * D.heckeScalingExponent l / (D.m * p) +
       1 / (D.m ^ 2 * D.f) * D.collisionExponent p : ℝ) ≤ D.loss p := by
@@ -320,11 +320,12 @@ lemma IsMarked.mul_sum_heckeScalingExponent_le_loss (hΛ : D.IsMarked Λ) :
   have h_exponent : (D.collisionExponent p : ℝ) ≤ 2 * D.m * D.f * D.a / p + 1 := by
     rw [collisionExponent]
     exact (Nat.ceil_lt_add_one (by positivity)).le.trans_eq (by ring)
-  have h_size : (14 * D.f * D.a + p / D.m : ℝ) ≤ D.f * D.logB ^ 2 * D.a := by
+  have h_size : (14 * D.f * D.a + p / D.m : ℝ) ≤ D.f * (16 : ℝ) * D.a := by
     -- The size of `p < x₁`, as an instance for `D.le_of_hasLogBound`.
     have hp_size : D.HasLogUpper p D.logX₁ :=
       D.hasLogUpper_of_le_of_nonneg hΛ.isSmallNonsplit.1.le p.cast_nonneg
-    exact D.le_of_hasLogBound
+    have h_small : (p : ℝ) / D.m ≤ D.f * D.a := D.le_of_hasLogBound
+    linarith only [h_small, show (0 : ℝ) ≤ D.f * D.a by positivity]
   calc D.m * ∑ l ∈ Λ, (12 * D.heckeScalingExponent l / (D.m * p) +
           1 / (D.m ^ 2 * D.f) * D.collisionExponent p : ℝ)
       = D.m * (12 * (∑ l ∈ Λ, heckeScalingExponent l : ℕ) / (D.m * p) +
@@ -337,7 +338,7 @@ lemma IsMarked.mul_sum_heckeScalingExponent_le_loss (hΛ : D.IsMarked Λ) :
     _ = (14 * D.f * D.a + p / D.m) / p := by
         push_cast
         field
-    _ ≤ D.f * D.logB ^ 2 * D.a / p := div_le_div_of_nonneg_right h_size hp_pos.le
+    _ ≤ D.f * (16 : ℝ) * D.a / p := div_le_div_of_nonneg_right h_size hp_pos.le
     _ ≤ D.loss p := (mul_div_assoc _ _ _).trans_le (D.le_loss p)
 
 /-- **Colength.** Let `Λ` be a marked set of primes above the exceptional non-split prime `p < x₁`,
