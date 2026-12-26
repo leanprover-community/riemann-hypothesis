@@ -3,6 +3,7 @@ module
 public import New.Reduction.Zeros.PrimeError
 import Lib.Analytic.Landau
 import Lib.Analytic.QuadraticTwist
+import TauCeti.NumberTheory.LSeries.PrimesInAP
 
 /-!
 # The one-sided criterion for a zero-free half-plane
@@ -10,6 +11,10 @@ import Lib.Analytic.QuadraticTwist
 `New.LFunction_ne_zero_of_primeRemainder_le`: an eventual upper bound `R_q(x) ≤ A * x ^ (β - 1)` for
 the remainder of a sum over prime powers `≡ 1` mod `q` with weights depending on a prime `d`, for
 all `d` of a suitable class, excludes zeros `s ≠ 1` of the `L(s, ψ)`, `ψ` mod `q`, in `re s > β`.
+
+The contrapositive has a quantitative form. A zero with real part greater than `β` forces
+arbitrarily large positive excursions of `x ^ (1 - β) R_q(x)` for every twisting prime in the
+class outside a set whose counting function has a power saving.
 
 For a fixed odd prime, `New.sum_entireL_orders_eq_twisted_of_primeRemainder_le` first
 compares the twisted and untwisted zero multiplicities in the half-plane.
@@ -33,7 +38,7 @@ Chebyshev's conjecture, arXiv 2411.07436, 2024; Montgomery–Vaughan, Multiplica
 
 @[expose] public section
 
-open Complex Filter Nat Real Set MeasureTheory Topology
+open Asymptotics Complex Filter Nat Real Set MeasureTheory Topology
 
 /-- A zero-free family has total order zero, since each order vanishes separately. -/
 private lemma New.sum_analyticOrderNatAt_entireL_eq_zero {ι : Type*} [Fintype ι] {q : ℕ} [NeZero q]
@@ -105,6 +110,48 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
     simpa [r, sub_eq_zero, h₀, sub_ne_zero.2 hρ₁.symm, NeZero.ne] using hzero
   exact_mod_cast eq
 
+/-- If a character modulo `q₀` has a zero `ρ ≠ 1` to the right of `β > 1/2`, then for all but
+`O(X ^ (1 - (β - 1/2) / 18))` primes `d ≤ X` in the class `d₀`, the remainder exceeds every
+constant multiple of `x ^ (β - 1)` at arbitrarily large `x`. The exceptional set is independent
+of the constant. -/
+theorem New.frequently_lt_primeRemainder_of_LFunction_eq_zero {q₀ : ℕ} [NeZero q₀]
+    (hq₀ : 8 ∣ q₀) {d₀ : ℕ} (hd₀_mod : d₀ % 8 = 7) (hd₀_cop : d₀.Coprime q₀)
+    {β : ℝ} (hβ : 1 / 2 < β) (ψ : DirichletCharacter ℂ q₀) {ρ : ℂ}
+    (hρ_ne : ρ ≠ 1) (hρ_re : β < ρ.re) (hzero : ψ.LFunction ρ = 0) :
+    ∃ S : Set ℕ,
+      (fun X : ℝ ↦ ({d ∈ S | (d : ℝ) ≤ X}.ncard : ℝ)) =O[atTop] (· ^ (1 - (β - 1 / 2) / 18)) ∧
+      ∀ d : Primes, (d : ℕ) ≡ d₀ [MOD q₀] → (d : ℕ) ∉ S →
+        ∀ A : ℝ, ∃ᶠ x : ℝ in atTop, A * x ^ (β - 1) < primeRemainder d q₀ x := by
+  have h_mod (d : Primes) (hd : ((d : ℕ) : ZMod q₀) = d₀) : (d : ℕ) ≡ d₀ [MOD q₀] :=
+    (ZMod.natCast_eq_natCast_iff d d₀ q₀).1 hd
+  have h_class (d : Primes) (hd : ((d : ℕ) : ZMod q₀) = d₀) : (d : ℕ) % 8 = 7 ∧ q₀.Coprime d := by
+    have h_mod_eight : (d : ℕ) % 8 = d₀ % 8 := (h_mod d hd).of_dvd hq₀
+    exact ⟨h_mod_eight.trans hd₀_mod, Coprime.symm ((h_mod d hd).gcd_eq.trans hd₀_cop)⟩
+  -- Every prime outside the same exceptional set works in the box containing ρ.
+  obtain ⟨S, hS, h_twist⟩ := exists_exceptional_set_entireL_legendreTwist_ne_zero
+    |ρ.im| hβ ((ZMod.isUnit_iff_coprime d₀ q₀).2 hd₀_cop) h_class
+  refine ⟨S, hS, ?_⟩
+  intro d hd_class hgood A
+  have hd := (ZMod.natCast_eq_natCast_iff d d₀ q₀).2 hd_class
+  obtain ⟨hd_mod, hd_cop⟩ := h_class d hd
+  -- In the box the twists contribute no zeros, either on the real axis or at ρ.
+  have twisted_order (s : ℂ) (hs : β ≤ s.re) (him : |s.im| ≤ |ρ.im|) :
+      (∑ χ : DirichletCharacter ℂ q₀, analyticOrderNatAt (entireL (χ.legendreTwist d)) s) = 0 :=
+    sum_analyticOrderNatAt_entireL_eq_zero _ fun χ ↦ h_twist d hd hgood χ s hs him
+  -- An eventual upper bound would force the untwisted total at ρ to vanish too.
+  by_contra h
+  have hA : ∀ᶠ x : ℝ in atTop, primeRemainder d q₀ x ≤ A * x ^ (β - 1) := by
+    simpa only [not_frequently, not_lt] using h
+  have hd_ne : (d : ℕ) ≠ 2 := by omega
+  have counts := sum_entireL_orders_eq_twisted_of_primeRemainder_le hd_ne hd_cop
+    (by linarith : 0 ≤ β) hA (fun x hx _ ↦ by
+      rw [twisted_order x hx.le (by simp)]
+      exact Nat.zero_le _) hρ_re
+  rw [twisted_order ρ hρ_re.le le_rfl] at counts
+  have h_entire : entireL ψ ρ ≠ 0 := (analyticOrderNatAt_entireL_eq_zero_iff ψ ρ).1
+    (Finset.sum_eq_zero_iff.1 counts ψ (Finset.mem_univ ψ))
+  exact (entireL_ne_zero_iff ψ hρ_ne).1 h_entire hzero
+
 /-- **One-sided criterion.** Let `q₀` be a positive multiple of `8`, let `d₀ ≡ 7` mod `8` be prime
 to `q₀`, and let `β > 1/2`. Suppose that for each prime `d ≡ d₀` mod `q₀` the remainder
 `primeRemainder d q₀ x = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q₀) - c` is at most
@@ -117,30 +164,13 @@ theorem New.LFunction_ne_zero_of_primeRemainder_le {q₀ : ℕ} [NeZero q₀] (h
       ∃ A : ℝ, ∀ᶠ x : ℝ in atTop, primeRemainder d q₀ x ≤ A * x ^ (β - 1))
     (ψ : DirichletCharacter ℂ q₀) {ρ : ℂ} (hρ_ne : ρ ≠ 1) (hρ_re : β < ρ.re) :
     ψ.LFunction ρ ≠ 0 := by
-  -- Choose a prime whose quadratic twists have no zero in the box containing ρ.
-  have h_mod (d : Primes) (hd : ((d : ℕ) : ZMod q₀) = d₀) : (d : ℕ) ≡ d₀ [MOD q₀] :=
-    (ZMod.natCast_eq_natCast_iff d d₀ q₀).1 hd
-  have h_class (d : Primes) (hd : ((d : ℕ) : ZMod q₀) = d₀) : (d : ℕ) % 8 = 7 ∧ q₀.Coprime d := by
-    have h_mod_eight : (d : ℕ) % 8 = d₀ % 8 := (h_mod d hd).of_dvd hq₀
-    exact ⟨h_mod_eight.trans hd₀_mod, Coprime.symm ((h_mod d hd).gcd_eq.trans hd₀_cop)⟩
-  obtain ⟨d, hd, h_twist⟩ : ∃ d : Primes, ((d : ℕ) : ZMod q₀) = d₀ ∧
-      ∀ (χ : DirichletCharacter ℂ q₀) (s : ℂ),
-        β ≤ re s → |im s| ≤ |ρ.im| → entireL (χ.legendreTwist d) s ≠ 0 :=
-    exists_entireL_legendreTwist_ne_zero |ρ.im| hβ ((ZMod.isUnit_iff_coprime d₀ q₀).2 hd₀_cop)
-      h_class
-  obtain ⟨hd_mod, hd_cop⟩ := h_class d hd
-  -- The upper bound compares the total zero orders at this fixed prime. The chosen twists
-  -- contribute zero throughout the box, including its real points and the target ρ.
-  have twisted_order (s : ℂ) (hs : β ≤ s.re) (him : |s.im| ≤ |ρ.im|) :
-      (∑ χ : DirichletCharacter ℂ q₀, analyticOrderNatAt (entireL (χ.legendreTwist d)) s) = 0 :=
-    sum_analyticOrderNatAt_entireL_eq_zero _ fun χ ↦ h_twist χ s hs him
-  obtain ⟨A, hA⟩ := h_bound d (h_mod d hd)
-  have hd_ne : (d : ℕ) ≠ 2 := by omega
-  have counts := sum_entireL_orders_eq_twisted_of_primeRemainder_le hd_ne hd_cop
-    (by linarith : 0 ≤ β) hA (fun x hx _ ↦ by
-      rw [twisted_order x hx.le (by simp)]
-      exact Nat.zero_le _) hρ_re
-  rw [twisted_order ρ hρ_re.le le_rfl] at counts
-  have h_entire : entireL ψ ρ ≠ 0 := (analyticOrderNatAt_entireL_eq_zero_iff ψ ρ).1
-    (Finset.sum_eq_zero_iff.1 counts ψ (Finset.mem_univ ψ))
-  exact (entireL_ne_zero_iff ψ hρ_ne).1 h_entire
+  intro hzero
+  obtain ⟨S, hS, h_large⟩ :=
+    frequently_lt_primeRemainder_of_LFunction_eq_zero hq₀ hd₀_mod hd₀_cop hβ ψ hρ_ne hρ_re hzero
+  -- A reduced class cannot be contained in a set of primes with a power saving.
+  obtain ⟨d, hd, hd_class, hgood⟩ :=
+    (Nat.infinite_setOf_prime_and_eq_mod_and_notMem_of_ncard_isBigO
+      ((ZMod.isUnit_iff_coprime d₀ q₀).2 hd₀_cop) (by linarith) hS).nonempty
+  have hmod := (ZMod.natCast_eq_natCast_iff d d₀ q₀).1 hd_class
+  obtain ⟨A, hA⟩ := h_bound ⟨d, hd⟩ hmod
+  exact h_large ⟨d, hd⟩ hmod hgood A (hA.mono fun _ hx ↦ not_lt.mpr hx)
