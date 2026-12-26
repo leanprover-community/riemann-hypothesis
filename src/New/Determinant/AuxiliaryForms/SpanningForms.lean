@@ -71,12 +71,11 @@ open Real Matrix Fintype Submodule LevelPlaces.LevelForm Space Rows Finset Funct
 variable {P : Parameters} (D : Data P)
 
 variable {D} in
-/-- The bound for the number of roots of unity in a value of the data on the last path: that for
-the first path, times one factor for each of the `m ^ 2` turns. Here `vectorCountBound ϑ` bounds the
-number of column vectors modulo `𝔪` at a node of the grids and `edgeMatrixCountBound ϑ` the number
-of matrices modulo `𝔪` at an edge. -/
+/-- The bound for the number of roots of unity in a value on the last path. The first path
+contributes one factor `edgeMatrixCountBound ϑ` for each of its `2 * m` edges. Each of the `m`
+diagonal turns contributes a factor `vectorCountBound ϑ` for the sum over columns modulo `𝔪`. -/
 abbrev lastPathBound (ϑ : D.MFoldTwist) : ℕ :=
-  vectorCountBound ϑ ^ D.m ^ 2 * edgeMatrixCountBound ϑ ^ (2 * D.m)
+  vectorCountBound ϑ ^ D.m * edgeMatrixCountBound ϑ ^ (2 * D.m)
 
 /-! ### Denominators on the last path -/
 

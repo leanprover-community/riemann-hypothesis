@@ -659,7 +659,7 @@ turns contribute to the bound for the number of roots of unity in a value. -/
 theorem exists_transfersPeriods_first_last (D : Data P) : ∃ c : D.MFoldTwist → ℂˣ,
     D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ c ϑ)
       (∏ s ∈ range D.m ×ˢ range D.m, D.turnRatio s.1 s.2) ∧
-    TransfersPeriods (.first D.m) (.last D.m) (vectorCountBound ^ D.m ^ 2) c := by
+    TransfersPeriods (.first D.m) (.last D.m) (vectorCountBound ^ D.m) c := by
   let k (s : ℕ × ℕ) : D.MFoldTwist → ℕ := if s.1 = s.2 then vectorCountBound else 1
   have h_turn (s : ℕ × ℕ) (hs : s ∈ range D.m ×ˢ range D.m) : ∃ c : D.MFoldTwist → ℂˣ,
       D.HasAbsUpToNormPower (fun ϑ ↦ c ϑ) (D.turnRatio s.1 s.2) ∧
@@ -669,10 +669,6 @@ theorem exists_transfersPeriods_first_last (D : Data P) : ∃ c : D.MFoldTwist �
   choose! c hc h_transfer using h_turn
   refine ⟨∏ s ∈ range D.m ×ˢ range D.m, c s, ?_, ?_⟩
   · simpa only [Finset.prod_fn, Finset.prod_apply, Units.coe_prod] using HasAbsUpToNormPower.prod hc
-  -- We can still use the uniform bound by enlarging the count once, after all turns.
-  have h_le : (vectorCountBound (D := D)) ^ D.m ≤ vectorCountBound ^ D.m ^ 2 :=
-    fun _ ↦ Nat.pow_le_pow_right (pow_pos Fintype.card_pos _) (by rw [sq]; exact Nat.le_mul_self _)
-  refine TransfersPeriods.mono ?_ h_le
   have h_count : (∏ s ∈ range D.m ×ˢ range D.m, k s) = vectorCountBound ^ D.m := by
     unfold k
     rw [← prod_filter, ← diag_eq_filter, prod_diag, prod_const, card_range]
