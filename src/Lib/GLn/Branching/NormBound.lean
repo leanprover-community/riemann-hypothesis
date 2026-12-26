@@ -8,6 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 public import Lib.GLn.SchurModule.GramMatrix
@@ -524,7 +525,8 @@ Let `T` be the matrix of a branching map over `ℂ` and `C` its adjoint for the 
 matrices `weylGramOver`. By equivariance `T * C` commutes with every `schur κ₀ g`, so it is a scalar
 (`New.mem_range_scalar_of_commute_schur`). This scalar is the squared norm of the image under `C`
 of the evaluation vector at the permutation array, and the hypothesis on the top vector bounds it.
-The norm bound follows from the inequality `New.GL.posDef_cauchy_schwarz`.
+The norm bound then follows from Tau Ceti's bound for a matrix whose product with its adjoint is a
+scalar.
 -/
 
 section NormBound
@@ -591,73 +593,6 @@ private lemma exists_adjoint_mul_eq_smul_one
   refine ⟨C, m, by rwa [← hG, ← hG₀], ?_⟩
   rw [← hm, scalar_apply, smul_one_eq_diagonal]
 
-/-- If a real matrix `T` and its `weylGramOver`-adjoint `C` satisfy `T * C = m • 1`, then `C`
-scales `weylNormSq` by `weylNormSq (C *ᵥ v)`, for any unit vector `v`. -/
-private lemma weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul {κ : Φ → ℕ → ℕ}
-    {T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N κ) ℂ}
-    {C : Matrix (WeylIndexFamily N κ) (WeylIndexFamily n κ₀) ℂ} {m : ℂ}
-    (hT_real : Tᴴ = Tᵀ) (hGC : weylGramOver * C = Tᵀ * weylGramOver) (hTC : T * C = m • 1)
-    {v : WeylIndexFamily n κ₀ → ℂ} (hv : weylNormSq v = 1)
-    (x : WeylIndexFamily n κ₀ → ℂ) :
-    weylNormSq (C *ᵥ x) = weylNormSq (C *ᵥ v) * weylNormSq x := by
-  have hCG : Cᴴ * weylGramOver = weylGramOver * T := by
-    have h := congrArg conjTranspose hGC
-    rwa [← hT_real, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-      weylGramOver_posDef.isHermitian.eq, weylGramOver_posDef.isHermitian.eq] at h
-  have h_CGC : Cᴴ * (weylGramOver * C) = m • weylGramOver := by
-    rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
-  have h_C (y : WeylIndexFamily n κ₀ → ℂ) :
-      (weylNormSq (C *ᵥ y) : ℂ) = m * weylNormSq y := by
-    rw [coe_weylNormSq, coe_weylNormSq, Matrix.star_mulVec_dotProduct]
-    simp only [mulVec_mulVec, h_CGC, smul_mulVec, dotProduct_smul, smul_eq_mul]
-  have h_m : (m : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) := by
-    rw [h_C, hv, Complex.ofReal_one, mul_one]
-  have h : (weylNormSq (C *ᵥ x) : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) * weylNormSq x := by
-    rw [h_C, h_m]
-  exact_mod_cast h
-
-/-- If a real matrix `T` and its `weylGramOver`-adjoint `C` satisfy `T * C = m • 1`, then `C`
-scales `weylNormSq` by `m = weylNormSq (C *ᵥ v)` (for any unit vector `v`), and Cauchy–Schwarz
-for `weylGramOver` bounds `weylNormSq (T *ᵥ ξ)` by `M * weylNormSq ξ` whenever
-`weylNormSq (C *ᵥ v) ≤ M`. -/
-private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → ℕ}
-    {T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N κ) ℂ}
-    {C : Matrix (WeylIndexFamily N κ) (WeylIndexFamily n κ₀) ℂ} {m : ℂ} {M : ℝ}
-    (hT_real : Tᴴ = Tᵀ) (hGC : weylGramOver * C = Tᵀ * weylGramOver) (hTC : T * C = m • 1)
-    {v : WeylIndexFamily n κ₀ → ℂ} (hv : weylNormSq v = 1) (hM : weylNormSq (C *ᵥ v) ≤ M)
-    (ξ : WeylIndexFamily N κ → ℂ) :
-    weylNormSq (T *ᵥ ξ) ≤ M * weylNormSq ξ := by
-  have h_norm : weylNormSq (C *ᵥ (T *ᵥ ξ)) = weylNormSq (C *ᵥ v) * weylNormSq (T *ᵥ ξ) :=
-    weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul hT_real hGC hTC hv (T *ᵥ ξ)
-  obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily n κ₀) ℂ,
-      G₀ = weylGramOver := ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : Matrix (WeylIndexFamily N κ) (WeylIndexFamily N κ) ℂ,
-      G = weylGramOver := ⟨_, rfl⟩
-  rw [← hG, ← hG₀] at hGC
-  have hG_posDef : G.PosDef := hG ▸ weylGramOver_posDef
-  have h_coe (x : WeylIndexFamily N κ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G *ᵥ x := by
-    rw [hG, coe_weylNormSq]
-  have h_coe₀ (x : WeylIndexFamily n κ₀ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G₀ *ᵥ x := by
-    rw [hG₀, coe_weylNormSq]
-  -- The pairing of `ξ` and `C (T ξ)` is `‖T ξ‖²`.
-  have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by
-    rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
-  have h_pair : star ξ ⬝ᵥ G *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
-    rw [h_coe₀, Matrix.star_mulVec_dotProduct, hT_real]
-    simp only [mulVec_mulVec, h_GCT]
-  have h_cs : weylNormSq (T *ᵥ ξ) ^ 2 ≤ weylNormSq (C *ᵥ (T *ᵥ ξ)) * weylNormSq ξ := by
-    have h := posDef_cauchy_schwarz hG_posDef ξ (C *ᵥ (T *ᵥ ξ))
-    rwa [h_pair, ← h_coe, ← h_coe, Complex.ofReal_re, Complex.ofReal_re, Complex.norm_real,
-      Real.norm_eq_abs, sq_abs] at h
-  have hM_nonneg : 0 ≤ M := (weylNormSq_nonneg (C *ᵥ v)).trans hM
-  rcases (weylNormSq_nonneg (T *ᵥ ξ)).eq_or_lt with h_zero | h_pos
-  · rw [← h_zero]
-    exact mul_nonneg hM_nonneg (weylNormSq_nonneg ξ)
-  · refine le_trans (le_of_mul_le_mul_right ?_ h_pos)
-      (mul_le_mul_of_nonneg_right hM (weylNormSq_nonneg ξ))
-    rw [h_norm] at h_cs
-    linarith
-
 /-- Let `B` be an integral matrix with
 `B * schur (γ + κ') (diag(g, 1)) = (∏ τ, det (g τ) ^ κ' τ (rankAt n τ)) • (schur κ₀ g * B)`
 for all complex `g`, with `diag(g, 1)` built by `blockScalar ι`. Let `v` be the Gram matrix
@@ -678,8 +613,8 @@ lemma weylNormSq_mulVec_le_of_equivariant {c : ℤ}
     weylNormSq (B.map (Int.cast : ℤ → ℂ) *ᵥ ξ) ≤ (c : ℝ) ^ 2 * weylNormSq ξ := by
   -- Let `T` be `B` over `ℂ`. First, `exists_adjoint_mul_eq_smul_one` gives an adjoint `C` with
   -- `T * C = m • 1`. Second, `h_m_le` bounds `weylNormSq (C *ᵥ v) ≤ c ^ 2` via `B_top` and
-  -- `weylNormSq_le_mul_of_toPoly_eq`. Third, `weylNormSq_mulVec_le_of_adjoint_mul_eq_smul`
-  -- deduces `weylNormSq (T *ᵥ ξ) ≤ c ^ 2 * weylNormSq ξ`.
+  -- `weylNormSq_le_mul_of_toPoly_eq`. Third, `h_m` shows that `m` is `weylNormSq (C *ᵥ v)`,
+  -- and the relation `hGC` between `T` and `C` gives `weylNormSq (T *ᵥ ξ) ≤ c ^ 2 * weylNormSq ξ`.
   set T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℂ :=
     B.map (Int.cast : ℤ → ℂ)
   have hT_real : Tᴴ = Tᵀ := by
@@ -701,8 +636,16 @@ lemma weylNormSq_mulVec_le_of_equivariant {c : ℤ}
     rw [weylNormSq_smul, weylNormSq_weylEval_permArray (newRowOrder ι 0),
       weylNormSq_weylEval_permArray (newRowOrder ι ⊤), mul_one, mul_one, Complex.norm_intCast,
       sq_abs]
-  exact weylNormSq_mulVec_le_of_adjoint_mul_eq_smul hT_real hGC hTC
-    (weylNormSq_weylEval_permArray (rowEquivFin n)) h_m_le ξ
+  rw [← hT_real] at hGC
+  have h_m : (weylNormSq (C *ᵥ weylEval n κ₀
+      (permArray fun (τ : Φ) (i : n τ) ↦ (rowEquivFin n τ i : ℕ))) : ℂ) = m := by
+    rw [coe_weylNormSq,
+      weylGramOver_posDef.isHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one
+        hGC hTC, weylGramOver_posDef.isHermitian.eq, ← coe_weylNormSq,
+      weylNormSq_weylEval_permArray (rowEquivFin n), Complex.ofReal_one, mul_one]
+  have h_re_le : m.re ≤ (c : ℝ) ^ 2 := by rwa [← h_m, Complex.ofReal_re]
+  exact weylGramOver_posDef.posSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one hGC hTC
+    (max_le (sq_nonneg _) h_re_le) ξ
 
 end New.GL
 
