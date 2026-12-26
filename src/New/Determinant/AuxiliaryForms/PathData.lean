@@ -656,18 +656,14 @@ lemma IsPathDatum.sum_tupleAction {N : ℕ} {Ψ : EdgeTuple ϑ → ℂ} (hΨ : I
       edgeCharProd g w * ∑ S ∈ tuplesOn ϑ w, Ψ S * f S := by
   simp_rw [← sum_tuplesOn_tupleAction g fun S ↦ Ψ S * f S, mul_sum, ← mul_assoc, hΨ.invariant g hg]
 
-/-- For nodes `p` and `q` whose indices `p.2` and `q.2` are at most `(D.m, D.m)`, the number of
-matrices from `NodeIndex q` to `NodeIndex p` (rows indexed by `p`, columns by `q`) over the residue
-ring of `𝔪 = gridModulus ϑ` is at most `edgeMatrixCountBound ϑ`, the order of that residue ring to
-the power `(2 * D.n D.m) ^ 2`. -/
-lemma card_matrix_le_edgeMatrixCountBound {p q : GridNode} (hp : p.2 ≤ (D.m, D.m))
-    (hq : q.2 ≤ (D.m, D.m)) :
+/-- For two nodes of rank at most `n`, count matrices over the residue ring by bounding
+the number of entries by `n ^ 2`. -/
+lemma card_matrix_le_of_rank_le {p q : GridNode} {n : ℕ}
+    (hp : card (D.NodeIndex p) ≤ n) (hq : card (D.NodeIndex q) ≤ n) :
     card (Matrix (D.NodeIndex p) (D.NodeIndex q) (gridModulus ϑ).ResidueRing) ≤
-      edgeMatrixCountBound ϑ := by
-  have hp_card : card (D.NodeIndex p) ≤ 2 * D.n D.m := D.card_gridIndex_le hp.1 hp.2
-  have hq_card : card (D.NodeIndex q) ≤ 2 * D.n D.m := D.card_gridIndex_le hq.1 hq.2
-  rw [card_congr Matrix.of.symm, card_fun, card_fun, ← pow_mul, edgeMatrixCountBound, sq]
-  exact Nat.pow_le_pow_right Fintype.card_pos (Nat.mul_le_mul hq_card hp_card)
+      card (gridModulus ϑ).ResidueRing ^ n ^ 2 := by
+  rw [card_congr Matrix.of.symm, card_fun, card_fun, ← pow_mul, sq]
+  exact Nat.pow_le_pow_right Fintype.card_pos (Nat.mul_le_mul hq hp)
 
 /-- If the ends of the edges in `w` have indices at most `D.m`, there are at most
 `edgeMatrixCountBound ϑ ^ #w` tuples supported on `w`. -/
@@ -680,7 +676,8 @@ lemma card_tuplesOn_le
   refine prod_le_pow_card _ _ _ ?_
   rintro ⟨⟨p, q⟩, hpq⟩ -
   obtain ⟨hp, hq⟩ := hw p q hpq
-  exact card_matrix_le_edgeMatrixCountBound hq hp
+  exact card_matrix_le_of_rank_le (p := q) (q := p) (D.card_gridIndex_le hq.1 hq.2)
+    (D.card_gridIndex_le hp.1 hp.2)
 
 /-- The edge from `(a, b)` to `(a, b + 1)` in the grid `z`: the vertical edge `Y^a_b → Y^a_(b+1)`
 or the horizontal edge `Ỹ^b_a → Ỹ^(b+1)_a`. -/

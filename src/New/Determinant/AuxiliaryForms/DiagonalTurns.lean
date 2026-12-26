@@ -633,48 +633,51 @@ lemma exists_transfersPeriods_diagonal (hj : j < D.m) :
       columnPeriod_eq_mul_rowPeriod hj q (fun v ↦ h_line x.1 v p) (h_law x.1) (h_match x.1) z
     _ = κ * β * (Ξ x / (c / c_line) x.1) := by simp [hβ, Units.val_div_eq_div_val, field]
 
-/-- One turn. For `i, j < m` there are numbers `c ϑ ≠ 0`, of absolute value `turnRatio i j` up to a
-constant and a power of `Nm Q`, with `Q` the modulus of `ϑ`, such that for every turn at `(i, j)`
-path data `Ψ'` on the old path give path data `Ψ` on the new one, with the bound for the number of
-roots of unity in a value multiplied by `vectorCountBound = (Nm 𝔪) ^ (2 * n_m)`, where
-`𝔪 = gridModulus ϑ` and `n_m = D.n D.m`, and `Ψ ∝ Ξ` implies `Ψ' ∝ Ξ / c`. -/
+/-- A turn at `(i, j)` transfers periods with a factor `c ϑ` of absolute value `turnRatio i j ϑ`
+up to a constant and a power of the norm of the twist modulus. Off the diagonal the bound for
+the number of roots of unity in a value is unchanged. On the diagonal we sum over columns,
+multiplying the bound by `vectorCountBound ϑ`. -/
 theorem exists_transfersPeriods_of_turn {j i : ℕ} (hi : i < D.m) (hj : j < D.m) :
     ∃ c : D.MFoldTwist → ℂˣ, D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ c ϑ) (D.turnRatio i j) ∧
-      ∀ Γ' Γ : TwoGridPath D.m, Γ'.Turn (i, j) Γ → TransfersPeriods Γ' Γ vectorCountBound c := by
-  have h_one_le : (1 : D.MFoldTwist → ℕ) ≤ vectorCountBound := fun _ ↦ pow_pos Fintype.card_pos _
+      ∀ Γ' Γ : TwoGridPath D.m, Γ'.Turn (i, j) Γ →
+        TransfersPeriods Γ' Γ (if i = j then vectorCountBound else 1) c := by
   obtain hij | rfl | hij := lt_trichotomy i j
-  · obtain ⟨c, hc, h_transfer⟩ := exists_transfersPeriods_off_diagonal false hij hj
-    exact ⟨c, hc, fun Γ' Γ h_turn ↦ (h_transfer Γ' Γ h_turn).mono h_one_le⟩
-  · obtain ⟨c, hc, h_transfer⟩ := exists_transfersPeriods_diagonal hj
+  · rw [ite_eq_right hij.ne]
+    exact exists_transfersPeriods_off_diagonal false hij hj
+  · rw [ite_eq_left rfl]
+    obtain ⟨c, hc, h_transfer⟩ := exists_transfersPeriods_diagonal hj
     refine ⟨c, hc, fun Γ' Γ h_turn ↦ ?_⟩
     obtain ⟨q, rfl, rfl⟩ := h_turn.exists_eq_down_and_eq_right
     exact h_transfer q
-  · obtain ⟨c, hc, h_transfer⟩ := exists_transfersPeriods_off_diagonal true hij hi
-    exact ⟨c, hc, fun Γ' Γ h_turn ↦ (h_transfer Γ' Γ h_turn).mono h_one_le⟩
+  · rw [ite_eq_right hij.ne']
+    exact exists_transfersPeriods_off_diagonal true hij hi
 
-/-- There are numbers `c ϑ ≠ 0` whose absolute value is the product over `i, j < m` of
-`turnRatio i j ϑ`, up to a constant and a power of `Nm Q`, with `Q` the modulus of the twist `ϑ`,
-such that path data `Ψ'` on the first path give path data `Ψ` on the last, with the bound for the
-number of roots of unity in a value multiplied by `vectorCountBound ^ m ^ 2`, and `Ψ ∝ Ξ` implies
-`Ψ' ∝ Ξ / c`. -/
+/-- Path data `Ψ'` on the first path give data `Ψ` on the last such that `Ψ ∝ Ξ` implies
+`Ψ' ∝ Ξ / c`. The absolute value of `c ϑ` is the product of `turnRatio i j ϑ` over all `m ^ 2`
+squares, up to a constant and a power of the norm of the twist modulus. Only the `m` diagonal
+turns contribute to the bound for the number of roots of unity in a value. -/
 theorem exists_transfersPeriods_first_last (D : Data P) : ∃ c : D.MFoldTwist → ℂˣ,
     D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ c ϑ)
       (∏ s ∈ range D.m ×ˢ range D.m, D.turnRatio s.1 s.2) ∧
-    TransfersPeriods (.first D.m) (.last D.m) (vectorCountBound ^ D.m ^ 2) c := by
+    TransfersPeriods (.first D.m) (.last D.m) (vectorCountBound ^ D.m) c := by
+  let k (s : ℕ × ℕ) : D.MFoldTwist → ℕ := if s.1 = s.2 then vectorCountBound else 1
   have h_turn (s : ℕ × ℕ) (hs : s ∈ range D.m ×ˢ range D.m) : ∃ c : D.MFoldTwist → ℂˣ,
       D.HasAbsUpToNormPower (fun ϑ ↦ c ϑ) (D.turnRatio s.1 s.2) ∧
-      ∀ Γ' Γ : TwoGridPath D.m, Γ'.Turn s Γ → TransfersPeriods Γ' Γ vectorCountBound c :=
+      ∀ Γ' Γ : TwoGridPath D.m, Γ'.Turn s Γ → TransfersPeriods Γ' Γ (k s) c :=
     exists_transfersPeriods_of_turn (mem_range.1 (mem_product.1 hs).1)
       (mem_range.1 (mem_product.1 hs).2)
   choose! c hc h_transfer using h_turn
   refine ⟨∏ s ∈ range D.m ×ˢ range D.m, c s, ?_, ?_⟩
   · simpa only [Finset.prod_fn, Finset.prod_apply, Units.coe_prod] using HasAbsUpToNormPower.prod hc
-  rw [show D.m ^ 2 = #(range D.m ×ˢ range D.m) by simp [sq]]
+  have h_count : (∏ s ∈ range D.m ×ˢ range D.m, k s) = vectorCountBound ^ D.m := by
+    unfold k
+    rw [← prod_filter, ← diag_eq_filter, prod_diag, prod_const, card_range]
+  rw [← h_count]
   apply TwoGridPath.turn_induction
-    (motive := fun Γ T ↦ TransfersPeriods Γ (.last D.m) (vectorCountBound ^ #T) (∏ s ∈ T, c s))
+    (motive := fun Γ T ↦ TransfersPeriods Γ (.last D.m) (∏ s ∈ T, k s) (∏ s ∈ T, c s))
   · simpa using TransfersPeriods.refl (.last D.m)
   · intro Γ' s Γ T hΓ hs ih
-    rw [card_insert_of_notMem hs, prod_insert hs, pow_succ']
+    rw [prod_insert hs, prod_insert hs]
     exact (h_transfer s hΓ.mem_product Γ' Γ hΓ).trans ih
 
 end New.Data

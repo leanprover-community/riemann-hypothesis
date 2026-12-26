@@ -4,6 +4,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.PNatToNat
 import Std.Tactic.BVDecide.Normalize.Bool
+public import New.Determinant.AuxiliaryForms.GridFirstColumns
 public import New.Determinant.AuxiliaryForms.LastPath
 public import New.Determinant.AuxiliaryForms.Turns
 public import New.UpperBound.Kernels.ThetaLiftGauge
@@ -71,12 +72,11 @@ open Real Matrix Fintype Submodule LevelPlaces.LevelForm Space Rows Finset Funct
 variable {P : Parameters} (D : Data P)
 
 variable {D} in
-/-- The bound for the number of roots of unity in a value of the data on the last path: that for
-the first path, times one factor for each of the `m ^ 2` turns. Here `vectorCountBound ϑ` bounds the
-number of column vectors modulo `𝔪` at a node of the grids and `edgeMatrixCountBound ϑ` the number
-of matrices modulo `𝔪` at an edge. -/
+/-- A value on the first path is a sum of at most one root of unity per coset family.
+Each of the `m` diagonal turns multiplies this bound by `vectorCountBound ϑ` for the sum
+over columns modulo `𝔪`. -/
 abbrev lastPathBound (ϑ : D.MFoldTwist) : ℕ :=
-  vectorCountBound ϑ ^ D.m ^ 2 * edgeMatrixCountBound ϑ ^ (2 * D.m)
+  vectorCountBound ϑ ^ D.m * card (LevelCosets ϑ)
 
 /-! ### Denominators on the last path -/
 
@@ -408,9 +408,9 @@ private lemma natCast_mul_natB_pow_le_exp :
       exp (D.x ^ 199 * D.b ^ 2) := by
   have h_normQ : (1 : D.MFoldTwist).normQ = 1 := by
     simp [toAutChar_one_and_toTwist_one_and_Q_one]
-  grw [hL]
+  grw [hL, lastPathBound, card_levelCosets_le]
   refine le_exp_of_log_le ?_
-  rw [log_mul (by simp [lastPathBound, NeZero.ne]) (by simp [NeZero.ne]), lastPathBound,
+  rw [log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne]),
     Nat.cast_mul, Nat.cast_mul,
     log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne]),
     log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne])]
