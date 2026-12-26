@@ -493,7 +493,7 @@ number of low columns, those of height below the rank `n_{j+1}` and other than `
 `m ≤ p ^ r`, and `ν_p = transferExponent p = r f (n_m + r)`, where `f` is the number of infinite
 places and `n_i = D.n i`. Then `#Λ ν_p + r L` is at most `loss p / m`, plus `a / x₁` for each
 a-place inducing a prime of `Λ`. Here `a = x b` is the product of two scales of the data, and
-`loss p` is `f a (log b)² / p`, times `m` if `p ≡ ±1` modulo `m`. -/
+`loss p` is `16 f a / p`, times `m` if `p ≡ ±1` modulo `m`. -/
 lemma IsMarked.card_mul_transferExponent_add_sum_lowColumns_le (hj : j < D.m) [PadicPlace p]
     {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) :
     #Λ * D.transferExponent p + D.ceilLogLifts p * ∑ σ ∈ placesInducing Λ, D.lowColumns j σ ≤
@@ -509,9 +509,15 @@ lemma IsMarked.card_mul_transferExponent_add_sum_lowColumns_le (hj : j < D.m) [P
   grw [cast_sum, mul_sum, sum_le_sum h_place, ← le_loss, hΛ.card_le, transferExponent]
   -- What remains once the sums over the a-places cancel holds by orders of magnitude.
   suffices (D.f ^ 2 * D.ceilLogLifts p * (D.n D.m + D.ceilLogLifts p) * p +
-      #(placesInducing Λ) * D.a / D.m : ℝ) ≤ D.f * D.a * D.logB ^ 2 / D.m by
+      #(placesInducing Λ) * D.a / D.m : ℝ) ≤ D.f * D.a * (16 : ℝ) / D.m by
     simpa [inter_comm, ← add_assoc, sum_add_distrib, field]
-  exact D.le_of_hasLogBound
+  have h_count : #(placesInducing Λ) ≤ D.f := card_le_univ _
+  have h_transfer : (D.f ^ 2 * D.ceilLogLifts p * (D.n D.m + D.ceilLogLifts p) * p : ℝ) ≤
+      D.f * D.a / D.m := D.le_of_hasLogBound
+  grw [h_transfer, h_count]
+  rw [← two_mul, ← mul_div_assoc, mul_comm (2 : ℝ)]
+  gcongr
+  norm_num
 
 end LowColumns
 
