@@ -153,16 +153,16 @@ lemma mul_completion_cost_le {n : ℝ} (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤
 variable (D) in
 /-- **Single lifts at good twists.** There is a family of `m`-fold twists `ξ_ι = θ ι`, one for each
 prime `l` and `ι : ℂ ≃ ℚ̄_l`, with small ratios such that for `1 ≤ j ≤ m` the family
-`Z_j(1) / Z_j(ξ_ι ^ j)` has height at most `d (f a log⁴ b / m - k D.directionAmount)`. -/
+`Z_j(1) / Z_j(ξ_ι ^ j)` has height at most `d (4 f a log³ b / m - k D.directionAmount)`. -/
 theorem exists_hasSmallRatios_heightLe_liftDeterminant_div :
     ∃ θ : PrimePadicIso → D.MFoldTwist, D.HasSmallRatios θ ∧ ∀ j ∈ Icc 1 D.m,
       HeightLe (fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
-        (D.targetDim * (D.f * D.a * D.logB ^ 4 / D.m - D.k * D.directionAmount)) := by
+        (D.targetDim * (4 * D.errorUnit / D.m - D.k * D.directionAmount)) := by
   -- Every regular family serves.
   obtain ⟨θ, hθ⟩ := exists_isRegularFamily D
   refine ⟨θ, hθ.toHasSmallRatios, fun j hj ↦ ?_⟩
   have hk : (D.k : ℝ) ≠ 0 := (HasLogBound.pos D).ne'
-  have h_budget : D.k * (D.logB * D.denominatorBudget) = D.f * D.a * D.logB ^ 4 / D.m := by
+  have h_budget : D.k * (4 * D.denominatorBudget) = 4 * D.errorUnit / D.m := by
     rw [denominatorBudget, errorUnit]
     field_simp
   rw [← h_budget, ← mul_sub]
@@ -191,15 +191,15 @@ lemma exists_chainDeterminant_one_div_eq :
 
 /-- Multiplying the `m` single-lift Gram determinant ratios
 `D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j` over `1 ≤ j ≤ m` adds their height bounds,
-giving height at most `D.targetDim * (D.f * D.a * D.logB ^ 4 - D.mainAmount)` since
+giving height at most `D.targetDim * (4 * D.errorUnit - D.mainAmount)` since
 `m k D.directionAmount = D.mainAmount`. -/
 private lemma heightLe_prod_liftDeterminant_one_div {θ : PrimePadicIso → D.MFoldTwist}
     (h_single : ∀ j ∈ Icc 1 D.m,
       HeightLe (fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
-        (D.targetDim * (D.f * D.a * D.logB ^ 4 / D.m - D.k * D.directionAmount))) :
+        (D.targetDim * (4 * D.errorUnit / D.m - D.k * D.directionAmount))) :
     HeightLe
       (∏ j ∈ Icc 1 D.m, fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
-      (D.targetDim * (D.f * D.a * D.logB ^ 4 - D.mainAmount)) := by
+      (D.targetDim * (4 * D.errorUnit - D.mainAmount)) := by
   have hm : (D.m : ℝ) ≠ 0 := (HasLogBound.pos D).ne'
   refine (TauCeti.PrimePadicIso.HeightLe.prod h_single).mono (le_of_eq ?_) fun _ ↦ le_rfl
   rw [sum_const, Nat.card_Icc, add_tsub_cancel_right, nsmul_eq_mul, mainAmount]
@@ -208,16 +208,16 @@ private lemma heightLe_prod_liftDeterminant_one_div {θ : PrimePadicIso → D.MF
 /-- **The inverse ratio.** Let the family of `m`-fold twists `ξ_ι = θ ι`, one for each
 `ι : ℂ ≃ ℚ̄_l`, have small ratios, and suppose that for `1 ≤ j ≤ m` the family
 `D.liftDeterminant 1 j / D.liftDeterminant ξ_ι j` of quotients of Gram determinants of the `j`-th
-single lift has height at most `d (f a log⁴ b / m - k D.directionAmount)`. Then the family
-`Z(1) / Z(ξ_ι)` has height at most `d (b + f a log⁴ b - D.mainAmount)`, where
+single lift has height at most `d (4 f a log³ b / m - k D.directionAmount)`. Then the family
+`Z(1) / Z(ξ_ι)` has height at most `d (b + 4 f a log³ b - D.mainAmount)`, where
 `D.mainAmount = m k D.directionAmount`. -/
 lemma heightLe_chainDeterminant_one_div {θ : PrimePadicIso → D.MFoldTwist} (hθ : D.HasSmallRatios θ)
     (h_single : ∀ j ∈ Icc 1 D.m,
       HeightLe (fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
-        (D.targetDim * (D.f * D.a * D.logB ^ 4 / D.m - D.k * D.directionAmount))) :
+        (D.targetDim * (4 * D.errorUnit / D.m - D.k * D.directionAmount))) :
     HeightLe
       (fun ι : PrimePadicIso ↦ D.chainDeterminant (1 : D.MFoldTwist) / D.chainDeterminant (θ ι))
-      (D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount)) := by
+      (D.targetDim * (D.b + 4 * D.errorUnit - D.mainAmount)) := by
   -- Add the heights of the factors of `Z(1) / Z(ξ_ι)`.
   obtain ⟨e, h_factor⟩ := D.exists_chainDeterminant_one_div_eq
   let scalar (ϑ : D.MFoldTwist) : ℝ := (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
@@ -291,7 +291,7 @@ Here `d = D.targetDim`, and every independent family with index at most `δ` and
 `c` can be completed using forms of cost at most `2 x₁² b² + b` each. -/
 theorem integral_forms_long_with_completion_cost
     (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c) :
-    D.targetDim * (D.mainAmount - D.f * D.a * D.logB ^ 4 - D.b) ≤
+    D.targetDim * (D.mainAmount - 4 * D.errorUnit - D.b) ≤
       c + 2 * δ + ((D.targetDim : ℝ) - n) * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) := by
   -- Choose local twists and complete `y` to a basis with auxiliary forms `z`. The number of
   -- added vectors is the codimension, which is the multiplier of the completion cost.
@@ -306,7 +306,7 @@ theorem integral_forms_long_with_completion_cost
     heightLe_inv_norm_sq_of_hasSmallRatios h_small_ratios hγ_norm
   have h_chain_ratio_height : HeightLe
       (fun ι : PrimePadicIso ↦ D.targetLattice.volume 1 / D.targetLattice.volume (θ ι))
-      (D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount)) :=
+      (D.targetDim * (D.b + 4 * D.errorUnit - D.mainAmount)) :=
     heightLe_chainDeterminant_one_div h_small_ratios h_single_lift_heights
   have h_product_formula := covolume_add_index_nonneg_of_auxiliary_extension hδ hc h_small_ratios
     hγ_ne h_auxiliary_scalar_height h_chain_ratio_height hz h_completed_indep h_completed_card
@@ -320,16 +320,15 @@ theorem integral_forms_long_with_completion_cost
 `∑ δ_l log l ≤ δ` such that for each `ι` an `ι`-integral matrix, with determinant of valuation at
 most `δ_l`, takes `y` to forms integral at `ι`. Suppose that `y` has covolume at most `c`: the Gram
 determinant of every conjugate of the untwisted lift `D.Θ 1 y` is at most `exp c` in absolute value.
-Then `c + 2 δ ≥ d (D.mainAmount - 3 f a log⁴ b)`. -/
+Then `c + 2 δ ≥ d (D.mainAmount - 5 f a log³ b)`. -/
 theorem integral_forms_long (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n)
     (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c) :
-    D.targetDim * (D.mainAmount - 3 * (D.f * D.a * D.logB ^ 4)) ≤ c + 2 * δ := by
+    D.targetDim * (D.mainAmount - 5 * D.errorUnit) ≤ c + 2 * δ := by
   have h_long := integral_forms_long_with_completion_cost hy hδ hc
   have h_completion := mul_completion_cost_le hn
-  -- The two terms `d b` are absorbed in the error.
-  have h_b_le_error : D.targetDim * D.b ≤ D.targetDim * (D.f * D.a * D.logB ^ 4) :=
-    mul_le_mul_of_nonneg_left D.le_of_hasLogBound D.targetDim.cast_nonneg
-  linarith
+  -- The twist and the completion together cost at most one more unit per dimension.
+  have h_extra : 2 * D.b ≤ D.errorUnit := D.le_of_hasLogBound
+  linarith only [h_long, h_completion, mul_le_mul_of_nonneg_left h_extra D.targetDim.cast_nonneg]
 
 end LowerBound
 

@@ -65,11 +65,12 @@ Notions from other files:
 |----------|-------------------|-------------------------------------|
 | size     | Theorem A (a)     | `f a log⁴ b`                        |
 | index    | Theorems A (b), B | `20 log (1 + 2 b²) · f a log³ b`    |
-| covolume | Theorem C         | `3 f a log⁴ b`                      |
+| covolume | Theorem C         | `5 f a log³ b`                      |
 
-The table includes both index charges. The chosen forms cover at least seven eighths of the
-target dimension. The three charges then give `m rem ≤ 56 f a log⁴ b`, and the admissible scale
-has `56 ≤ log b` by `New.Reduction.Data.Sizes`.
+The table includes both index charges. We round the covolume error up to `3 f a log⁴ b`
+for the comparison lemma. The forms cover at least seven eighths of the target dimension.
+The three charges give `m rem ≤ 56 f a log⁴ b`, and the admissible scale has `56 ≤ log b`
+by `New.Reduction.Data.Sizes`.
 
 ## Relation to the literature
 
@@ -164,8 +165,10 @@ theorem star_inequality {P : Parameters} (D : Data P) :
   -- C: apply the lower bound to the same family and cancel the main amount.
   have h_volume_index_lower :
       D.targetDim * (D.mainAmount - 3 * sizeError) ≤
-        n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) :=
-    integral_forms_long h_indep h_near_full_rank h_index_upper h_covolume_upper
+        n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) := by
+    have h_error : 5 * D.errorUnit ≤ 3 * sizeError := D.le_of_hasLogBound
+    grw [← h_error]
+    exact integral_forms_long h_indep h_near_full_rank h_index_upper h_covolume_upper
   have h_log : log D.b = D.logB := log_exp D.logB
   simpa only [h_log] using TauCeti.OneSidedBound.weightedRemainder_le_of_covolume_bounds
     (n := n) (d := D.targetDim) (b := D.b) (A := (D.f : ℝ) * D.a)
