@@ -1,8 +1,9 @@
 -- Backticked names in docstrings that scripts/doc_names.py reports but that are not meant to
 -- name a declaration of this environment. Each line is `path: name` and covers every
 -- occurrence of that name in that file.
--- A theory of the Isabelle Archive of Formal Proofs.
+-- A theory of the Isabelle Archive of Formal Proofs, and its theorem.
 src/Lib/Cyclotomic/Voronoi.lean: Voronoi_Congruence
+src/Lib/Cyclotomic/Voronoi.lean: voronoi_congruence
 -- Prefixes and suffixes of names, explained as naming conventions.
 src/New/Determinant/AuxiliaryForms/LastPath.lean: lastPath
 src/New/Spanning/Unfolding/TermStructure.lean: isotropicSpan_one

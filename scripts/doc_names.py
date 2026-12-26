@@ -5,7 +5,8 @@ Reads the name list written by scripts/DocNamesDump.lean and checks, for each ba
 identifier in a declaration docstring or module doc, that some declaration, namespace or
 module of that name exists. Short names are resolved as Lean would resolve them from where
 the docstring stands: against the enclosing namespaces, the namespace of the declaration it
-documents, and the namespaces opened in the file.
+documents, and the namespaces opened in the file. Names that these files re-export with `export`
+count as well; the list lacks them, as they are aliases and not declarations.
 
 A name is reported when no declaration anywhere has that name or ends with it, so it is almost
 certainly stale. A name that some declaration ends with is not reported even when Lean would not
@@ -42,7 +43,8 @@ TOKEN_RE = re.compile(
     r"|(?P<comment>/-.*?-/)"
     r"|(?P<line>--[^\n]*)"
     r"|(?P<string>\"(?:\\.|[^\"\\])*\")"
-    r"|(?P<cmd>^[ \t]*(?:namespace|section|end|open|export|noncomputable[ \t]+section)\b[^\n]*)",
+    r"|(?P<export>^[ \t]*export\s+[^\s(]+\s*\([^)]*\))"
+    r"|(?P<cmd>^[ \t]*(?:namespace|section|end|open|noncomputable[ \t]+section)\b[^\n]*)",
     re.S | re.M,
 )
 DECL_RE = re.compile(
@@ -77,6 +79,19 @@ KEYWORDS = {
 }
 
 
+def namespaces_and_suffixes(names: set[str]) -> tuple[set[str], set[str]]:
+    """The namespaces that `names` lie in, and the ends of `names` of up to four components."""
+    namespaces: set[str] = set()
+    suffixes: set[str] = set()
+    for n in names:
+        parts = n.split(".")
+        for i in range(1, len(parts)):
+            namespaces.add(".".join(parts[:i]))
+        for i in range(max(0, len(parts) - 4), len(parts)):
+            suffixes.add(".".join(parts[i:]))
+    return namespaces, suffixes
+
+
 def load_names(path: Path):
     names: set[str] = set()
     modules: set[str] = set()
@@ -87,14 +102,7 @@ def load_names(path: Path):
                 modules.add(line[len("module "):])
             elif line:
                 names.add(line)
-    namespaces: set[str] = set()
-    suffixes: set[str] = set()
-    for n in names:
-        parts = n.split(".")
-        for i in range(1, len(parts)):
-            namespaces.add(".".join(parts[:i]))
-        for i in range(max(0, len(parts) - 4), len(parts)):
-            suffixes.add(".".join(parts[i:]))
+    namespaces, suffixes = namespaces_and_suffixes(names)
     # Docstrings also name folders and modules by part of their path (`Places`, `Main.OddRank`).
     for m in modules:
         parts = m.split(".")
@@ -139,12 +147,22 @@ class Checker:
         self.names, self.namespaces = names, namespaces
         self.modules, self.suffixes = modules, suffixes
 
+    def add_names(self, names: set[str]) -> None:
+        """Count `names` as existing too."""
+        namespaces, suffixes = namespaces_and_suffixes(names)
+        self.names |= names
+        self.namespaces |= namespaces
+        self.suffixes |= suffixes
+
     def exists(self, n: str) -> bool:
         return n in self.names or n in self.namespaces or n in self.modules
 
     def classify(self, tok: str, scopes: list[str]) -> str | None:
         """None if `tok` resolves, else "missing" or "out of scope"."""
         tok = tok.removeprefix("_root_.")
+        # The end of a name, as in "the same name with `_of_isProfiniteRing`".
+        if tok.startswith("_") and any(n.endswith(tok) for n in self.names):
+            return None
         for s in scopes:
             if self.exists(f"{s}.{tok}" if s else tok):
                 return None
@@ -166,32 +184,50 @@ def prefixes(ns: str) -> list[str]:
     return [".".join(parts[:i]) for i in range(len(parts), 0, -1)]
 
 
+def update_stack(stack: list[list[str]], words: list[str]) -> None:
+    """Enter or leave the namespace or section of a command; a section has no components."""
+    if words[0] == "namespace" and len(words) > 1:
+        stack.append(words[1].split("."))
+    elif "section" in words[:2]:
+        stack.append([])
+    elif words[0] == "end" and stack:
+        stack.pop()
+
+
+def exported_names(path: Path) -> set[str]:
+    """The aliases that `export` commands add: `New.b` for `export A (b)` in `namespace New`."""
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    stack: list[list[str]] = []
+    names = set()
+    for m in TOKEN_RE.finditer(text):
+        if m.lastgroup == "cmd":
+            update_stack(stack, m.group("cmd").split())
+        elif m.lastgroup == "export":
+            ns = [c for comps in stack for c in comps]
+            exported = m.group("export").split("(", 1)[1].rstrip(")").split()
+            names |= {".".join(ns + [n]) for n in exported}
+    return names
+
+
 def scan_file(path: Path, rel: str, checker: Checker):
     """The backticked names in docstrings of `path` that do not resolve, with their verdicts."""
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    stack: list[tuple[str, list[str]]] = []  # (kind, namespace components)
+    stack: list[list[str]] = []
     opens: set[str] = set()
     found = []
-    code = TOKEN_RE.sub(lambda m: " " if m.lastgroup != "cmd" else m.group(0), text)
+    code = TOKEN_RE.sub(
+        lambda m: m.group(0) if m.lastgroup in ("cmd", "export") else " ", text)
     code_words = set(NAME_RE.findall(code))
 
     def current_ns() -> str:
-        return ".".join(c for _, comps in stack for c in comps)
+        return ".".join(c for comps in stack for c in comps)
 
     for m in TOKEN_RE.finditer(text):
         kind = m.lastgroup
-        if kind == "cmd":
-            words = m.group("cmd").split()
-            if words[0] == "noncomputable":
-                words = words[1:]
-            if words[0] == "namespace" and len(words) > 1:
-                stack.append(("namespace", words[1].split(".")))
-            elif words[0] == "section":
-                stack.append(("section", []))
-            elif words[0] == "end":
-                if stack:
-                    stack.pop()
-            elif words[0] in ("open", "export"):
+        if kind in ("cmd", "export"):
+            words = m.group(kind).split()
+            update_stack(stack, words)
+            if words[0] in ("open", "export"):
                 ns = current_ns()
                 for w in words[1:]:
                     if w in OPEN_SKIP or not NAME_RE.fullmatch(w):
@@ -255,11 +291,13 @@ def main() -> int:
     args = ap.parse_args()
 
     checker = Checker(*load_names(args.names))
+    paths = [p for sub in ("Lib", "New") for p in sorted((args.root / sub).rglob("*.lean"))]
+    for path in paths:
+        checker.add_names(exported_names(path))
     results = []
-    for sub in ("Lib", "New"):
-        for path in sorted((args.root / sub).rglob("*.lean")):
-            rel = path.relative_to(args.root.parent).as_posix()
-            results += [r for r in scan_file(path, rel, checker) if r[3] == "missing"]
+    for path in paths:
+        rel = path.relative_to(args.root.parent).as_posix()
+        results += [r for r in scan_file(path, rel, checker) if r[3] == "missing"]
     nolints = load_nolints(args.nolints)
     results = [r for r in results if (r[0], r[2]) not in nolints]
     for rel, line, tok, _ in results:

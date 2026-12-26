@@ -49,6 +49,15 @@ class DocNamesTest(unittest.TestCase):
             return [(tok, verdict) for _, _, tok, verdict in found]
         return [tok for _, _, tok, verdict in found if verdict == "missing"]
 
+    def run_script(self, nolints=""):
+        """Run the script itself on the temporary source tree, with this allowlist."""
+        allowlist = self.root / "nolints.txt"
+        allowlist.write_text(nolints, encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), str(self.names), "--root",
+             str(self.root / "src"), "--nolints", str(allowlist)],
+            capture_output=True, text=True, encoding="utf-8")
+
     def test_short_name_in_enclosing_namespace(self):
         self.assertEqual(self.report(
             "namespace New.Foo\n/-- See `BarData`. -/\ntheorem t : True := trivial\n"
@@ -100,6 +109,24 @@ class DocNamesTest(unittest.TestCase):
         self.assertEqual(self.report(
             "/-- See `D.errorUnit` and `x.bar_le_one`. -/\ntheorem t : True := trivial\n"), [])
 
+    def test_names_exported_in_another_file(self):
+        # The `export` command, over two lines, adds the aliases `New.Lift.IsTame` and
+        # `New.Lift.GridPath`, which the name list does not have.
+        (self.root / "src" / "New" / "Lift.lean").write_text(
+            "namespace New.Lift\nsection\nexport TauCeti.Tame (IsTame\n  GridPath)\nend\n"
+            "end New.Lift\n", encoding="utf-8")
+        (self.root / "src" / "New" / "Use.lean").write_text(
+            "/-! See `New.Lift.IsTame`, `New.Lift.GridPath` and `New.Lift.IsWild`. -/\n",
+            encoding="utf-8")
+        run = self.run_script()
+        self.assertEqual(run.returncode, 1)
+        self.assertEqual(run.stdout.strip(), "src/New/Use.lean:1: `New.Lift.IsWild` names nothing")
+
+    def test_end_of_a_name(self):
+        self.assertEqual(self.report(
+            "/-- The same name with `_le_one` or `_of_gone_ring`. -/\n"
+            "theorem t : True := trivial\n"), ["_of_gone_ring"])
+
     def test_fixture_tangent_bound_data(self):
         # The docstring of `New.Variety.finrank_tangent_le_card_index_sub_one` before #14497, which
         # dropped the name `TangentBoundData` that no declaration had any more.
@@ -115,12 +142,7 @@ class DocNamesTest(unittest.TestCase):
     def test_nolints_file(self):
         (self.root / "src" / "Lib" / "Foo.lean").write_text(
             "/-- See `Gone` and `AlsoGone`. -/\ntheorem t : True := trivial\n", encoding="utf-8")
-        nolints = self.root / "nolints.txt"
-        nolints.write_text("-- comment\nsrc/Lib/Foo.lean: Gone\n", encoding="utf-8")
-        run = subprocess.run(
-            [sys.executable, "-I", str(SCRIPT), str(self.names), "--root",
-             str(self.root / "src"), "--nolints", str(nolints)],
-            capture_output=True, text=True, encoding="utf-8")
+        run = self.run_script("-- comment\nsrc/Lib/Foo.lean: Gone\n")
         self.assertEqual(run.returncode, 1)
         self.assertEqual(run.stdout.strip(), "src/Lib/Foo.lean:1: `AlsoGone` names nothing")
 
