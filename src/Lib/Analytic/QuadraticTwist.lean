@@ -4,12 +4,12 @@ public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import TauCeti.NumberTheory.LSeries.Quadratic.ZeroFreePrime
 
 /-!
-# A prime `d` in a class whose quadratic twists have no zero in a box
+# Primes in a class whose quadratic twists have no zero in a box
 
 Fix a reduced residue class `a` modulo `N` whose primes satisfy `d ≡ 7 mod 8` and `N.Coprime d`,
-and a half-plane box `β ≤ re s`, `|im s| ≤ H` with `β > 1/2`. This file wraps
-`TauCeti.exists_prime_entireLFunction_legendreTwist_ne_zero` to produce a prime `d` in the class
-such that no `L(s, ξ (·/d))`, for `ξ` modulo `N`, vanishes in the box.
+and a half-plane box `β ≤ re s`, `|im s| ≤ H` with `β > 1/2`. Tau Ceti bounds the number of
+exceptional primes up to `x` by `O(x ^ (1 - (β - 1/2) / 18))`. Outside this set none of the twists
+`L(s, ξ (·/d))`, for `ξ` modulo `N`, vanishes in the box.
 
 Notions from Tau Ceti and from other files:
 * `χ.legendreTwist d` (Tau Ceti's `DirichletCharacter.legendreTwist`) is the character `χ (·/d)`
@@ -20,29 +20,28 @@ Notions from Tau Ceti and from other files:
 
 @[expose] public section
 
-open DirichletCharacter Nat
+open Asymptotics DirichletCharacter Filter Nat
 
 namespace New
 
-/-- **Choice of the prime.** Let `β > 1/2`, `H` real and `a` an invertible class mod `N` all of
-whose primes are `≡ 7 mod 8` and prime to `N`. For some prime `d` of the class no `L(s, ξ (·/d))`,
-`ξ` mod `N`, vanishes in `β ≤ re s`, `|im s| ≤ H`. Here `ξ.legendreTwist d` is `ξ (·/d)`, and
-`entireL` is `L`, as the twists are not principal. -/
-lemma exists_entireL_legendreTwist_ne_zero {N : ℕ} [NeZero N] {β : ℝ} (H : ℝ) {a : ZMod N}
-    (hβ : 1 / 2 < β) (ha : IsUnit a)
+/-- Outside a single exceptional set with a power saving in its counting function, the box
+is zero-free for all characters at once. The Legendre twists are nonprincipal, so removing the
+pole leaves their L-functions unchanged. -/
+lemma exists_exceptional_set_entireL_legendreTwist_ne_zero {N : ℕ} [NeZero N] {β : ℝ} (H : ℝ)
+    {a : ZMod N} (hβ : 1 / 2 < β) (ha : IsUnit a)
     (h_class : ∀ d : Primes, ((d : ℕ) : ZMod N) = a → (d : ℕ) % 8 = 7 ∧ N.Coprime d) :
-    ∃ d : Primes, ((d : ℕ) : ZMod N) = a ∧ ∀ (ξ : DirichletCharacter ℂ N) (s : ℂ),
-      β ≤ s.re → |s.im| ≤ H → entireL (ξ.legendreTwist d) s ≠ 0 := by
-  obtain ⟨d, _, hd, hda, _, hne⟩ :=
-    TauCeti.exists_prime_entireLFunction_legendreTwist_ne_zero ha
-      (fun {d} hd hda ↦ (h_class ⟨d, hd⟩ hda).1) hβ H 0
-  refine ⟨⟨d, hd⟩, hda, fun ξ s h_re h_im ↦ ?_⟩
-  have : Fact d.Prime := ⟨hd⟩
-  have h_eq : entireL (ξ.legendreTwist d) s = (ξ.legendreTwist d).entireLFunction s := by
-    by_cases hχ : ξ.legendreTwist d = 1
-    · simp [entireL, hχ]
-    · simp [entireL, hχ, DirichletCharacter.entireLFunction_of_ne_one hχ]
-  rw [h_eq]
-  exact hne ξ s h_re h_im
+    ∃ S : Set ℕ,
+      (fun x : ℝ ↦ ({d ∈ S | (d : ℝ) ≤ x}.ncard : ℝ)) =O[atTop] (· ^ (1 - (β - 1 / 2) / 18)) ∧
+      ∀ d : Primes, ((d : ℕ) : ZMod N) = a → (d : ℕ) ∉ S →
+        ∀ (ξ : DirichletCharacter ℂ N) (s : ℂ),
+          β ≤ s.re → |s.im| ≤ H → entireL (ξ.legendreTwist d) s ≠ 0 := by
+  refine ⟨TauCeti.quadraticTwistBadPrimes a β H,
+    TauCeti.isBigO_ncard_quadraticTwistBadPrimes (fun {d} hd ↦ h_class ⟨d, hd⟩) hβ, ?_⟩
+  intro d hd hgood ξ s hs him
+  obtain ⟨hd₈, hcop⟩ := h_class d hd
+  have hd₂ : (d : ℕ) ≠ 2 := by omega
+  rw [entireL, ite_eq_right (ξ.legendreTwist_ne_one d hd₂ hcop)]
+  exact fun hz ↦ hgood ((TauCeti.mem_quadraticTwistBadPrimes_iff_legendreTwist ha).2
+    ⟨hd, d.prop, ξ, s, hs, him, hz⟩)
 
 end New
