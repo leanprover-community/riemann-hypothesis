@@ -5,6 +5,7 @@ import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.NumberTheory.Padics.Complex.Basic
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.Divisibility.SetupAtLevel
+import New.Reduction.Data.LevelAndTwists
 import New.UpperBound.Objects.Rows
 
 /-!
@@ -13,13 +14,13 @@ import New.UpperBound.Objects.Rows
 This file compares three modules of source forms, `𝒜_ι`, `𝒜^L` and `𝒜^∨`, with values integral
 for the standard lattice, for `L_0` and for `L_0^∨` at `Σ_N`. These are
 `integralFormsAt D.SourceForm d` for `d = 1`, `diagPointN 0` and `dualPointN 0`. The comparison
-shows that `𝒜' ∩ 𝒜_ι` has colength at most `m f b D_X` in `𝒜_ι`, where `D_X` is the dimension of
-the space of source forms. It bounds a colength by a mean degree. The case of monomials, which is
+shows that `𝒜' ∩ 𝒜_ι` has colength at most `f a D_X / log N` in `𝒜_ι` for a source space of
+dimension `D_X`. It bounds a colength by a mean degree. The case of monomials, which is
 not used later, comes first as a model.
 
 ## Main definitions and results
 
-* `New.Data.exists_colengthDvd_upIntegralForms_pow`: `𝒜'` has colength at most `m f b D_X`.
+* `New.Data.exists_colengthDvd_upIntegralForms_pow`: `𝒜'` has colength at most `f a D_X / log N`.
 
 Notions from other files:
 * `New.Data.nonInducedPlaces`: the set `Σ_N` of the conjugates of the places above `N` that `ιₚ`
@@ -258,27 +259,28 @@ lemma colengthDvd_comap_upOperator_pow (i : ℕ) :
 /-- **The prime `N`, colength.** Let `𝒜_ι` be the module of source forms with `N`-integral values
 for the standard lattice, and `𝒜' = D.upIntegralForms` the module of forms `φ` on `X_0` such that
 `Up ^ (m / 2) φ` is a source form integral at `D.diagPointN 0`, with
-`Up = upOperator (D.formRepAtN 0)`. There is `e ≤ m f b D_X` such that every finite family in `𝒜_ι`
-is carried into `𝒜'` by a square matrix whose determinant divides `N ^ e`. Here `m = D.m` is the
-number of theta lifts from `X_0` to `X_m`, `f = D.f` the number of infinite places of `E`, `b = D.b`
-the value of `D.weight` on the set `D.bPlaces` of infinite places, and `D_X` the dimension of the
-space of source forms. -/
+`Up = upOperator (D.formRepAtN 0)`. There is `e ≤ f a D_X / log N` such that every finite family
+in `𝒜_ι` is carried into `𝒜'` by a square matrix whose determinant divides `N ^ e`. Here `D_X` is
+the dimension of the source space. Retaining the factor `k` in the mean-degree estimate pays
+for both the number of applications of `Up` and the logarithm of the level prime. -/
 lemma exists_colengthDvd_upIntegralForms_pow :
     ∃ e : ℕ,
-      e ≤ D.m * D.f * D.b * Module.finrank ℂ D.SourceForm ∧
+      e ≤ D.f * (D.a : ℝ) / Real.log D.N * Module.finrank ℂ D.SourceForm ∧
       Submodule.ColengthDvd (integralFormsAt D.SourceForm 1) D.upIntegralForms (D.N ^ e) := by
   let l : ℕ := D.sumDegreeOf (.inr ())
   refine ⟨l * (D.ϱ + 1 + 1), ?_, D.colengthDvd_comap_upOperator_pow (D.ϱ + 1)⟩
   have hl : (D.k * l : ℝ) ≤ Module.finrank ℂ D.SourceForm * (D.f * D.a) :=
     mod_cast D.mul_sumDegreeOf_le (.inr ())
-  have h_size : (D.ϱ + 1 + 1 : ℝ) * D.a ≤ D.m * D.b * D.k := D.le_of_hasLogBound
+  have h_size : (D.ϱ + 1 + 1 : ℝ) * Real.log D.N ≤ D.k := D.le_of_hasLogBound
+  have hN : 0 < Real.log D.N := HasLogBound.pos D
+  rw [div_mul_eq_mul_div, le_div_iff₀ hN]
   refine le_of_mul_le_mul_left (a := (D.k : ℝ)) ?_ (by simp)
   push_cast
   calc
-    _ ≤ Module.finrank ℂ D.SourceForm * (D.f * D.a) * (D.ϱ + 1 + 1 : ℝ) := by grw [← mul_assoc, hl]
-    _ = Module.finrank ℂ D.SourceForm * D.f * ((D.ϱ + 1 + 1 : ℝ) * D.a) := by ring
-    _ ≤ Module.finrank ℂ D.SourceForm * D.f * (D.m * D.b * D.k) := by gcongr
-    _ = D.k * (D.m * D.f * D.b * Module.finrank ℂ D.SourceForm) := by ring
+    _ = (D.k * l : ℝ) * ((D.ϱ + 1 + 1 : ℝ) * Real.log D.N) := by ring
+    _ ≤ Module.finrank ℂ D.SourceForm * (D.f * (D.a : ℝ)) * D.k :=
+      mul_le_mul hl h_size (by positivity) (by positivity)
+    _ = _ := by ring
 
 end New.Data
 

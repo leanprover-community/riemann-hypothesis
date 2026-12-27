@@ -136,9 +136,9 @@ lemma lowBoxCount_eraseHeightOne (j : ℕ) (S : Finset D.Φ) (τ : D.Φ) :
   sum_congr rfl fun h _ ↦ by simp +contextual [eraseHeightOne]
 
 variable (D) in
-/-- The loss `D.loss p` is at least `f * logB ^ 2 * (a / p)`: for `p ≡ ±1` modulo `m` it carries
+/-- The loss `D.loss p` is at least `f * 16 * (a / p)`: for `p ≡ ±1` modulo `m` it carries
 the additional factor `m ≥ 1`. -/
-lemma le_loss (p : ℕ) : D.f * D.logB ^ 2 * (D.a / p) ≤ D.loss p := by
+lemma le_loss (p : ℕ) : D.f * (16 : ℝ) * (D.a / p) ≤ D.loss p := by
   unfold loss
   bound [D.ten_thousand_le_m]
 
@@ -194,13 +194,13 @@ lemma collisionSum_le {S : Finset D.Φ} {o : ℕ}
   simp [field]
 
 /-- Let the prime `p` be below the cut-off `x₁`, non-split in `K = ℚ(√-d)` and not exceptional. Then
-`m * collisionSum p ∅ ≤ loss p`, where `loss p` is `m f a (log b)² / p` if `p ≡ ±1` modulo `m` and
-`f a (log b)² / p` otherwise. Here `m` is the number of lifts, `f` the number of infinite places of
+`m * collisionSum p ∅ ≤ loss p`, where `loss p` is `16 m f a / p` if `p ≡ ±1` modulo `m` and
+`16 f a / p` otherwise. Here `m` is the number of lifts, `f` the number of infinite places of
 `E`, and `a = x b` is the product of the scales `x` and `b` of the data. -/
 lemma mul_collisionSum_le_loss (hp : D.IsSmallNonsplit p)
     (h_not_exceptional : ¬D.IsExceptional p) :
     D.m * D.collisionSum p ∅ ≤ D.loss p := by
-  grw [loss, ← (D.le_of_hasLogBound : 2 ≤ D.logB ^ 2)]
+  grw [loss, ← (show (2 : ℝ) ≤ 16 by norm_num)]
   split
   · -- If `p ≡ ±1` modulo `m`, the loss has the factor `m`, and it is enough that exponents are
     -- positive.
@@ -581,13 +581,13 @@ The bound `divisibilityBound p j S` is the predicted divisibility at `p` of the 
 `gain p / m = ∑_τ s_p(a, τ) + k ∑_σ s_p(w(σ), σ)` (with `τ` an a-place, that is, of class `1` modulo
 `q₀`, `σ` any place, `s_p = localPrimeSum p` and `w = D.weight`), less `collisionSum p S`, the sum
 of `a / p ^ e` over the pairs `(τ, e)` with `e ∈ I_p` and both `τ` and `(-p ^ e) τ` a-places outside
-`S`, plus `v(π_p) a / x₁` for each a-place in `S`, less `f a (log b)² / (m p)`. Here
-`v(π_p) = piPrimeValuation P.d p`, `a = x b` is the length of a long row, `log b = D.logB`, and `f`
+`S`, plus `v(π_p) a / x₁` for each a-place in `S`, less `16 f a / (m p)`. Here
+`v(π_p) = piPrimeValuation P.d p`, `a = x b` is the length of a long row, and `f`
 is the number of infinite places of `E`. -/
 lemma le_divisibilityBound (S : Finset D.Φ) :
     D.gain p / D.m - D.collisionSum p S +
         piPrimeValuation P.d p * #(D.aPlaces ∩ S) * (D.a / D.x₁) -
-        D.f * D.logB ^ 2 * (D.a / p) / D.m ≤
+        D.f * (16 : ℝ) * (D.a / p) / D.m ≤
       D.divisibilityBound p j S := by
   classical
   -- Put `u = a / (p m)`. Apart from collisions the losses at one place add up to at most `5 u`.
@@ -613,8 +613,8 @@ lemma le_divisibilityBound (S : Finset D.Φ) :
     gcongr
     grw [one_add_logb_boxes_le hj]
     exact D.le_of_hasLogBound
-  have h_losses : D.f * (5 * u) ≤ D.f * D.logB ^ 2 * (D.a / p) / D.m := by
-    grw [mul_div_assoc, mul_assoc, ← hu, (D.le_of_hasLogBound : 5 ≤ D.logB ^ 2)]
+  have h_losses : D.f * (5 * u) ≤ D.f * (16 : ℝ) * (D.a / p) / D.m := by
+    grw [mul_div_assoc, mul_assoc, ← hu, (show (5 : ℝ) ≤ 16 by norm_num)]
   rw [divisibilityBound, erasedDivisibilityBound, boxes_sub_boxes_eraseHeightOne, gain,
     mul_div_cancel_left₀ _ (HasLogBound.pos D).ne']
   have h_predicted : v * ∑ τ, ∑' e, partnerTerm p j S τ e - D.f * (2 * u) ≤
