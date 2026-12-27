@@ -63,7 +63,7 @@ Notions from other files:
 
 For the comparison we use the following budgets, rounding up the size and index bounds of
 Theorem A. The normalization costs at most `3 f a log³ b` in size and each translate costs
-at most `512 f a log b` in index per source dimension.
+at most `34 f a log x₁` in index per source dimension.
 
 | source   | where             | amount                              |
 |----------|-------------------|-------------------------------------|
@@ -91,7 +91,7 @@ namespace New
 open Real Finset Data Module Submodule
 
 /-- Given a finite set `t` of translates whose normalized Poincaré images have dimension at least
-`r` and satisfy `#t * dim(source) * (512 f a log b) ≤ δ`, together with a spanning set `S` of
+`r` and satisfy `#t * dim(source) * (34 f a log x₁) ≤ δ`, together with a spanning set `S` of
 integral source forms whose translates all have squared norm at most `exp B` at every embedding,
 there is a linearly independent family `y : Fin n → D.targetForms` of size `n ≥ r` whose lifts have
 log-covolume at most `n * B` and index at most `δ`. -/
@@ -101,7 +101,7 @@ private lemma exists_independent_targetForms_bounds {P : Parameters} (D : Data P
     (hS_norm : ∀ φ ∈ S, ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
       (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp B)
     (hS_span : span ℂ S = ⊤)
-    (h_translate_budget : #t * finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB) ≤ δ)
+    (h_translate_budget : #t * finrank ℂ D.ramifiedSourceForms * (34 * D.f * D.a * D.logX₁) ≤ δ)
     (h_span_dimension : r ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range)) :
     ∃ (n : ℕ) (y : Fin n → D.targetForms),
       LinearIndependent ℂ y ∧
@@ -124,7 +124,7 @@ private lemma exists_independent_targetForms_bounds {P : Parameters} (D : Data P
     obtain ⟨g, -, φ, hφ, hφ_eq⟩ := h_image_short i
     rw [normSqAt_targetLattice, ← hφ_eq]
     exact hS_norm φ hφ g σ
-  -- Index: each translate in `t` contributes `512 f a log b` per dimension of the source.
+  -- Index: each translate in `t` contributes `34 f a log x₁` per dimension of the source.
   have h_index_upper : D.targetLattice.IndexLe y δ := by
     have hy_int (i : Fin n) : ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' D.integralRamified := by
       obtain ⟨g, hg, φ, hφ, hφ_eq⟩ := h_image_short i
@@ -159,9 +159,9 @@ theorem star_inequality {P : Parameters} (D : Data P) :
     exact (h.2 g σ).trans (exp_le_exp.mpr (add_le_add_right h_size _))
   have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
   have h_index_budget :
-      #t * finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB) ≤
+      #t * finrank ℂ D.ramifiedSourceForms * (34 * D.f * D.a * D.logX₁) ≤
         D.targetDim * indexBudgetPerDim := by
-    calc #t * finrank ℂ D.ramifiedSourceForms * (512 * D.f * D.a * D.logB)
+    calc #t * finrank ℂ D.ramifiedSourceForms * (34 * D.f * D.a * D.logX₁)
         ≤ #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit) :=
           mul_le_mul_of_nonneg_left D.le_of_hasLogBound (by positivity)
       _ ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) * (2 * D.errorUnit) := by grw [h_translate_budget]
