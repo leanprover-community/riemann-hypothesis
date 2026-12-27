@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Log.Sum
 import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.FirstOrder.TraceRelations
 public import New.Determinant.Twist.FitTwists
@@ -146,23 +148,52 @@ lemma sum_defectBound_mul_log_le (T : Finset ℕ) (hT : ∀ l ∈ T, l.Prime) :
         gcongr
         exacts [sum_padicValNat_mul_log_le T hT le_rfl, sum_padicValNat_mul_log_le T hT hN]
 
+/-- The factorial costs at most `2 b log b - b/2`. The end interval in the crystalline
+loss has at most `10 halfGap³` factors, each with multiplicity `halfGap³`. The spare
+linear term pays for all of them. -/
+private lemma log_crystalline_product_le :
+    log ((2 * D.natB).factorial *
+      ((D.natB + 5 * D.halfGap ^ 3) ^ (10 * D.halfGap ^ 3)) ^ D.halfGap ^ 3 : ℕ) ≤
+        2 * D.b * D.logB := by
+  have hb : 0 < D.b := exp_pos _
+  have hnat : 0 < D.natB := by
+    apply (Nat.cast_pos (α := ℝ)).mp
+    rwa [D.cast_natB]
+  have h₁ : 1 ≤ ((2 * D.natB : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ 2 * D.natB by omega)
+  have hf := Real.sum_log_le h₁
+  rw [Nat.floor_natCast, Real.sum_log_eq_log_factorial] at hf
+  push_cast at hf
+  rw [D.cast_natB, Real.log_mul (by norm_num) hb.ne', show log D.b = D.logB from log_exp _] at hf
+  have htail : D.logB + 2 +
+      log (((D.natB + 5 * D.halfGap ^ 3) ^ (10 * D.halfGap ^ 3)) ^ D.halfGap ^ 3 : ℕ) ≤
+        D.b / 2 := by
+    push_cast
+    exact D.le_of_hasLogBound (by scale_grind D)
+  rw [Nat.cast_mul, log_mul (by positivity) (by positivity)]
+  have h₂ : log 2 ≤ 3 / 4 := by linarith [log_two_lt_d9]
+  linarith only [hf, htail, h₂, mul_le_mul_of_nonneg_left h₂ hb.le]
+
 /-- **Bound for the local loss.** The numbers `localDefectBound D l = 4 f · defectBound D l` have
-`∑ localDefectBound D l · log l ≤ 4 · 10⁶ e¹⁸⁰ f (m / k) b log b` over every finite set `T` of
+`∑ localDefectBound D l · log l ≤ 4 · 10⁶ · 24 f (m / k) b log b` over every finite set `T` of
 primes. Here `f` is the number of infinite places of `D.E`, `m` the number of lifts, `k = r + 1 - m`
 the rank of the source, `b = exp D.logB` the weight, and `defectBound D l` is `10⁶ (m / k)` times a
 sum of `l`-adic valuations of integers attached to `D`. -/
 lemma sum_localDefectBound_mul_log_le (T : Finset ℕ) (hT : ∀ l ∈ T, l.Prime) :
     ∑ l ∈ T, (localDefectBound D l : ℝ) * log l ≤
-      4 * 10 ^ 6 * exp 180 * (D.f * ((D.m : ℝ) / D.k) * D.b * D.logB) := by
+      4 * 10 ^ 6 * 24 * (D.f * ((D.m : ℝ) / D.k) * D.b * D.logB) := by
+  have hM : log D.M ≤ 22 * D.logB := by
+    have h := log_le_log (HasLogBound.pos D) D.M_mem_Icc.2
+    rwa [log_pow, show log D.b = D.logB from log_exp _, Nat.cast_ofNat] at h
   have h_bracket : D.natB * log D.M + log ((2 * D.natB).factorial *
       ((D.natB + 5 * D.halfGap ^ 3) ^ (10 * D.halfGap ^ 3)) ^ D.halfGap ^ 3 : ℕ) ≤
-        exp 180 * D.b * D.logB := by
-    push_cast
-    exact D.le_of_hasLogBound (by scale_grind D)
+        24 * D.b * D.logB := by
+    rw [D.cast_natB]
+    linarith only [log_crystalline_product_le D, mul_le_mul_of_nonneg_left hM
+      (show 0 ≤ D.b from (exp_pos _).le)]
   calc ∑ l ∈ T, (localDefectBound D l : ℝ) * log l = 4 * D.f * ∑ l ∈ T,
          (defectBound D l : ℝ) * log l := by
         simp [localDefectBound, mul_sum, mul_assoc]
-    _ ≤ 4 * D.f * (10 ^ 6 * ((D.m : ℝ) / D.k) * (exp 180 * D.b * D.logB)) := by
+    _ ≤ 4 * D.f * (10 ^ 6 * ((D.m : ℝ) / D.k) * (24 * D.b * D.logB)) := by
         grw [sum_defectBound_mul_log_le D T hT, h_bracket]
     _ = _ := by ring
 
@@ -259,7 +290,7 @@ lemma sum_clearingBound_add_padicValNat_le (T : Finset ℕ) (hT : ∀ l ∈ T, l
         refine sum_congr rfl fun l _ ↦ ?_
         push_cast [clearingBound, ENNReal.coe_toNNReal_eq_toReal]
         ring
-    _ ≤ 4 * 10 ^ 6 * exp 180 * (D.f * ((D.m : ℝ) / D.k) * D.b * D.logB) +
+    _ ≤ 4 * 10 ^ 6 * 24 * (D.f * ((D.m : ℝ) / D.k) * D.b * D.logB) +
         (1 + 2 * D.t) * D.x ^ 999 + D.x ^ 4000 + log D.chosenGroupOrder + D.x ^ 30 := by
         grw [sum_localDefectBound_mul_log_le D T hT,
           (isNegligible_twistError D).sum_mul_log_le T hT,
