@@ -4,6 +4,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 public import New.UpperBound.Objects.Columns
 public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
+import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AllowedLoss
 
 /-!
@@ -26,6 +27,7 @@ of an infinite place `τ` (not the column count `D.columnCount τ h`).
   `U(1)` at the level `D.chosenLevel`.
 * `New.Data.sum_allowedLoss_mul_log_le`: the losses `New.Data.allowedLoss p`, weighted by `log p`,
   add up to at most `256 f a log b`.
+* `New.Data.sum_indexLoss_mul_log_le`: the weighted colengths cost at most `17 f a log x₁`.
 
 Notions from other files:
 * `New.StdClasses K`: the double cosets `Γ \ G_f / K` of the finite adelic unitary group `G_f` of
@@ -343,6 +345,67 @@ lemma sum_allowedLoss_mul_log_le (U : Finset ℕ) :
   apply le_of_eq
   field_simp
   ring
+
+/-! ### The colength allowance -/
+
+open scoped Classical in
+/-- A non-exceptional prime away from the level costs nothing in colength. At an
+exceptional prime the Hecke estimate has no factor `m`, since `p ≢ ±1` modulo `m`.
+At the level the mean-degree bound pays for `log N`. -/
+def indexLoss (p : ℕ) : ℝ :=
+  if p ∈ D.smallNonsplitPrimes ∧ D.IsExceptional p then 16 * D.f * (D.a : ℝ) / p
+  else if p = D.N then D.f * (D.a : ℝ) / Real.log D.N else 0
+
+lemma indexLoss_nonneg (p : ℕ) : 0 ≤ D.indexLoss p := by
+  have hN : 0 < Real.log D.N := HasLogBound.pos D
+  unfold indexLoss
+  split_ifs <;> positivity
+
+private lemma indexLoss_mul_log_le (p : ℕ) :
+    D.indexLoss p * Real.log p ≤
+      (if p ∈ primesLE D.natX₁ then 16 * D.f * D.a * (Real.log p / p) else 0) +
+        if p = D.N then D.f * (D.a : ℝ) else 0 := by
+  rw [indexLoss]
+  split
+  next h =>
+    have hp : p ∈ primesLE D.natX₁ := by
+      obtain ⟨hmem, hprime, -⟩ := mem_filter.mp h.1
+      rw [mem_range, x₁, D.exp_logX₁, Nat.ceil_natCast] at hmem
+      exact mem_primesLE.mpr ⟨hmem.le, hprime⟩
+    rw [ite_eq_left hp]
+    refine le_add_of_le_of_nonneg (le_of_eq ?_) (by split <;> positivity)
+    ring
+  · refine le_add_of_nonneg_of_le (by split <;> positivity) ?_
+    split
+    next h =>
+      subst p
+      exact (div_mul_cancel₀ _ (HasLogBound.pos D : 0 < Real.log D.N).ne').le
+    · simp
+
+/-- The logarithmically weighted colength at the level costs at most `f a`. The rest
+comes from exceptional primes below `x₁` and is controlled by Mertens' first theorem. -/
+lemma sum_indexLoss_mul_log_le (U : Finset ℕ) :
+    ∑ p ∈ U, D.indexLoss p * Real.log p ≤ 17 * D.f * D.a * D.logX₁ := by
+  have hx : 113 ≤ D.logX₁ := by scale_arith D
+  have hx₁ : 1 ≤ (D.natX₁ : ℝ) := by
+    rw [← D.exp_logX₁]
+    exact Real.one_le_exp_iff.mpr (by linarith)
+  have hm := Chebyshev.sum_primesLE_log_div_le hx₁
+  rw [Nat.floor_natCast, ← D.exp_logX₁, Real.log_exp] at hm
+  have hsum : ∑ p ∈ U.filter (· ∈ primesLE D.natX₁), Real.log p / p ≤
+      D.logX₁ + (Real.log 4 + 4) :=
+    (sum_le_sum_of_subset_of_nonneg (fun p h ↦ (mem_filter.mp h).2)
+      (fun p _ _ ↦ div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg _))).trans hm
+  refine (sum_le_sum fun p _ ↦ D.indexLoss_mul_log_le p).trans ?_
+  rw [sum_add_distrib, ← sum_filter, ← mul_sum, sum_ite_eq']
+  have hN : (if D.N ∈ U then D.f * (D.a : ℝ) else 0) ≤ D.f * (D.a : ℝ) := by
+    split
+    · exact le_rfl
+    · positivity
+  grw [hsum, hN]
+  have h : 16 * (D.logX₁ + (Real.log 4 + 4)) + 1 ≤ 17 * D.logX₁ := by
+    linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)]
+  linear_combination (D.f : ℝ) * D.a * h
 
 end New.Data
 
