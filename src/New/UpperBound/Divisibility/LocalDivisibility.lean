@@ -50,9 +50,10 @@ row, the exponents below are built from the following numbers.
   source forms and is onto modulo `p ^ j_p` up to a small colength.
 * `New.Data.exists_colengthDvd_gaugeLe_compositeLift`: there is a module of source forms whose
   integral members have colength at most l in the integral source forms, with
-  l ≤ allowedLoss(p) · dim (source forms), and on whose ramified members the composite lift of a
+  l ≤ indexLoss(p) · dim (source forms), and on whose ramified members the composite lift of a
   chain datum has valuation at least gain(p) − allowedLoss(p).
-  The sum of these explicit losses is bounded by `New.Data.sum_allowedLoss_mul_log_le`.
+  The colength and valuation losses are summed separately in `New.Data.sum_indexLoss_mul_log_le`
+  and `New.Data.sum_allowedLoss_mul_log_le`.
 
 Notions from other files:
 * `New.GaugeLe d c φ`: for every `g`, the p-adic gauge of the value `φ g` at `g * d` is at most `c`.
@@ -62,13 +63,14 @@ Notions from other files:
   index dividing `p ^ l` in `M` for some natural number `l ≤ c`.
 * `New.Data.allowedLoss`: 2·loss(p) for a non-split prime p < x₁ (`New.Data.loss`); otherwise 2mfb
   if p = N, and 0 if not.
+* `New.Data.indexLoss`: `16 f a / p` at exceptional small primes and `f a / log N` at the level.
 * `New.Data.gain`: the divisibility asked of the chain of lifts at p.
 
 ## Relation to the literature
 
 For each prime p and twist of conductor prime to p, the chain of theta lifts is divisible by the
 predicted power of p, less an error, on a submodule of the ramified source forms whose colength per
-dimension is at most that error. The errors times log p have a small sum, which gives the
+dimension is bounded separately. Both bounds have small logarithmically weighted sums, giving the
 divisibility side of the bound. p-integrality of single theta lifts is known in the literature.
 Related work: X. Zhang, Non-vanishing mod p of theta lifts for (O(2n+1),Mp(4n)), 2022; Berger,
 Arithmetic properties of similitude theta lifts, 2009; Prasanna, Integrality of a ratio of Petersson
@@ -447,18 +449,18 @@ end FixedPrime
 
 /-- The exceptional small non-split case of `exists_colengthDvd_gaugeLe_compositeLift`: for a full
 mark `Λ` with operator `Y`, the submodule `Y ^ m M + p ^ j_p M` of the integral source forms `M`
-has colength dividing `p ^ l` with `l ≤ allowedLoss p * dim`, and every form in it satisfies the
+has colength dividing `p ^ l` with `l ≤ indexLoss p * dim`, and every form in it satisfies the
 composite-lift gauge bound. -/
 private lemma exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional {P : Parameters}
     {D : Data P} {p : ℕ} [hp : Fact p.Prime] [PadicPlace p]
     (h_mem : p ∈ D.smallNonsplitPrimes) (h_exc : D.IsExceptional p) :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
-      l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
+      l ≤ D.indexLoss p * finrank ℂ D.SourceForm ∧
       Submodule.ColengthDvd D.integralSourceForms S (p ^ l) ∧
       ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
         ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
           GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
-  rw [allowedLoss, ite_eq_left h_mem]
+  rw [allowedLoss, ite_eq_left h_mem, indexLoss, ite_eq_left ⟨h_mem, h_exc⟩]
   obtain ⟨Λ, hΛ⟩ : ∃ Λ : Finset (FinPlace D.E), D.IsFullMark Λ :=
     D.exists_isFullMark (mem_smallNonsplitPrimes_iff_isSmallNonsplit.1 h_mem).1 h_exc
   -- Trade collision loss in valuation for the colength of this submodule.
@@ -467,20 +469,22 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional {P : Par
       ((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m)
         (D.loss p * finrank ℂ D.SourceForm) :=
     hΛ.isOntoUpToColength_prod_scaledHeckeOperator_pow
-  have h_colength_budget :
-      D.loss p * finrank ℂ D.SourceForm ≤ 2 * D.loss p * finrank ℂ D.SourceForm := by
-    simpa only [← mul_assoc] using le_mul_of_one_le_left ((Nat.cast_nonneg l).trans hl) one_le_two
-  exact ⟨l, _, hl.trans h_colength_budget, h_colength, fun ϑ Ψ hΨ hQ φ hφ _ ↦
+  have he : D.loss p = 16 * D.f * (D.a : ℝ) / p := by
+    rw [loss, ite_eq_right h_exc.2.1]
+    push_cast
+    ring
+  rw [he] at hl
+  exact ⟨l, _, hl, h_colength, fun ϑ Ψ hΨ hQ φ hφ _ ↦
     hΨ.gaugeLe_compositeLift_of_isFullMark hQ hΛ hφ⟩
 
 /-- The case `p = D.N` of `exists_colengthDvd_gaugeLe_compositeLift`: the source forms in
-`D.upIntegralForms` have colength dividing `D.N ^ l` with `l ≤ allowedLoss D.N * dim`, and every
+`D.upIntegralForms` have colength dividing `D.N ^ l` with `l ≤ indexLoss N * dim`, and every
 ramified source form among them satisfies the composite-lift gauge bound, where `x₁ ≤ N` makes the
 gain zero. -/
 private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D : Data P} {p : ℕ}
     [hp : Fact p.Prime] [PadicPlace p] (hN : p = D.N) :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
-      l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
+      l ≤ D.indexLoss p * finrank ℂ D.SourceForm ∧
       Submodule.ColengthDvd D.integralSourceForms S (p ^ l) ∧
       ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
         ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
@@ -489,21 +493,18 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D 
   have h_large : D.x₁ ≤ D.N := D.le_of_hasLogBound
   have h_mem : D.N ∉ D.smallNonsplitPrimes := fun h_small ↦
     (not_lt_of_ge h_large) (mem_smallNonsplitPrimes_iff_isSmallNonsplit.1 h_small).1
-  rw [allowedLoss, ite_eq_right h_mem, ite_eq_left rfl]
-  obtain ⟨l, hl, h_colength⟩ : ∃ l : ℕ, l ≤ D.m * D.f * D.b * finrank ℂ D.SourceForm ∧
+  rw [allowedLoss, ite_eq_right h_mem, ite_eq_left rfl,
+    indexLoss, ite_eq_right (fun h ↦ h_mem h.1), ite_eq_left rfl]
+  obtain ⟨l, hl, h_colength⟩ : ∃ l : ℕ, l ≤ D.f * (D.a : ℝ) / log D.N * finrank ℂ D.SourceForm ∧
       Submodule.ColengthDvd (integralFormsAt D.SourceForm 1) D.upIntegralForms (D.N ^ l) :=
     D.exists_colengthDvd_upIntegralForms_pow
-  have h_colength_budget :
-      D.m * D.f * D.b * finrank ℂ D.SourceForm ≤ 2 * D.m * D.f * D.b * finrank ℂ
-        D.SourceForm := by
-    simpa only [← mul_assoc] using le_mul_of_one_le_left ((Nat.cast_nonneg l).trans hl) one_le_two
   refine ⟨l, D.upIntegralForms.comap (D.SourceForm.subtype.restrictScalars embValRing),
-    hl.trans h_colength_budget, h_colength.comap _ (Submodule.map_le_iff_le_comap.mpr le_rfl) inf_le_right,
+    hl, h_colength.comap _ (Submodule.map_le_iff_le_comap.mpr le_rfl) inf_le_right,
     fun ϑ Ψ hΨ _ φ hφ h_ram ↦ ?_⟩
   rw [D.gain_eq_zero (.inr h_large), sub_zero]
   exact D.gaugeLe_compositeLift_at_N hΨ h_ram hφ
 
-/-- The divisibility at one prime. There are a natural number `l ≤ allowedLoss p * dim`, where `dim`
+/-- The divisibility at one prime. There are a natural number `l ≤ indexLoss p * dim`, where `dim`
 is the dimension of the space of source forms, and a module `S` of source forms whose integral
 members have index dividing `p ^ l` in the integral source forms (`Submodule.ColengthDvd`),
 such that for every twist `ϑ` of level prime to `p` and every chain datum `Ψ`
@@ -512,7 +513,7 @@ composite lift of a ramified source form in `S` has valuation at least `gain p -
 theorem exists_colengthDvd_gaugeLe_compositeLift {P : Parameters} {D : Data P} {p : ℕ}
     [hp : Fact p.Prime] [PadicPlace p] :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
-      l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
+      l ≤ D.indexLoss p * finrank ℂ D.SourceForm ∧
       Submodule.ColengthDvd D.integralSourceForms S (p ^ l) ∧
       ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
         ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
@@ -528,7 +529,7 @@ theorem exists_colengthDvd_gaugeLe_compositeLift {P : Parameters} {D : Data P} {
   · -- For split or large primes away from `N`, and for non-exceptional small primes, every
     -- integral source form satisfies the bound after expansion into a weak chain datum.
     exact ⟨0, D.integralSourceForms,
-      by simpa using mul_nonneg (D.allowedLoss_nonneg p) (Nat.cast_nonneg _),
+      by simpa using mul_nonneg (D.indexLoss_nonneg p) (Nat.cast_nonneg _),
       .of_le le_rfl, fun _ _ hΨ hQ _ hφ _ ↦
         hΨ.gaugeLe_compositeLift_of_not_exceptional_ne_N hQ h_full hφ⟩
   · exact exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional h_mem h_exc
