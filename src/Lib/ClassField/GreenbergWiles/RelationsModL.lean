@@ -150,8 +150,7 @@ lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
   -- Let `B ⊆ M ^ ι` be the group of the families of values at the `γ i`. A character of `M[ℓ] ^ ι`
   -- that kills `B[ℓ]` extends to a character of `M ^ ι` that kills `B`, so it comes from a
   -- relation, whose reduction determines it.
-  have : Finite (D.cocycles P) :=
-    (selmerZ1.finite_unramified_cocycles M (D.localPrimes.finite_toSet.union hP)).subset inf_le_left
+  have : Finite P := hP.to_subtype
   let values : D.cocycles P →+ ι → M := .mk' (fun z i ↦ z.val (γ i)) fun _ _ ↦ rfl
   -- `X = M[ℓ] ^ ι` maps by `f` to `M ^ ι / B`, with kernel `B[ℓ]`.
   let X : AddSubgroup (ι → M) := (ℓ • AddMonoidHom.id (ι → M)).ker
@@ -302,9 +301,7 @@ cocycles in the local conditions at `S`, zero at complex conjugations and unrami
 lemma card_torsionBy_cocycles_le [Finite M] {P P' : Set (FinPlace K)} (hP : P ⊆ P')
     (hP' : P'.Finite) : Nat.card (Submodule.torsionBy ℕ (D.cocycles P) ℓ) ≤
       Nat.card (selmerZ1 (M.torsion ℓ) D.localPrimes D.place (D.allowedTorsion ℓ) P') := by
-  have : Finite (selmerZ1 (M.torsion ℓ) D.localPrimes D.place (D.allowedTorsion ℓ) P') :=
-    (selmerZ1.finite_unramified_cocycles _ (D.localPrimes.finite_toSet.union hP')).subset
-      inf_le_left
+  have : Finite P' := hP'.to_subtype
   let lift (z : Submodule.torsionBy ℕ (D.cocycles P) ℓ) (g : Gal(Ω/K)) : M.torsion ℓ :=
     ⟨(z : D.cocycles P).val g, congrFun (Subtype.ext_iff.1 z.property) g⟩
   have lift_mem (z : Submodule.torsionBy ℕ (D.cocycles P) ℓ) :

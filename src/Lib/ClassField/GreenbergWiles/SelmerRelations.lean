@@ -499,8 +499,7 @@ lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
   set loc : ℕ := ∏ v ∈ S, Nat.card (localZ1 L v)
   have ker_ge : Nat.card (selmerZ1 M S A L ∅) ≤ Nat.card ↥(pair.ker ⊓ Z) := by
     have ker_finite : (↑(pair.ker ⊓ Z) : Set (Gal(Ω/K) → M)).Finite :=
-      (finite_unramified_cocycles M (S.finite_toSet.union (finite_range s.v))).subset
-        fun _ ⟨_, h_unr, _⟩ ↦ h_unr
+      .subset (selmerZ1.finite M S A L (range s.v)) inf_le_right
     refine Nat.card_mono (s := selmerZ1 M S A L ∅) ker_finite fun x hx ↦
       ⟨?_, selmerZ1.mono M S A L (Set.empty_subset _) hx⟩
     ext

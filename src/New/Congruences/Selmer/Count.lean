@@ -427,9 +427,6 @@ lemma exists_length_cocycles_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     rwa [Nat.card_prod, Nat.card_prod, Nat.card_prod, Nat.card_fun, Nat.card_fin,
       Nat.card_pi (α := D.localPrimes), prod_coe_sort D.localPrimes fun v ↦
         Nat.card (D.localCocycles v)]
-  have : Finite (D.cocycles ∅) :=
-    (selmerZ1.finite_unramified_cocycles (T.reductionModule ha)
-      (D.localPrimes.finite_toSet.union Set.finite_empty)).subset inf_le_left
   calc length O (D.cocycles ∅) + d • length O (n → QuotSpan a)
       = length O (D.cocycles ∅ × (Fin d → n → QuotSpan a)) := by simp [length_prod]
     _ ≤ length O ((D.relations R × (n → QuotSpan a)) × ∀ v : D.localPrimes, D.localCocycles v) :=

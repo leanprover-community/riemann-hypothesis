@@ -272,6 +272,14 @@ lemma selmerZ1.finite_unramified_cocycles [Finite V]
   (finite_cocycles_unramified_outside V hS).subset fun _ ⟨hz, h_ine⟩ ↦
     ⟨hz, fun v hv A hA g hg ↦ h_ine g ⟨v, hv, A, hA, hg⟩⟩
 
+/-- For a finite module `V` and finite sets `S` and `P` of primes, there are only finitely many
+Selmer cocycles, whatever the local conditions `L` at the primes of `S` are: they all vanish on the
+inertia groups above the primes outside the finite set `S ∪ P`. -/
+instance selmerZ1.finite [Finite V] (S : Set (FinPlace K)) [Finite S]
+    (A : FinPlace K → ClosurePlace) (L : ∀ v, Submodule R (decompGroup Gal(Ω/K) (A v) → V))
+    (P : Set (FinPlace K)) [Finite P] : Finite (selmerZ1 V S A L P) :=
+  (finite_unramified_cocycles V (S.toFinite.union P.toFinite)).subset inf_le_left
+
 namespace IsLargeLevel
 
 /-- The N-units of Ω: elements of Ω^× that are units in every valuation subring in which N does
