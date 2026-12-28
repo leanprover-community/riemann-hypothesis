@@ -1,0 +1,75 @@
+name: check import drift
+
+# Checks PRs that modify import lines for silent declaration/statement drift (#8343)
+# using scripts/CompareDecls.lean against the base commit's cached .olean files.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-drift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-import-drift:
+    name: Compare elaborated declarations on import edits
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Detect Lean files with modified import lines
+        id: changed
+        run: |
+          python3 - <<'EOF'
+          import os, subprocess
+          diff = subprocess.check_output(
+              ["git", "diff", "-U0", "HEAD~1", "HEAD", "--", "src/"],
+              text=True,
+          )
+          changed_files = set()
+          cur_file = None
+          for line in diff.splitlines():
+              if line.startswith("+++ b/"):
+                  cur_file = line[6:]
+              elif (line.startswith("+") or line.startswith("-")) and not line.startswith(("+++", "---")):
+                  if "import " in line[1:] and cur_file and cur_file.endswith(".lean"):
+                      changed_files.add(cur_file)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"has_import_edits={'true' if changed_files else 'false'}\n")
+              f.write(f"files={' '.join(sorted(changed_files))}\n")
+          EOF
+
+      - name: Install elan
+        if: steps.changed.outputs.has_import_edits == 'true'
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Compare declarations before and after import edits
+        if: steps.changed.outputs.has_import_edits == 'true'
+        run: |
+          mkdir -p /tmp/before_oleans
+          git worktree add /tmp/base HEAD~1
+          (cd /tmp/base && lake exe cache get && lake build)
+          lake exe cache get && lake build
+          for f in ${{ steps.changed.outputs.files }}; do
+            mod="${f#src/}"
+            mod="${mod%.lean}"
+            base_olean="/tmp/base/.lake/build/lib/lean/${mod}.olean"
+            head_olean=".lake/build/lib/lean/${mod}.olean"
+            if [ -f "$base_olean" ] && [ -f "$head_olean" ]; then
+              echo "=== Comparing $mod ==="
+              lake env lean --run scripts/CompareDecls.lean "$base_olean" "$head_olean"
+            fi
+          done
