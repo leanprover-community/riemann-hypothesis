@@ -390,7 +390,7 @@ namespace IsCentralProj
 open scoped Classical in
 lemma one_sub (h : IsCentralProj e) : IsCentralProj (1 - e) :=
   ⟨h.isIdempotentElem.one_sub, fun g x ↦ by
-    simp [h.isClassFunction g x, eq_comm, one_def, single_apply]⟩
+    simp [h.isClassFunction g x, one_def, single_apply]⟩
 
 /-- Applying a ring endomorphism `σ` of `ℂ` to the coefficients of a central idempotent `e` of
 `ℂ[H]` (`H` any group) gives a central idempotent. -/
