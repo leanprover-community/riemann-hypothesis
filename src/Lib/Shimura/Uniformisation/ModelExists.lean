@@ -277,18 +277,30 @@ lemma lattice_subset_range_of_expMap_eq_torsionPoint {V : Type} [FinComplexSpace
     simpa using congrArg Rat.den hk
   simpa [N, p, Submodule.eq_bot_iff] using hN
 
-/-- Let `u` uniformise `x.groupScheme` by `Fin (abelianDim E D.Index) → ℂ`, and let `d` be the real
-basis of `E ⊗ ℝ` (as `InfinitePlace E → ℂ`) given by an integral basis of `E`. The action of
-`𝓞 E` on `x.groupScheme` lifts through `u` to an `ℝ`-linear map `G` from `E ⊗ ℝ` to the
-complex-linear maps of that space: `u.expMap (G c z) = c • u.expMap z` for `c` in `𝓞 E`. -/
+/-- Two `ℝ`-linear maps on `E ⊗ ℝ` (as `InfinitePlace E → ℂ`) that agree on `𝓞 E`
+are equal. -/
+lemma linearMap_ext_cmEmbedding {M : Type*} [AddCommMonoid M] [Module ℝ M]
+    {f g : (InfinitePlace E → ℂ) →ₗ[ℝ] M}
+    (h : ∀ c : 𝓞 E, f (cmEmbedding c) = g (cmEmbedding c)) : f = g := by
+  obtain ⟨d, hd⟩ := exists_basis_Φ (E := E)
+  exact d.ext fun i ↦ hd i ▸ h (basis E i)
+
+/-- Let `u` uniformise `x.groupScheme` by `Fin (abelianDim E D.Index) → ℂ`. The action of
+`𝓞 E` on `x.groupScheme` lifts through `u` to an `ℝ`-linear map `G` from `E ⊗ ℝ`
+(as `InfinitePlace E → ℂ`) to the complex-linear maps of that space:
+`u.expMap (G c z) = c • u.expMap z` for `c` in `𝓞 E`. -/
 lemma exists_expMap_apply_cmEmbedding_eq_smul
-    (u : Uniformisation x.groupScheme (Fin (abelianDim E D.Index) → ℂ))
-    (d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ))
-    (hd : ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val) :
+    (u : Uniformisation x.groupScheme (Fin (abelianDim E D.Index) → ℂ)) :
     ∃ G : (InfinitePlace E → ℂ) →ₗ[ℝ]
         (Fin (abelianDim E D.Index) → ℂ) →L[ℂ] Fin (abelianDim E D.Index) → ℂ,
       ∀ (c : 𝓞 E) (z : Fin (abelianDim E D.Index) → ℂ),
         u.expMap (G (cmEmbedding c) z) = c • u.expMap z := by
+  -- an integral basis of `E` is a real basis of `E ⊗ ℝ`
+  obtain ⟨d, hd⟩ :
+      ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ
+          (InfinitePlace E → ℂ),
+        ∀ i, d i = cmEmbedding (basis E i).val :=
+    exists_basis_Φ
   -- lift each element of the integral basis to a linear map of `Fin (abelianDim E D.Index) → ℂ`,
   -- and extend `ℝ`-linearly
   have h_lift (i : Module.Free.ChooseBasisIndex ℤ (𝓞 E)) :
@@ -416,13 +428,11 @@ lemma isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq
     grind
 
 /-- Given a uniformisation `u` of `x.groupScheme` and an `ℝ`-linear lift `G` of the `𝓞 E`-action
-over the real basis `d` of `E ⊗ ℝ`, lifting the `2`-torsion points `e.torsionPoint (e_j / 2)`
+to `E ⊗ ℝ`, lifting the `2`-torsion points `e.torsionPoint (e_j / 2)`
 produces a `G`-equivariant real-linear equivalence `Q : (E ⊗ ℝ)ⁿ ≃L[ℝ] ℂ^d` that lifts `e` on
 `½ (𝓞 E)ⁿ` and whose image of `Eⁿ` contains `u.lattice`. -/
 private lemma exists_realEquiv_of_cmAction
     (u : Uniformisation x.groupScheme (Fin (abelianDim E D.Index) → ℂ))
-    (d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ))
-    (hd : ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val)
     (G : (InfinitePlace E → ℂ) →ₗ[ℝ]
       (Fin (abelianDim E D.Index) → ℂ) →L[ℂ] Fin (abelianDim E D.Index) → ℂ)
     (hG : ∀ (c : 𝓞 E) (z : Fin (abelianDim E D.Index) → ℂ),
@@ -445,8 +455,9 @@ private lemma exists_realEquiv_of_cmAction
   let Q : RealVectors E D.Index ≃L[ℝ] Fin (abelianDim E D.Index) → ℂ := (LinearEquiv.ofBijective P
     (bijective_of_lattice_subset_range u P h_lat)).toContinuousLinearEquiv
   have hG_mul : ∀ c c' : InfinitePlace E → ℂ, G (c * c') = G c * G c' := by
-    refine G.map_mul_iff.mpr (ext_basis d d fun i j ↦ u.linear_ext ?_)
-    simp [← map_mul, mul_smul, hd, hG]
+    refine G.map_mul_iff.mpr (linearMap_ext_cmEmbedding fun c ↦
+      linearMap_ext_cmEmbedding fun c' ↦ u.linear_ext ?_)
+    simp [← map_mul, mul_smul, hG]
   have hQ (c : InfinitePlace E → ℂ) (w : RealVectors E D.Index) : Q (c • w) = G c (Q w) := by
     simp [Q, P, hG_mul]
   exact ⟨Q, hQ, hP, h_lat⟩
@@ -478,8 +489,6 @@ form `ξ` such that `G (cmEmbedding (star D.β)) v - x.baseHom D.β • v = ξ v
 private lemma exists_signature_vec_and_form
     (hρ : ∀ c : 𝓞 E, x.baseHom c = Φ v₀ c.val)
     (u : Uniformisation x.groupScheme (Fin (abelianDim E D.Index) → ℂ))
-    (d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ))
-    (hd : ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val)
     (G : (InfinitePlace E → ℂ) →ₗ[ℝ]
       (Fin (abelianDim E D.Index) → ℂ) →L[ℂ] Fin (abelianDim E D.Index) → ℂ)
     (hG : ∀ (c : 𝓞 E) (z : Fin (abelianDim E D.Index) → ℂ),
@@ -497,8 +506,10 @@ private lemma exists_signature_vec_and_form
   obtain ⟨Y, hY, hY_eigen, ξ, hξ⟩ := Q.surjective.exists.mp
     ((u.hasSignature_iff hG h_jac x.isGroupBaseChange (by simp) (ρ := x.baseHom)).mp h_rk)
   have hGY (c : InfinitePlace E → ℂ) : G c (Q Y) = c v₀ • Q Y := by
-    rw [← d.sum_repr c]
-    simp [sum_smul, mul_smul, hd, hY_eigen, hρ]
+    -- both sides are `ℝ`-linear in `c` and agree on `𝓞 E`
+    have h_eq : (coeLM ℝ).flip (Q Y) ∘ₗ G = (LinearMap.proj v₀).smulRight (Q Y) :=
+      linearMap_ext_cmEmbedding fun c ↦ by simp [hY_eigen, hρ]
+    exact LinearMap.congr_fun h_eq c
   exact ⟨Y, ξ, hY, hGY, fun v ↦ by simpa using hξ v⟩
 
 /-- Using the signature condition `X.signature` on a Lie chart of `x.groupScheme`, any
@@ -507,8 +518,6 @@ reflection matrix `ℓ`. -/
 private lemma exists_isPeriodMap_and_isReflection
     (hρ : ∀ c : 𝓞 E, x.baseHom c = Φ v₀ c.val)
     (u : Uniformisation x.groupScheme (Fin (abelianDim E D.Index) → ℂ))
-    (d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ))
-    (hd : ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val)
     (G : (InfinitePlace E → ℂ) →ₗ[ℝ]
       (Fin (abelianDim E D.Index) → ℂ) →L[ℂ] Fin (abelianDim E D.Index) → ℂ)
     (hG : ∀ (c : 𝓞 E) (z : Fin (abelianDim E D.Index) → ℂ),
@@ -517,7 +526,7 @@ private lemma exists_isPeriodMap_and_isReflection
     (hQ : ∀ (c : InfinitePlace E → ℂ) (w : RealVectors E D.Index), Q (c • w) = G c (Q w)) :
     ∃ ℓ : Matrix D.Index D.Index ℂ, IsPeriodMap ℓ Q ∧ IsReflection ℓ := by
   have hβ : (Φ v₀ D.β.val).im ≠ 0 := by simpa [conj_eq_iff_im] using D.emb_star_beta_ne
-  obtain ⟨Y, ξ, hY, hGY, hξ⟩ := exists_signature_vec_and_form hρ u d hd G hG Q
+  obtain ⟨Y, ξ, hY, hGY, hξ⟩ := exists_signature_vec_and_form hρ u G hG Q
   let η (j : D.Index) : ℂ := ξ (Q (Pi.single j 1))
   have h_rank (w : RealVectors E D.Index) :
       G (cmEmbedding (star D.β)) (Q w) - x.baseHom D.β • Q w = (η ⬝ᵥ (w · v₀)) • Q Y :=
@@ -549,18 +558,13 @@ lemma exists_torusModel
   -- back by `Q` is given by a reflection at `v₀`; then `exists_torusModel_of_isPeriodMap` gives the
   -- model.
   obtain ⟨u⟩ := x.isProjEmbedding.nonempty_uniformisation x.smoothOfRelativeDimension
-  -- an integral basis of `E` is a real basis of `E ⊗ ℝ`
-  obtain ⟨d, hd⟩ :
-      ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
-        ∀ i, d i = cmEmbedding (basis E i).val :=
-    exists_basis_Φ
-  obtain ⟨G, hG⟩ := exists_expMap_apply_cmEmbedding_eq_smul u d hd
-  obtain ⟨Q, hQ, hP, h_lat⟩ := exists_realEquiv_of_cmAction e u d hd G hG
+  obtain ⟨G, hG⟩ := exists_expMap_apply_cmEmbedding_eq_smul u
+  obtain ⟨Q, hQ, hP, h_lat⟩ := exists_realEquiv_of_cmAction e u G hG
   have h_smul (c : 𝓞 E) (w : RealVectors E D.Index) :
       u.expMap (Q (cmEmbedding c.val • w)) = c • u.expMap (Q w) := by simp [hQ, hG]
   -- `u.expMap ∘ Q` sends `y` to the torsion point of `e` at the class of `m *ᵥ y`
   obtain ⟨m, h_ev⟩ := exists_matrix_torsionPoint_eq_expMap e u Q hP h_smul
-  obtain ⟨ℓ, h_per, h_refl⟩ := exists_isPeriodMap_and_isReflection hρ u d hd G hG Q hQ
+  obtain ⟨ℓ, h_per, h_refl⟩ := exists_isPeriodMap_and_isReflection hρ u G hG Q hQ
   obtain ⟨g, period, model, h_model⟩ := exists_torusModel_of_isPeriodMap e hρ u Q h_per h_smul h_ev
     h_lat
   exact ⟨g, ℓ, abelianDim E D.Index, period, model, h_model, h_refl⟩
