@@ -896,6 +896,60 @@ lemma isAdelicHol_star_goodForms (F : D.goodForms (D.spaceW j)) :
     using!
     fun g ↦ .sum _ fun _ ↦ isAdelicHol_pairTheta (hol _) g
 
+/-- Reproduction on `(W_j, V°)`. Suppose the quotient of minors of weight `kernelWeight j` is
+integrable. Then for each point `g` there is a form `ζ` on `V°` such that, for every rapidly
+decreasing `ψ` of level `ϖ²`, the integral of `ψ(g h)` against this quotient over the real
+points `h` is the integral of `ψ` against the pairing of `ζ` with the theta kernel. The translates
+of the polynomial of the highest vector lie in the span of the polynomials of the Weyl module, so
+the coefficients of the reproducing formula collect into the one form `ζ`. -/
+private lemma exists_reproducing_thetaKernel
+    (h_int : MeasureTheory.Integrable (holMinorsPi (D.signsW j) (kernelWeight j)))
+    (g : New.G D.E (D.signsW j)) :
+    ∃ ζ : D.SecondFactorClasses → WeylIndexFamily (fun _ : D.Φ ↦ D.SecondFactorIndex)
+        (untwistedDescentPair j).colsMinus → ℂ,
+      ∀ ψ ∈ rapidOfLevel (D.spaceW j) (D.piM ^ 2),
+        ∫ h : GInf D.E (D.signsW j),
+          ψ (g * (h, 1)) * holMinorsPi (D.signsW j) (kernelWeight j) h =
+        ∫ x, ψ x * thetaKernelPairing j ζ x ∂(D.spaceW j).quotMeasure := by
+  classical
+  have fit : (D.descentPair .one j).FitsParams D.paramW := D.fitsParams_descentPair .one j
+  have rank_lt : 2 * card D.RowIndex < card D.SecondFactorIndex := by
+    rw [D.card_rowIndex, card_sum, D.card_rowIndex, Fintype.card_fin, D.t_eq_five_mul_r]
+    have := D.hundred_mul_m_add_nine_lt_k; have := D.r_add_one; omega
+  -- The reproducing formula, for the basis polynomials `Q` in the negative letters; their span
+  -- holds the translates of the highest vector.
+  let Q := fockLetters (D.signsW j) (untwistedDescentPair j).numbering (-1) ∘
+    nablaBasis ℂ (fun _ : D.Φ ↦ D.SecondFactorIndex) (untwistedDescentPair j).colsMinus
+  obtain ⟨top_ne, top_hol⟩ := letterPoly_highestVector_mem_holomorphicData
+    (n' := D.SecondFactorIndex) (γ := fun _ ↦ Exchange.negCount (D.signsW j))
+    (w := fun _ ↦ D.m / 2 - j) isPosFirstOrder_orderW
+    (paramW_lt_of_orderW_lt 1) (fit.paramsCorrespond 1).hasGap_left.injective (fit.numbering_eq 1) _
+    fit.colsMinus_eq_zero
+  obtain ⟨a, repro⟩ := reproducing_formula_modKernel isPosFirstOrder_orderW
+    (D.ideal_untwistedModulus_eq_span (c := 2))
+    (nonempty_modulus_places (ϑ := TameChar.one) (b := false)) (D.spaceW j)
+    (hasWeight_upsilonU1_pow _) (hasWeight_upsilonU1_zpow (D.m / 2 - j))
+    (isKDominant_kernelWeight j) h_int rank_lt .inl top_ne top_hol (fun _ ↦ Q)
+    (fun _ _ ↦ by
+      -- `letterPoly` is `fockLetters` after `toPoly`.
+      rw [letterPoly, LinearMap.comp_apply, AlgHom.toLinearMap_apply, realPairWeil_fockLetters]
+      -- The translate of a `toPoly` is a combination of the `Q`; `clear` keeps the search short.
+      clear * -
+      aesop (add safe sum_mem, simp [Q, toPoly, linearCombination_apply])) g
+  -- The value of `ζ` at a class `p` is the conjugate of a vector `v p` whose polynomial is the
+  -- combination of the basis polynomials with coefficients `a (p, ·)`.
+  have h_vec (p : D.SecondFactorClasses) : ∃ v, toPoly _ (untwistedDescentPair j).colsMinus v =
+      ∑ i, a (p, i) • nablaBasis ℂ _ _ i :=
+    range_toPoly.ge (sum_smul_mem _ _ fun _ _ ↦ prod_tableauPoly_mem_nabla)
+  choose v hv using h_vec
+  refine ⟨fun p ↦ star (v p), fun ψ hψ ↦ (repro ψ hψ).trans ?_⟩
+  rw [← integral_mul_sum_const_mul fun p ↦ mul_modKernel_mem_rapidOfLevel
+    D.ideal_untwistedModulus_eq_span (fun _ _ ↦ rfl) hψ ..]
+  simp only [thetaKernelPairing, Q, ← modKernelBilin_apply, letterPoly, hv, Fintype.sum_prod_type,
+    star_star, LinearMap.comp_apply, map_sum, map_smul, smul_eq_mul, AlgHom.toLinearMap_apply,
+    Function.comp_apply]
+  rfl
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum in
 /-- Let `1 ≤ j ≤ m`, let `F` be a good form on `W_j = D.spaceW j`, and write `F_i = choiceFn j i`
@@ -918,62 +972,28 @@ lemma integral_mul_sum_choiceFn_eq_zero (F : D.goodForms (D.spaceW j))
     ∫ h : GInf D.E (D.signsW j), (F : New.G D.E (D.signsW j) → ℂ) (g * (h, 1)) *
       (∑ i : ChoiceIndex j, c i * choiceFn j i (g * (h, 1))) *
       holMinorsPi (D.signsW j) (kernelWeight j) h = 0 := by
-  classical
-  have fit : (D.descentPair .one j).FitsParams D.paramW := D.fitsParams_descentPair .one j
   have prod_level (i : ChoiceIndex j) :
       F.val.val.val * choiceFn j i ∈ rapidOfLevel (D.spaceW j) (D.piM ^ 2) :=
     mul_choiceFn_mem_rapidOfLevel F i
-  have rank_lt : 2 * card D.RowIndex < card D.SecondFactorIndex := by
-    rw [D.card_rowIndex, card_sum, D.card_rowIndex, Fintype.card_fin, D.t_eq_five_mul_r]
-    have := D.hundred_mul_m_add_nine_lt_k; have := D.r_add_one; omega
-  -- Reproduction on `(W_j, V°)`, for the basis polynomials `Q` in the negative letters; their span
-  -- holds the translates of the highest vector.
-  let Q := fockLetters (D.signsW j) (untwistedDescentPair j).numbering (-1) ∘
-    nablaBasis ℂ (fun _ : D.Φ ↦ D.SecondFactorIndex) (untwistedDescentPair j).colsMinus
-  obtain ⟨top_ne, top_hol⟩ := letterPoly_highestVector_mem_holomorphicData
-    (n' := D.SecondFactorIndex)
-    (γ := fun _ ↦ Exchange.negCount (D.signsW j)) (w := fun _ ↦ D.m / 2 - j) isPosFirstOrder_orderW
-    (paramW_lt_of_orderW_lt 1) (fit.paramsCorrespond 1).hasGap_left.injective (fit.numbering_eq 1) _
-    fit.colsMinus_eq_zero
-  obtain ⟨a, repro⟩ := reproducing_formula_modKernel isPosFirstOrder_orderW
-    (D.ideal_untwistedModulus_eq_span (c := 2))
-    (nonempty_modulus_places (ϑ := TameChar.one) (b := false)) (D.spaceW j)
-    (hasWeight_upsilonU1_pow _) (hasWeight_upsilonU1_zpow (D.m / 2 - j))
-    (isKDominant_kernelWeight j) h_int rank_lt .inl top_ne top_hol (fun _ ↦ Q)
-    (fun _ _ ↦ by
-      -- `letterPoly` is `fockLetters` after `toPoly`.
-      rw [letterPoly, LinearMap.comp_apply, AlgHom.toLinearMap_apply, realPairWeil_fockLetters]
-      -- The translate of a `toPoly` is a combination of the `Q`; `clear` keeps the search short.
-      clear * -
-      aesop (add safe sum_mem, simp [Q, toPoly, linearCombination_apply])) g
-  refine (repro _ (mul_sum_mem_rapidOfLevel prod_level)).trans
-    (sum_eq_zero fun p _ ↦ mul_eq_zero_of_right _ ?_)
-  -- The pairing of `F ∑ c_i F_i` with a kernel is a combination of the pairings of the `F F_i`,
-  -- and each of these is that of `h_orth` for `ζ` supported at one class, where its value is the
-  -- conjugate of a vector `v` whose polynomial is the basis polynomial.
-  let K (x : New.G D.E (D.signsW j)) : ℂ :=
-    modKernelStdSpace (D.spaceW j) (upsilonU1 ^ Exchange.negCount (D.signsW j))
-      (upsilonU1 ^ (D.m / 2 - j : ℤ)) (D.untwistedModulus 2)
-      (Pi.single (inclMatrix (D.untwistedModulus 2).ResidueRing .inl) 1) (Q p.2) x p.1.out
-  obtain ⟨v, hv⟩ : ∃ v, toPoly _ (untwistedDescentPair j).colsMinus v = nablaBasis ℂ _ _ p.2 :=
-    range_toPoly.ge prod_tableauPoly_mem_nabla
-  have h_theta (x : New.G D.E (D.signsW j)) :
-    thetaKernelPairing j (Pi.single p.1 (star v)) x = K x := by
-    simp [thetaKernelPairing, K, Q, ← modKernelBilin_apply, apply_ite, letterPoly, hv, nablaBasis,
-      Pi.single_apply]
-    rfl
-  have h_pair (i : ChoiceIndex j) :
-      ∫ x, F.val.val x * (choiceFn j i * K) x ∂(D.spaceW j).quotMeasure = 0 := by
-    simpa [h_theta, mul_assoc] using! h_orth i (Pi.single p.1 (star v))
-  calc ∫ x, (F.val.val.val * fun y ↦ ∑ i, c i * choiceFn j i y) x * K x ∂(D.spaceW j).quotMeasure
-    _ = ∫ x, F.val.val x * ∑ i, c i * (choiceFn j i * K) x ∂(D.spaceW j).quotMeasure := by
-      simp [mul_assoc, sum_mul]
-    _ = ∑ i, c i * ∫ x, F.val.val x * (choiceFn j i * K) x ∂(D.spaceW j).quotMeasure := by
-      refine integral_mul_sum_const_mul (a := D.piM ^ 2) fun i ↦ ?_
-      rw [← mul_assoc]
-      exact mul_modKernel_mem_rapidOfLevel D.ideal_untwistedModulus_eq_span (fun _ _ ↦ rfl)
-        (prod_level i) ..
-    _ = 0 := by simp only [h_pair, mul_zero, sum_const_zero]
+  -- Reproduction on `(W_j, V°)`, with one form `ζ` for all `ψ`; `h_orth` is applied to it.
+  obtain ⟨ζ, h_repro⟩ := exists_reproducing_thetaKernel h_int g
+  have pair_level (i : ChoiceIndex j) :
+      F.val.val.val * (choiceFn j i * thetaKernelPairing j ζ) ∈
+        rapidOfLevel (D.spaceW j) (D.piM ^ 2) := by
+    -- The pairing is a finite sum of theta kernels.
+    rw [← mul_assoc]
+    simpa [thetaKernelPairing] using! mul_sum_mem_rapidOfLevel (c := 1)
+      fun p : D.SecondFactorClasses ↦ mul_modKernel_mem_rapidOfLevel
+        D.ideal_untwistedModulus_eq_span (fun _ _ ↦ rfl) (prod_level i) _ _ (1, p.out)
+  calc ∫ h, (F.val.val.val * fun y ↦ ∑ i, c i * choiceFn j i y) (g * (h, 1)) *
+        holMinorsPi (D.signsW j) (kernelWeight j) h
+    _ = ∫ x, (F.val.val.val * fun y ↦ ∑ i, c i * choiceFn j i y) x * thetaKernelPairing j ζ x
+          ∂(D.spaceW j).quotMeasure := h_repro _ (mul_sum_mem_rapidOfLevel prod_level)
+    _ = ∫ x, F.val.val x * ∑ i, c i * (choiceFn j i * thetaKernelPairing j ζ) x
+          ∂(D.spaceW j).quotMeasure := by simp [mul_assoc, sum_mul]
+    _ = ∑ i, c i * ∫ x, F.val.val x * (choiceFn j i * thetaKernelPairing j ζ) x
+          ∂(D.spaceW j).quotMeasure := integral_mul_sum_const_mul pair_level
+    _ = 0 := by simp [← mul_assoc, h_orth]
 
 /-- Products span. For admissible data `D` and `1 ≤ j ≤ m`, let `W_j = D.spaceW j` be the diagonal
 hermitian space with signs `D.signsW j` and let `V°` be the definite space with index set
