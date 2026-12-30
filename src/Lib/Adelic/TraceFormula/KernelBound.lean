@@ -13,7 +13,6 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.TraceFormula.Stretch
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
-import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
 
 /-!

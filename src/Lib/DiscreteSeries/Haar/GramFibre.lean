@@ -4,10 +4,14 @@ import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Fiber
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.Measure.FibreMeasure
-public import Lib.DiscreteSeries.Haar.GramPolar
+public import Lib.DiscreteSeries.Haar.CayleyChart
+public import Lib.DiscreteSeries.Haar.GramCoordinates
+import Lib.DiscreteSeries.Haar.Reindex
 import Lib.Adelic.Adeles.AdditiveCharacter
 
 /-!
@@ -31,8 +35,6 @@ Notions from other files:
   map `π` over the point `b`.
 * `New.gramCoords J Y`: the real coordinates of the hermitian matrix `Yᴴ J Y`; `New.hermOfReal t` is
   the hermitian matrix with coordinates `t`.
-* `New.IsGramSection J V σ`: a differentiable section `σ` of the Gram map on the open set `V` of
-  coordinates, with invertible values.
 * `joinCols e (E₁, E₂)`, `joinCol e (E, v)`: the matrix with the columns of `E₁` and `E₂`, or of `E`
   and `v`, in the places given by `e`; `inclMatrix ℂ u` has the columns `e_{u k}`.
 
@@ -64,88 +66,71 @@ def LeGramFiber (E : Matrix ι n ℂ) (m : Measure (U J)) : Prop :=
   IsLeFiberMeasure volume volume (gramCoords J) (gramCoords J E)
     (m.map fun g : U J ↦ g.val.val * E)
 
-omit [IsHermitianInvolution J] in
-/-- For a section `σ` of the Gram map on `V`, the factor `γ = Y σ(T)⁻¹` depends continuously on
-the matrix `Y` with Gram coordinates `T` in `V`. -/
-theorem IsGramSection.continuousOn_mul_inv {V : Set (Matrix ι ι ℝ)}
-    {σ : Matrix ι ι ℝ → Matrix ι ι ℂ} (hσ : IsGramSection J V σ) :
-    ContinuousOn (fun Y : Matrix ι ι ℂ ↦ Y * (σ (gramCoords J Y))⁻¹) (gramCoords J ⁻¹' V) := by
-  intro Y hY
-  have h_section :=
-    (hσ.differentiableAt hY).continuousAt.comp (continuous_gramCoords J).continuousAt
-  have h_inv := h_section.matrix_inv ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).ne_zero
-  exact (continuousAt_id.mul h_inv).continuousWithinAt
+/-- `New.LeGramFiber` in Tau Ceti's coordinates: number the columns by `e` and the basis by `f`, and
+read hermitian matrices as such instead of by their real coordinates. -/
+private theorem leGramFiber_iff {ι' : Type} [Fintype ι'] {k : ℕ} (f : ι ≃ ι') (e : n ≃ Fin k)
+    (hJ : (Matrix.reindex f f J).IsHermitian) (E : Matrix ι n ℂ) (m : Measure (U J)) :
+    LeGramFiber J E m ↔ IsLeFiberMeasure volume (TauCeti.hermitianLebesgue k) hJ.gram
+      (hJ.gram (Matrix.reindex f e E)) (m.map fun g ↦ Matrix.reindex f e (g.val.val * E)) := by
+  classical
+  obtain ⟨φ, hφ, hφ_apply⟩ := exists_measurePreserving_hermitianEquiv e
+  have h := isLeFiberMeasure_iff_of_homeomorph (l := m.map fun g : U J ↦ g.val.val * E) (x := E)
+    (measurePreserving_matrixReindex f e) hφ (continuous_gramCoords J).measurable
+    hJ.measurable_gram fun Y ↦ Subtype.ext <| (hφ_apply _).trans <| by
+      rw [hermOfReal_gramCoords IsHermitianInvolution.isHermitian, IsHermitian.coe_gram]
+      simp [submatrix_mul_equiv]
+  rwa [Measure.map_map (by fun_prop) (by fun_prop)] at h
 
-/-- On every open set `O` of `U(J)`, a measure `m` that is at most the fibre measure `dY / dT` of
-the Gram map at `1` is at most `vol U(r) / 2 ^ r` times the Haar measure of `O`. -/
-private lemma LeGramFiber.apply_le_of_isOpen {m : Measure (U J)}
-    (h_fibre : LeGramFiber J (1 : Matrix ι ι ℂ) m) {O : Set (U J)} (hO : IsOpen O) :
-    m O ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * volume O := by
-  -- Test against the indicator function of the open set `W` of the `γ σ(T)` with `γ` in `O` and
-  -- `T` in `V`.
-  obtain ⟨V, σ, hσ, h_base, hσ_base⟩ := exists_isGramSection J
-  obtain ⟨O', hO', hO_eq⟩ := isClosedEmbedding_U.isInducing.isOpen_iff.1 hO
-  let W : Set (Matrix ι ι ℂ) :=
-    gramCoords J ⁻¹' V ∩ (fun Y ↦ Y * (σ (gramCoords J Y))⁻¹) ⁻¹' O'
-  have hW : IsOpen W := hσ.continuousOn_mul_inv.isOpen_inter_preimage
-    (hσ.isOpen.preimage (continuous_gramCoords J)) hO'
-  let K : Matrix ι ι ℂ → ℝ≥0∞ := W.indicator fun _ ↦ 1
-  have hK : Measurable K := measurable_const.indicator hW.measurableSet
-  have h_slice (μ : Measure (U J)) (t : Matrix ι ι ℝ) (ht : t ∈ V) :
-      ∫⁻ g : U J, K (g.val.val * σ t) ∂μ = μ O := by
-    have h_pre : (fun g : U J ↦ g.val.val * σ t) ⁻¹' W = O := Set.ext fun g ↦ by
-      simp [W, ← hO_eq, gramCoords_U_mul, hσ.gramCoords_eq ht, ht,
-        mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 (hσ.isUnit ht))]
-    rw [← lintegral_indicator_one hO.measurableSet, ← h_pre]
-    exact lintegral_congr fun g ↦ (Set.indicator_comp_right _).symm
-  calc m O = ∫⁻ g : U J, K (g.val.val * 1) ∂m := by rw [← h_slice m _ h_base, hσ_base]
-    _ = ∫⁻ Y, K Y ∂m.map (fun g : U J ↦ g.val.val * 1) := (lintegral_map hK (by fun_prop)).symm
-    _ ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * volume O := by
-      refine IsLeFiberMeasure.lintegral_le h_fibre
-        (hW.lowerSemicontinuous_indicator zero_le_one) ?_
-      filter_upwards [eventually_smallSets_subset.2 (hσ.isOpen.mem_nhds h_base)]
-        with S hS hS_open
-      rw [(hσ.mono hS_open hS).lintegral_eq hK,
-        setLIntegral_congr_fun hS_open.measurableSet fun t ht ↦ h_slice volume t (hS ht),
-        setLIntegral_const, mul_assoc]
+/-- `New.LeGramFiber` for the bases with Gram matrix `J`, in terms of Tau Ceti's unitary group. -/
+private theorem leGramFiber_one_iff
+    (hJ : (Matrix.reindex (equivFin ι) (equivFin ι) J).IsHermitian) (m : Measure (U J)) :
+    LeGramFiber J (1 : Matrix ι ι ℂ) m ↔
+      IsLeFiberMeasure volume (TauCeti.hermitianLebesgue (card ι)) hJ.gram (hJ.gram 1)
+        ((m.map (reindexU J (equivFin ι))).map fun g ↦ g.val.val) := by
+  rw [leGramFiber_iff (equivFin ι) (equivFin ι) hJ,
+    Measure.map_map unitaryGroupOf.continuous_val.measurable (reindexU J _).continuous.measurable]
+  simp only [Matrix.mul_one, reindex_apply, submatrix_one_equiv]
+  rfl
+
+/-- The normalisations agree: `vol U(r) / 2 ^ r` times the measure of `U J` is `2 ^ (-r)` times
+Tau Ceti's Cayley measure. -/
+private theorem map_reindexU_smul_volume :
+    (ENNReal.ofReal (volU (card ι) / 2 ^ card ι) • (volume : Measure (U J))).map
+        (reindexU J (equivFin ι)) =
+      ((2 : ℝ≥0∞) ^ card ι)⁻¹ • unitaryGroupOf.cayleyMeasure
+        (Matrix.reindex (equivFin ι) (equivFin ι) J) (TauCeti.skewHermitianLebesgue (card ι)) := by
+  refine (Measure.map_smul _ (reindexU J _).continuous.measurable.aemeasurable).trans ?_
+  have h_vol : ENNReal.ofReal (volU (card ι)) ≠ 0 := (ofReal_pos.2 (volU_pos _)).ne'
+  rw [(measurePreserving_reindexU J).map_eq, smul_smul, ENNReal.ofReal_div_of_pos (by positivity),
+    ENNReal.div_eq_inv_mul, mul_assoc, ENNReal.mul_inv_cancel h_vol ofReal_ne_top]
+  simp [ENNReal.ofReal_pow]
 
 /-- A measure `m` on `U(J)` that is at most the fibre measure `dY / dT` of the Gram map on the bases
 with Gram matrix `J` is at most `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is
 the `volume` of `U(J)`. Here `r` is the size of `J` and `vol U(r) = volU r`. -/
 theorem LeGramFiber.le_haar {m : Measure (U J)} (h_fibre : LeGramFiber J (1 : Matrix ι ι ℂ) m) :
     m ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) • volume := by
-  -- Pass from open sets (`apply_le_of_isOpen`) to arbitrary sets by outer regularity of Haar
-  -- measure.
-  set c : ℝ≥0∞ := ENNReal.ofReal (volU (card ι) / 2 ^ card ι)
-  have h_regular : (c • (volume : Measure (U J))).OuterRegular := .smul _ ofReal_ne_top
-  refine Measure.le_iff.2 fun A _ ↦ ?_
-  rw [A.measure_eq_iInf_isOpen (c • volume)]
-  exact le_iInf₂ fun O hAO ↦ le_iInf fun hO ↦
-    (measure_mono hAO).trans (h_fibre.apply_le_of_isOpen hO)
+  have hJ : (Matrix.reindex (equivFin ι) (equivFin ι) J).IsHermitian :=
+    (IsHermitianInvolution.isHermitian (J := J)).submatrix _
+  have h := unitaryGroupOf.le_inv_two_pow_smul_cayleyMeasure_of_isLeFiberMeasure hJ
+    IsHermitianInvolution.mul_self ((leGramFiber_one_iff hJ m).1 h_fibre)
+  rw [← map_reindexU_smul_volume] at h
+  -- Pull the inequality back along `reindexU`.
+  let φ := (reindexU J (equivFin ι)).toMeasurableEquiv
+  have h' := Measure.map_mono h φ.symm.measurable
+  change (m.map φ).map φ.symm ≤ (Measure.map φ _).map φ.symm at h'
+  rwa [φ.map_symm_map, φ.map_symm_map] at h'
 
 /-- The measure `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is the `volume` of
 `U(J)`, is at most the fibre measure `dY / dT` of the Gram map on the bases with Gram matrix `J`
 (`New.LeGramFiber`). Here `r` is the size of `J` and `vol U(r) = volU r`. -/
 theorem leGramFiber_haar :
     LeGramFiber J (1 : Matrix ι ι ℂ) (ENNReal.ofReal (volU (card ι) / 2 ^ card ι) • volume) := by
-  -- The products `g σ(T)` are coordinates near the bases with Gram matrix `J`, and the volume in
-  -- them is `c` times the product of the Haar measure and `dT`.
-  obtain ⟨V, σ, hσ, h_base, hσ_base⟩ := exists_isGramSection J
-  set c : ℝ≥0∞ := ENNReal.ofReal (volU (card ι) / 2 ^ card ι)
-  set T : Matrix ι ι ℝ := gramCoords J (1 : Matrix ι ι ℂ)
-  have σ_meas : Measurable σ := hσ.measurable
-  have h_gram : ∀ t ∈ V, ∀ g : U J, gramCoords J (g.val.val * σ t) = t := fun t ht g ↦
-    (gramCoords_U_mul g _).trans (hσ.gramCoords_eq ht)
-  have σ_cont : ContinuousAt σ T := (hσ.differentiableAt h_base).continuousAt
-  have h_fibre : IsLeFiberMeasure volume volume (gramCoords J) T
-      ((volume.withDensity fun _ : U J ↦ c).map fun g : U J ↦ g.val.val * σ T) := by
-    refine isLeFiberMeasure_of_coordinates (ψ := fun t (g : U J) ↦ g.val.val * σ t)
-      (w := fun _ _ ↦ c) (by fun_prop) (by fun_prop) measurable_const (hσ.isOpen.mem_nhds h_base)
-      (fun t ht ↦ .of_forall fun g _ ↦ h_gram t ht g)
-      (.of_forall fun g ↦ ⟨by fun_prop, continuousAt_const⟩) fun K hK ↦ ?_
-    simp only [lintegral_const_mul' c _ ofReal_ne_top]
-    exact (hσ.lintegral_eq hK).ge.trans (setLIntegral_le_lintegral _ _)
-  rwa [withDensity_const, hσ_base] at h_fibre
+  have hJ : (Matrix.reindex (equivFin ι) (equivFin ι) J).IsHermitian :=
+    (IsHermitianInvolution.isHermitian (J := J)).submatrix _
+  rw [leGramFiber_one_iff hJ, map_reindexU_smul_volume]
+  exact unitaryGroupOf.isLeFiberMeasure_map_inv_two_pow_smul_cayleyMeasure hJ
+    IsHermitianInvolution.mul_self
 
 /-! ### Choosing vectors in turn -/
 
@@ -215,6 +200,13 @@ theorem leFiberMeasure_conjTranspose_mul_mul {E : Matrix ι n₁ ℂ} {R : Matri
   exact isLeFiberMeasure_of_measurePreserving
     (measurePreserving_mul_mul_add_mul hE hR h_orth h_card) (by fun_prop) h_proj
     fun _ ↦ Continuous.continuousAt (by fun_prop)
+
+omit [DecidableEq n] in
+/-- Left multiplication by an element of the unitary group `U J` preserves Lebesgue measure on
+tuples of vectors. -/
+theorem measurePreserving_U_mul (g : U J) :
+    MeasurePreserving fun y : Matrix ι n ℂ ↦ (g : Matrix ι ι ℂ) * y :=
+  measurePreserving_mul_left_of_norm_det_eq_one (U.norm_det g)
 
 omit [Fintype n] [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] in
 /-- Choosing `g` with law `m` and completing `g E₁` by further columns with the Lebesgue measure, in

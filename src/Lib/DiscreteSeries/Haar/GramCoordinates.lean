@@ -2,7 +2,6 @@ module
 
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Instances.Matrix
@@ -261,17 +260,6 @@ theorem lintegral_eq_det_mul_comp_congruence [Fintype n] {C : Matrix n n ℂ} (h
   simp [lintegral_eq_abs_det_mul_comp volume h_ne fun t ↦ G (hermOfReal t), h_det, h_herm,
     ENNReal.ofReal_pow]
 
-/-- The derivative of the Gram matrix `σᴴ J σ` of a differentiable family `σ` of matrices is
-`σᴴ J dσ + dσᴴ J σ`, read in the coordinates of `gramCoords`. -/
-theorem hasFDerivAt_gramCoords {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [DecidableEq ι] (J : Matrix ι ι ℂ) {σ : V → Matrix ι ι ℂ} {σ' : V →L[ℝ] Matrix ι ι ℂ} {t : V}
-    (hσ : HasFDerivAt σ σ' t) : ∃ D : V →L[ℝ] Matrix ι ι ℝ,
-      HasFDerivAt (fun x : V ↦ gramCoords J (σ x)) D t ∧
-      ∀ v : V, D v = skewCoords (I • ((σ t)ᴴ * J * σ' v + (σ' v)ᴴ * J * σ t)) :=
-  -- the product rule, followed by the linear map `skewCoords`
-  ⟨_, skewCoords.toContinuousLinearMap.hasFDerivAt.comp t
-    (((hσ.star.mul_const' J).mul' hσ).const_smul I), fun _ ↦ rfl⟩
-
 /-- The isomorphism `(t, s) ↦ S + T / 2` onto the complex matrices, where `S` is the skew-hermitian
 matrix with coordinates `s` and `T` the hermitian matrix with coordinates `t`. The inverse reads
 `T = Z + Zᴴ` and `S = (Z - Zᴴ) / 2`. -/
@@ -301,11 +289,6 @@ def skewAddHerm : (Matrix n n ℝ × Matrix n n ℝ) ≃ₗ[ℝ] Matrix n n ℂ 
 /-- Evaluation of `skewAddHerm` on a pair `(t, s)`: `skewOfReal s + 2⁻¹ • hermOfReal t`. -/
 theorem skewAddHerm_apply (t s : Matrix n n ℝ) :
     skewAddHerm (t, s) = skewOfReal s + (2⁻¹ : ℂ) • hermOfReal t := rfl
-
-/-- Evaluation of the inverse of `skewAddHerm` on `Z`: the pair
-`(skewCoords (I • (Z + Zᴴ)), skewCoords (2⁻¹ • (Z - Zᴴ)))`. -/
-theorem skewAddHerm_symm_apply (Z : Matrix n n ℂ) :
-    skewAddHerm.symm Z = (skewCoords (I • (Z + Zᴴ)), skewCoords ((2⁻¹ : ℂ) • (Z - Zᴴ))) := rfl
 
 omit [DecidableEq n] in
 /-- Scaling the entries of a real matrix by numbers `c a b` is a linear map with determinant
@@ -401,15 +384,6 @@ theorem lintegral_eq_skewOfReal_add_hermOfReal {K : Matrix n n ℂ → ℝ≥0�
   rw [lintegral_eq_comp_skewAddHerm hK, volume_eq_prod, lintegral_prod]
   · simp only [skewAddHerm_apply]
   · exact (hK.comp skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable).aemeasurable
-
-/-- In the coordinates `(t, s) ↦ skewOfReal s + 2⁻¹ • hermOfReal t`, Lebesgue measure
-on complex matrices is the image of `2 ^ (-card n)` times Lebesgue measure on the pairs. -/
-theorem measurePreserving_skewAddHerm :
-    MeasurePreserving (skewAddHerm (n := n)) ((2 ^ card n : ℝ≥0∞)⁻¹ • volume) volume := by
-  have hm : Measurable (skewAddHerm (n := n)) :=
-    skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable
-  refine ⟨hm, ext_of_lintegral _ fun K hK ↦ ?_⟩
-  rw [lintegral_map hK hm, lintegral_smul_measure, smul_eq_mul, ← lintegral_eq_comp_skewAddHerm hK]
 
 /-! ### Blocks -/
 
