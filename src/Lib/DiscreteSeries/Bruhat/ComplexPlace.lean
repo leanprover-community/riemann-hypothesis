@@ -1,7 +1,6 @@
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
-public import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Polar
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
