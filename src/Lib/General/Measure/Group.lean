@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Group.Defs
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
