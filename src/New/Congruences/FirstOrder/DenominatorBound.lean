@@ -912,10 +912,10 @@ theorem exists_operator_det_clearingBound {P : Parameters} {D : Data P} {ℓ : �
   obtain ⟨v, hv, -⟩ := h_gen
   obtain ⟨c, -, hc, -⟩ := IsLiftGenerator.exists_type hv
   have h_rank_pos : 1 ≤ card r := hc.odd.1.pos
-  obtain ⟨h_r_le, h_rankDiff_le⟩ := hc.rank_le
+  obtain ⟨-, h_rankDiff_le⟩ := hc.rank_le
   have h_budget : liftValuationBound ℓ O (twistError ℓ D) (twistError ℓ D) +
       padicValNat ℓ D.chosenGroupOrder ≤ card r * clearingBound D ℓ :=
-    add_denominatorError_le_mul_clearingBound ⟨h_rank_pos, h_r_le⟩ h_rankDiff_le le_rfl le_rfl
+    add_denominatorError_le_mul_clearingBound h_rank_pos h_rankDiff_le le_rfl le_rfl
   obtain ⟨Λ, h_eig, h_int⟩ :=
     exists_operator_ellVal_le_liftValuationBound ϑ hϑ ENNReal.coe_ne_top h_span
   refine ⟨(D.chosenGroupOrder : ℂ) • Λ, ?_, fun y' hy' hy'_test ↦ ?_, fun y y' hy hy' hy'_test ↦ ?_⟩

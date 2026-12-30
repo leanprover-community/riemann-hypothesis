@@ -153,13 +153,13 @@ noncomputable def clearingBound : NNReal :=
 
 variable {D ℓ}
 
-/-- Let `1 ≤ r' ≤ D.r` and `t' ≤ D.t`. Let `sel` and `ram` be at most the allowance
+/-- Let `1 ≤ r'` and `t' ≤ D.t`. Let `sel` and `ram` be at most the allowance
 `e'_ℓ = twistError ℓ D`. Then `sel + 2 t' ram + r' loc_ℓ + e_ℓ + v_ℓ(N) ≤ r' β_ℓ`. Here
 `N = D.chosenGroupOrder` is a product of orders of general linear groups over residue fields,
 `loc_ℓ = localDefectBound D ℓ` bounds the local defect above `ℓ` per unit of rank,
 `e_ℓ = denominatorError D ℓ` is an error term, and `β_ℓ = clearingBound D ℓ` is by definition
 `loc_ℓ + (1 + 2 D.t) e'_ℓ + e_ℓ + v_ℓ(N)`. -/
-lemma add_denominatorError_le_mul_clearingBound {r' t' : ℕ} (hr' : r' ∈ Set.Icc 1 D.r)
+lemma add_denominatorError_le_mul_clearingBound {r' t' : ℕ} (hr' : 1 ≤ r')
     (ht' : t' ≤ D.t) {sel ram : ℝ≥0∞} (h_sel : sel ≤ twistError ℓ D)
     (h_ram : ram ≤ twistError ℓ D) :
     sel + 2 * t' * ram + r' * localDefectBound D ℓ + denominatorError D ℓ +
@@ -167,7 +167,7 @@ lemma add_denominatorError_le_mul_clearingBound {r' t' : ℕ} (hr' : r' ∈ Set.
   set err : ℝ≥0∞ := ↑(twistError ℓ D)
   set loc : ℝ≥0∞ := ↑(localDefectBound D ℓ)
   set v : ℝ≥0∞ := ↑(padicValNat ℓ D.chosenGroupOrder)
-  have h_one : (1 : ℝ≥0∞) ≤ r' := Nat.one_le_cast.2 hr'.1
+  have h_one : (1 : ℝ≥0∞) ≤ r' := Nat.one_le_cast.2 hr'
   calc
     _ ≤ err + 2 * D.t * err + r' * loc + denominatorError D ℓ + v := by gcongr
     _ = r' * loc + 1 * ((1 + 2 * D.t) * err + denominatorError D ℓ + v) := by ring
