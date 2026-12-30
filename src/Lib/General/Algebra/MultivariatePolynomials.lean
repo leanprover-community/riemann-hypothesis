@@ -8,22 +8,17 @@ import Mathlib.Data.Finset.Finsupp
 import Mathlib.FieldTheory.PurelyInseparable.Exponent
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-public import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
-import TauCeti.RingTheory.Henselian.Section
 public import Lib.Cohomology.Etale.Basic
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
 
 /-!
-# Multivariate polynomials: homogenization, Nullstellensatz, Hensel
+# Multivariate polynomials: homogenization, Nullstellensatz
 
 This file collects lemmas on polynomials in several variables and on algebras of finite type. They
 cover generation by products of polynomials in two sets of variables and homogenization along a
@@ -40,9 +35,6 @@ linear form.
 * `New.exists_mem_colon_of_tangent`: a criterion for an ideal to cut out a section of an affine
   scheme of finite type near a point. Tangent vectors at a `k`-valued point `o` along the fibre are
   the `V`-algebra maps to the dual numbers `k[ε]` that reduce to `o`.
-* `New.Variety.multivariate_hensel` solves systems `x i = p i (x)` over a Henselian local ring
-  when all coefficients of the `p i` lie in the maximal ideal. The solution lifts the origin of
-  the closed fibre of the equations after inverting their Jacobian.
 
 ## Relation to the literature
 
@@ -132,59 +124,3 @@ lemma New.exists_mem_colon_of_tangent {V S k : Type*} [CommRing V] [CommRing S] 
   TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType ho (ker_isPrime _) hI h_tan
 
 end TangentNakayama
-
-/-! ## Hensel's lemma in several variables -/
-
-section MultivariateHensel
-
-open IsLocalization.Away IsLocalRing MvPolynomial Algebra Localization PreSubmersivePresentation
-
-/-- Hensel's lemma in several variables. Over a Henselian local ring `A`, if the polynomials
-`p i` in finitely many variables have all their coefficients in the maximal ideal, the system
-`x i = p i (x)` has a solution.
-
-The proof uses
-[Stacks Project, Lemma 10.153.3 (7) (Tag 04GG)](https://stacks.math.columbia.edu/tag/04GG). -/
-lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRing A]
-    {ι : Type} [Fintype ι] {p : ι → MvPolynomial ι A}
-    (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :
-    ∃ x : ι → A, ∀ i : ι, x i = aeval x (p i) := by
-  classical
-  -- The algebra `A[X] / (X - p)` with the Jacobian inverted is étale over `A`.
-  let Q := MvPolynomial ι A ⧸ Ideal.span (Set.range (X - p))
-  let Z : PreSubmersivePresentation A Q ι ι :=
-    PreSubmersivePresentation.naive (v := X - p) _ Function.injective_id
-  let L : PreSubmersivePresentation Q (Away Z.jacobian) Unit Unit := localizationAway _ Z.jacobian
-  have hL : IsUnit (L.comp Z).jacobian := by
-    simp [L, smul_def, algebraMap_isUnit (S := Away Z.jacobian) Z.jacobian]
-  have : Algebra.IsStandardSmoothOfRelativeDimension 0 A (Away Z.jacobian) :=
-    SubmersivePresentation.isStandardSmoothOfRelativeDimension ⟨L.comp Z, hL⟩ (tsub_self _)
-  -- The origin of the closed fibre is a point of it: there `p` vanishes and the Jacobian is `1`.
-  let origin : MvPolynomial ι A →ₐ[A] ResidueField A := aeval 0
-  have origin_eq_zero {q : MvPolynomial ι A} (hq : q.coeff 0 ∈ maximalIdeal A) : origin q = 0 := by
-    simpa [origin, constantCoeff_eq] using hq
-  have hker :
-      Ideal.span (Set.range (X - p)) ≤ RingHom.ker (origin : MvPolynomial ι A →+* ResidueField A) :=
-    Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ origin_eq_zero (by simpa using hp i 0))
-  have hjac : origin.mapMatrix Z.jacobiMatrix = 1 := by
-    ext i j
-    have h_deriv : origin (pderiv i (p j)) = 0 :=
-      origin_eq_zero (by simpa [coeff_pderiv] using hp j _)
-    have h_entry : Z.jacobiMatrix i j = pderiv i (X j - p j) := jacobiMatrix_apply Z i j
-    simp [h_entry, h_deriv, Matrix.one_apply, Pi.single_apply, eq_comm]
-  have hunit : IsUnit (Ideal.Quotient.liftₐ _ origin hker Z.jacobian) := by
-    rw [Z.jacobian_eq_jacobiMatrix_det]
-    change IsUnit (origin Z.jacobiMatrix.det)
-    simp [origin.map_det, hjac]
-  let π : Away Z.jacobian →ₐ[A] ResidueField A := liftAlgHom Z.jacobian hunit
-  -- Lift the closed-fibre point over the Henselian pair and restrict to the equations.
-  have : Algebra.Etale A (Away Z.jacobian) :=
-    Algebra.Etale.iff_isStandardSmoothOfRelativeDimension_zero.mpr inferInstance
-  obtain ⟨τ, -⟩ := (TauCeti.HenselianRing.comp_bijective (maximalIdeal A)).surjective π
-  let σ : Q →ₐ[A] A := τ.comp (algHom A Q (Away Z.jacobian))
-  refine ⟨fun i ↦ σ (Z.val i), fun i ↦ ?_⟩
-  have h_rel : aeval Z.val (X i - p i) = 0 := Z.aeval_val_relation i
-  have h_val : Z.val i = aeval Z.val (p i) := by rwa [map_sub, aeval_X, sub_eq_zero] at h_rel
-  rw [← comp_aeval_apply, ← h_val]
-
-end MultivariateHensel
